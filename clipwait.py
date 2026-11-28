@@ -259,7 +259,21 @@ def spot_jpg(cam):
 # normal moving picture; the iPhone uses one file for both, and its thumbnail is the GIF's first frame):
 # ?first=ev:<event id> or ?first=spot:<camera> puts that zoomed picture in as the GIF's first frames (0.5 s = 3 frames, her 11-15; was 0.8, before that 1/6 s), then the
 # normal GIF. The zoomed picture is fitted into a square in the middle, which is the part the thumbnail shows.
-FIRST = re.compile(r'^(ev:[A-Za-z0-9.\-]+|spot:[a-z0-9_]+)$')
+FIRST = re.compile(r'^(ev:[A-Za-z0-9.\-]+|spot:[a-z0-9_]+|pkg:[a-z0-9_]+:[0-9]+)$')
+
+# 2026-11-28 (her: 前门有包裹 showed the Amazon driver by his truck, not the package): a review's detection list is not in
+# time order, so the "last" one Home Assistant picks can be any object of the alert. For a package notification it now
+# asks for ?want=package&since=<alert start> (or first=pkg:<camera>:<alert start>): the newest package of that camera
+# since the alert started is the picture. One small Frigate query; no package found -> the picture it asked for.
+def pkg_ev(cam, since):
+    try:
+        with urllib.request.urlopen(f'{FRIGATE}/api/events?cameras={cam}&labels=package&after={int(since) - 2}&limit=10', timeout=8) as r:
+            evs = json.load(r)
+        evs = [e for e in evs if e.get('start_time')]
+        return max(evs, key=lambda e: e['start_time'])['id'] if evs else None
+    except Exception as x:
+        print('package lookup failed', cam, since, repr(x), flush=True)
+        return None
 
 def ev_jpg(ev, height=500, cam=None, wait=8):
     # 2026-11-14 (log: Cat Names picture 404 "Live frame not available" — the cat's name came as the object was
@@ -287,6 +301,12 @@ def first_jpg(first):
     kind, _, v = first.partition(':')
     if kind == 'spot':
         return spot_jpg(v)
+    if kind == 'pkg':
+        c, _, since = v.partition(':')
+        ev = pkg_ev(c, since)
+        print('gif first frame package', c, since, ev or 'none', flush=True)
+        if not ev: return urllib.request.urlopen(f'{FRIGATE}/api/{c}/latest.jpg?height=400', timeout=10).read()
+        return ev_jpg(ev, 400, c, 6)[0]
     return ev_jpg(v, 400, None, 6)[0]
 
 def with_first(gifbody, jpg):
@@ -578,8 +598,13 @@ class H(BaseHTTPRequestHandler):
             cam = (q0.get('cam') or [''])[0]
             cam = cam if re.match(r'^[a-z0-9_]+$', cam) else None
             t0 = time.time()
+            evid = ep.group(1)
+            since = (q0.get('since') or [''])[0]
+            if q0.get('want') == ['package'] and cam and since.isdigit():
+                evid = pkg_ev(cam, since) or evid
+                print('evpic package', cam, since, evid, 'asked', ep.group(1), flush=True)
             try:
-                body, how = ev_jpg(ep.group(1), h, cam)
+                body, how = ev_jpg(evid, h, cam)
                 self.send_response(200)
                 self.send_header('Content-Type', 'image/jpeg')
                 self.send_header('Content-Length', str(len(body)))

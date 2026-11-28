@@ -1060,3 +1060,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - 如厕记录 detail unified on every visit: action row [不是猫 (red) | Fix for plain Motion] [剪] [trash]; 是谁 row on every visit (Motion too) = names + 💩 便便 (brown, opens the poop confirm). Standalone 💩 button gone; 不是猫 chip gone (Motion marked as a cat: 不是猫 button → confirm → back to Motion).
 - Original visit lists its cut pieces (剪出来的 N 段) with 改 (handles on this video, saving replaces the piece) and 取消 (two taps, only the mark goes).
 - A cut piece has 剪 to re-trim itself (replaces the piece; selection follows a moved start).
+
+## clipwait 2026-11-28 package picture
+- /evpic/<id>.jpg?...&want=package&since=<alert start>&cam=<cam> and GIF ?first=pkg:<cam>:<alert start>: the newest package event of that camera since the alert started is the picture (review detections are not in time order; the last one was the driver by his truck). Logs: "evpic package …", "gif first frame package …", "package lookup failed …".
+- Camera Notifications.yaml (wpk): package GIF/Samsung video window is reported time −8 s → +2 s.
