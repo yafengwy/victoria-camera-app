@@ -1046,3 +1046,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 7.10.3
 - 如厕记录: after 不是猫 (ltnot) and after 拆开 (ltsplit) the list goes back to where she was (bigBack), not to the top. 返回 / 删除 already did.
+
+## 7.10.4
+- 如厕记录 合并 no longer asks 这几条是谁？. With no named visit among the picked ones, Motion parts stay Motion (unnamed), so the merged clip can go 剪 → 💩 便便 or Fix. With a named visit, Motion parts still take that name.

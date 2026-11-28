@@ -8459,8 +8459,9 @@ const ACT = {
     if (gs.some(g => g.cut)) { toast('剪出来的段不能合并'); return; }
     const cnt = {}; gs.forEach(g => { if (g.name) cnt[g.name] = (cnt[g.name] || 0) + g.ps.length; });
     const name = (d && d.v) || Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
-    const mo = gs.flatMap(g => g.ps).filter(p => p.motion && !(isAnimal(p.mark) && p.who));
-    if (mo.length && !name) { S.ltMergeAsk = true; render(); return; }
+    /* 7.10.4 her: merging never asks for a name. Motion parts take the name only when a named visit is among them;
+       with no name (the box turning by itself) they stay Motion, ready for 剪 → 💩 便便 or Fix */
+    const mo = name ? gs.flatMap(g => g.ps).filter(p => p.motion && !(isAnimal(p.mark) && p.who)) : [];
     S.ltMergeAsk = false; Litter.busy = true; render();
     try {
       for (const p of mo) await Litter.post('mark', [p.id], (isAnimal(p.mark) ? p.mark : 'cat') + '|' + Math.ceil(p.end / 1000) + '|' + name);
