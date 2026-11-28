@@ -1052,3 +1052,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 7.10.5
 - 如厕记录 Fix on a merged Motion visit changes every Motion part (before: only the first), so 只是 Motion fully undoes a 胖胖/团团 mark on a merged turn of the box.
+
+## 7.10.7
+- 如厕记录: a Motion visit marked as a cat now has a 不是猫 chip in its 是谁 row. It unmarks every Motion part (back to plain Motion, out of 记录, still on 猫砂盆 to 剪).

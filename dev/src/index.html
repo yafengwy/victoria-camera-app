@@ -4600,7 +4600,9 @@ function modalLitter() {
       (g.cut ? '<div class="lbl">这段是</div><div class="ltwho">' + Litter.names().map(n => '<button class="chip" data-act="ltcutwho2" data-v="' + esc(n) + '" aria-pressed="' + (g.name === n) + '"' + (busy ? ' disabled' : '') + '>' + esc(n) + '</button>').join('') +
         '<button class="chip" data-act="ltcutwho2" data-v="poop" aria-pressed="' + g.poop + '"' + (busy ? ' disabled' : '') + '>💩 便便</button></div>' :
       g.poop || (g.motion && !isAnimal(g.mark)) ? '' : '<div class="lbl">是谁' + (g.ps.length > 1 ? '（改了 ' + g.ps.length + ' 段一起改）' : '') + '</div><div class="ltwho">' +
-      Litter.names().map(n => '<button class="chip" data-act="ltname" data-v="' + esc(n) + '" aria-pressed="' + (g.name === n) + '"' + (busy ? ' disabled' : '') + '>' + esc(n) + '</button>').join('') + '</div>' +
+      Litter.names().map(n => '<button class="chip" data-act="ltname" data-v="' + esc(n) + '" aria-pressed="' + (g.name === n) + '"' + (busy ? ' disabled' : '') + '>' + esc(n) + '</button>').join('') +
+      /* 7.10.6 her: a Motion stretch she marked as a cat can be taken back right here (goes back to plain Motion) */
+      (g.motion ? '<button class="chip" data-act="ltmonot"' + (busy ? ' disabled' : '') + '>不是猫</button>' : '') + '</div>' +
       (g.ps.length > 1 ? '<button class="btn ltsplit" data-act="ltsplit"' + (busy ? ' disabled' : '') + '>拆开</button>' : '')), 'ltback');
   }
   const cam = S.ltCam || 'all', gs = all.filter(g => cam === 'all' || g.cam === cam), sel = S.ltPick;
@@ -8453,6 +8455,12 @@ const ACT = {
   },
   ltplus() { S.ltPlus = S.ltPlus === false; render(); },
   ltrm() { S.ltRm = S.ltRm === false; render(); },
+  async ltmonot() {
+    const g = Litter.find(S.ltSel); if (!g || Litter.busy) return; const mp = g.ps.filter(p => p.motion); if (!mp.length) return;
+    Litter.busy = true; render();
+    try { await Litter.post('unmark', mp.map(p => p.id)); toast('已改回 Motion · 不算猫' + (S.ltCam === 'litter_box' ? '' : ' · 在「猫砂盆」里还能剪')); } catch (x) { toast('没改成功 · ' + (x && x.message)); }
+    Dbg.log('motion not a cat', g.cam, hms(g.t), mp.length + ' parts'); Litter.busy = false; render();
+  },
   ltmergeno() { S.ltMergeAsk = false; render(); },
   /* 5.6.4 her request: Motion joins a visit by hand without being marked one by one: the Motion pieces take the name
      of the named visit she picked with them (all unnamed: she is asked once which cat). Nothing is joined by itself. */
