@@ -8393,7 +8393,10 @@ const ACT = {
         let j = {}; try { j = await r.json(); } catch (x) {} sent = r.ok && j.success !== false; if (!sent) { ok = false; Dbg.log('motion fix frigate+ failed', r.status, j.message || ''); } }
       catch (x) { ok = false; Dbg.log('motion fix frigate+ failed', x && x.message); }
     }
-    try { if (F.lab) await Litter.post('mark', [g.id], F.lab + '|' + Math.ceil(g.end / 1000) + (F.lab === g.mark && g.name ? '|' + g.name : '')); else await Litter.post('unmark', [g.id]); } catch (x) { ok = false; }
+    /* 7.10.5: every Motion part of a merged visit changes, not only the first (a merged turn of the box marked 胖胖 can go back to Motion) */
+    const mp = g.ps.filter(p => p.motion);
+    try { if (F.lab) { for (const p of mp) await Litter.post('mark', [p.id], F.lab + '|' + Math.ceil(p.end / 1000) + (F.lab === g.mark && g.name ? '|' + g.name : '')); }
+      else await Litter.post('unmark', mp.map(p => p.id)); } catch (x) { ok = false; }
     Dbg.log('motion fix', g.cam, hms(g.t), F.lab || 'just motion', sent ? 'frigate+ sent' : 'no frigate+', 'frame ' + hms(F.t), 'moved ' + ((F.nudge || 0) / 1000).toFixed(1) + 's');
     Litter.busy = false; S.ltFix = null;
     toast((F.lab ? '已标成 ' + objName(F.lab) + (isAnimal(F.lab) ? ' · 放进了「记录」' : '') : '已改回 Motion') + (sent ? ' · 已发给 Frigate+' : '') + (ok ? '' : ' · 有一部分没成功')); render();

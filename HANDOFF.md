@@ -1049,3 +1049,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 7.10.4
 - 如厕记录 合并 no longer asks 这几条是谁？. With no named visit among the picked ones, Motion parts stay Motion (unnamed), so the merged clip can go 剪 → 💩 便便 or Fix. With a named visit, Motion parts still take that name.
+
+## 7.10.5
+- 如厕记录 Fix on a merged Motion visit changes every Motion part (before: only the first), so 只是 Motion fully undoes a 胖胖/团团 mark on a merged turn of the box.
