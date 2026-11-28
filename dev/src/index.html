@@ -1703,6 +1703,8 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
 .ltchips,.ltwho{display:flex;gap:8px;flex-wrap:wrap}
 .ltwho .chip{flex:1;justify-content:center;height:46px;font-size:16px}
 .ltwho .chip[aria-pressed="true"]{background:var(--strong);color:var(--strong-fg);box-shadow:none}
+.ltwho .chip.ltpp{color:#9A6A3A}.ltwho .chip.ltpp[aria-pressed="true"]{background:#5B3A1C;color:#F3D2A6}
+.ltcuts{display:flex;flex-direction:column;margin:4px 0 2px}.ltcutrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.ltcutrow:last-child{border-bottom:0}.ltcutrow span{flex:1;min-width:0;font-size:14px}
 .ltday{font-size:13px;font-weight:800;color:var(--sub);margin-top:6px}
 .ltday em{font-style:normal;color:var(--text)}
 .ltgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -4551,7 +4553,7 @@ function modalLitter() {
     /* 7.9.10 her 剪: two handles pick the part to keep; pieces already cut from here show on the bar */
     const C = S.ltCut && S.ltCut.id === g.id ? S.ltCut : null;
     if (C) { const pc = t => (Math.max(0, Math.min(1, (t - g.t) / span)) * 100).toFixed(2) + '%';
-      const done = Litter.cuts().filter(c => c.cam === g.cam && c.t < g.end && c.end > g.t);
+      const done = Litter.cuts().filter(c => c.id !== C.edit && c.cam === g.cam && c.t < g.end && c.end > g.t);
       bar += '<div class="ltcutbar" data-a="' + g.t + '" data-b="' + g.end + '"><i class="tr"></i>' + done.map(c => '<i class="sv" style="left:' + pc(c.t) + ';width:calc(' + pc(c.end) + ' - ' + pc(c.t) + ')"></i>').join('') +
         '<i class="rg" style="left:' + pc(C.a) + ';width:calc(' + pc(C.b) + ' - ' + pc(C.a) + ')"></i><b class="lthand" data-h="a" style="left:' + pc(C.a) + '"></b><b class="lthand" data-h="b" style="left:' + pc(C.b) + '"></b></div>' +
         '<div class="ltcutinfo">留下 <b>' + hms(C.a) + ' – ' + hms(C.b) + '</b> · ' + Litter.dur({ t: C.a, end: C.b }) + (done.length ? ' · 已剪 ' + done.length + ' 段' : '') + '</div>' +
@@ -4571,16 +4573,16 @@ function modalLitter() {
       /* 5.2.4 her redesign: lighter text; 不是猫 and 删除 are small buttons beside the time, each opening its own
          confirm only when tapped (a name tap can't land on a ready 确认 any more) */
       '<div class="ltmrow"><div class="ltmeta"><b>' + (g.ps.length > 1 ? hm(g.t) + ' – ' + hm(g.end) : hms(g.t)) + '</b><span>' + Litter.camName(g.cam) + (g.ps.some(p => p.spot) ? ' · Poop Spot' : '') + (g.cut ? ' · ✂︎ 剪出来的一段' : Litter.cutWho(g) ? ' · ✂︎ 剪成了 ' + Litter.cutWho(g) : g.poop ? ' · 💩 便便' : g.motion ? (g.mark ? ' · Motion · 标成 ' + objName(g.mark) : ' · Motion') : '') + (g.out ? ' · 已从全部移出' : '') + ' · ' + Litter.dayName(g.t) + (g.ps.length > 1 ? ' · ' + g.ps.length + ' 段' : '') + ' · ' + Litter.dur(g) + '</span></div>' +
-      (g.cut ? '' : (g.motion ? '<button class="ltact fx" data-act="ltfixopen" aria-pressed="' + !!(S.ltFix && S.ltFix.id === g.id) + '">Fix</button>' : '<button class="ltact" data-act="ltnotopen" aria-pressed="' + (S.ltNotOpen === g.id) + '">不是猫</button>') +
-        /* 7.9.10: 💩 便便 (the box turning, kept on 全部 to check the droppings) and 剪 */
-        /* 7.9.11 her: 剪 → 💩 便便 does the same, so the 💩 button only stays on a visit already marked (to take it off) */
-        (g.poop ? '<button class="ltact pp" data-act="ltpoopopen" aria-pressed="true">💩</button>' : '') +
-        '<button class="ltact fx" data-act="ltcutopen" aria-pressed="' + !!C + '">剪</button>') +
+      /* 7.10.8 her: one row everywhere, same buttons same colours: [不是猫 red | Fix] [剪] [trash]; 💩 便便 lives in 是谁 */
+      (g.cut || g.poop ? '' : g.motion && !isAnimal(g.mark) ? '<button class="ltact fx" data-act="ltfixopen" aria-pressed="' + !!(S.ltFix && S.ltFix.id === g.id) + '">Fix</button>' : '<button class="ltact" data-act="ltnotopen" aria-pressed="' + (S.ltNotOpen === g.id) + '">不是猫</button>') +
+      '<button class="ltact fx" data-act="ltcutopen" aria-pressed="' + !!C + '">剪</button>' +
       '<button class="ic ltdelb" data-act="ltdeloneask" aria-label="删除" aria-pressed="' + (S.ltDelOne === g.id) + '">' + I.trash + '</button></div>' +
       (S.ltPoopOpen === g.id ? '<div class="ltnot ltpoop"><div class="ltnott">' + (g.poop ? '不再标成 💩 便便？' : '💩 便便 · 留在「记录」里，不算进猫的次数') + '</div>' +
         (!g.poop && g.ps.some(p => !p.motion) ? '<button class="check" role="checkbox" aria-checked="' + plus + '" data-act="ltplus"><span class="box">' + (plus ? I.check : '') + '</span>发给 Frigate+：不是猫</button>' : '') +
         '<div class="ltcf"><button class="btn" data-act="ltpoopopen">取消</button><button class="btn solid" data-act="ltpoop"' + (busy ? ' disabled' : '') + '>' + (busy ? '保存中…' : '确认') + '</button></div></div>' : '') +
-      (S.ltNotOpen === g.id ? '<div class="ltnot"><div class="ltnott">不是猫</div>' +
+      (S.ltNotOpen === g.id && g.ps.every(p => p.motion) ? '<div class="ltnot"><div class="ltnott">不是猫 · 改回 Motion，不算猫' + (S.ltCam === 'litter_box' ? '' : '（猫砂盆里还在）') + '</div>' +
+        '<div class="ltcf"><button class="btn" data-act="ltnotopen">取消</button><button class="btn solid pfred" data-act="ltmonot"' + (busy ? ' disabled' : '') + '>' + (busy ? '保存中…' : '确认') + '</button></div></div>' :
+      S.ltNotOpen === g.id ? '<div class="ltnot"><div class="ltnott">不是猫</div>' +
         '<button class="check" role="checkbox" aria-checked="' + plus + '" data-act="ltplus"><span class="box">' + (plus ? I.check : '') + '</span>发给 Frigate+：不是猫 / 不是狗</button>' +
         '<button class="check" role="checkbox" aria-checked="' + rmv + '" data-act="ltrm"><span class="box">' + (rmv ? I.check : '') + '</span>从「记录」里移出（猫砂盆 / Closet 里还在）</button>' +
         '<div class="ltcf"><button class="btn" data-act="ltnotopen">取消</button><button class="btn solid pfred" data-act="ltnot"' + (busy || !(plus || rmv) ? ' disabled' : '') + '>' + (busy ? '保存中…' : '确认') + '</button></div></div>' : '') +
@@ -4597,12 +4599,16 @@ function modalLitter() {
         '<div class="ltcf"><button class="btn" data-act="ltfixopen">取消</button><button class="btn solid" data-act="ltfixgo"' + (busy || S.ltFix.lab == null ? ' disabled' : '') + '>' + (busy ? '保存中…' : '确认') + '</button></div></div>' : '') +
       (S.ltDelOne === g.id ? '<div class="ltnot"><div class="ltnott">' + (g.cut ? '删掉这一段？只是不再放在「记录」里，原来的录像不受影响' : '从 Frigate 删除' + (g.ps.length > 1 ? '这 ' + g.ps.length + ' 段' : '') + '？视频和图片都会删掉，不能恢复') + '</div>' +
         '<div class="ltcf"><button class="btn" data-act="ltdelonex">取消</button><button class="btn solid pfred" data-act="ltdelone"' + (busy ? ' disabled' : '') + '>' + (busy ? '删除中…' : '删除') + '</button></div></div>' : '') +
+      /* 7.10.8 her: the pieces cut from this visit, each with 改 (handles on this video) and 取消 (only the piece goes) */
+      (g.cut ? '' : (cs => cs.length ? '<div class="lbl">剪出来的 ' + cs.length + ' 段</div><div class="ltcuts">' + cs.map(c => '<div class="ltcutrow"><span>' + (c.poop ? '💩 便便' : esc(c.who || '没认出')) + ' · ' + hm(c.t) + ' – ' + hm(c.end) + '</span>' +
+        '<button class="ltact fx" data-act="ltcutedit" data-v="' + c.id + '" aria-pressed="' + !!(C && C.edit === c.id) + '">改</button>' +
+        '<button class="ltact" data-act="ltcutdel" data-v="' + c.id + '" aria-pressed="' + (S.ltCutDel === c.id) + '"' + (busy ? ' disabled' : '') + '>' + (S.ltCutDel === c.id ? '确认取消' : '取消') + '</button></div>').join('') + '</div>' : '')(Litter.cuts().filter(c => c.cam === g.cam && c.t < g.end && c.end > g.t).sort((a, b) => a.t - b.t))) +
       (g.cut ? '<div class="lbl">这段是</div><div class="ltwho">' + Litter.names().map(n => '<button class="chip" data-act="ltcutwho2" data-v="' + esc(n) + '" aria-pressed="' + (g.name === n) + '"' + (busy ? ' disabled' : '') + '>' + esc(n) + '</button>').join('') +
-        '<button class="chip" data-act="ltcutwho2" data-v="poop" aria-pressed="' + g.poop + '"' + (busy ? ' disabled' : '') + '>💩 便便</button></div>' :
-      g.poop || (g.motion && !isAnimal(g.mark)) ? '' : '<div class="lbl">是谁' + (g.ps.length > 1 ? '（改了 ' + g.ps.length + ' 段一起改）' : '') + '</div><div class="ltwho">' +
-      Litter.names().map(n => '<button class="chip" data-act="ltname" data-v="' + esc(n) + '" aria-pressed="' + (g.name === n) + '"' + (busy ? ' disabled' : '') + '>' + esc(n) + '</button>').join('') +
-      /* 7.10.6 her: a Motion stretch she marked as a cat can be taken back right here (goes back to plain Motion) */
-      (g.motion ? '<button class="chip" data-act="ltmonot"' + (busy ? ' disabled' : '') + '>不是猫</button>' : '') + '</div>' +
+        '<button class="chip ltpp" data-act="ltcutwho2" data-v="poop" aria-pressed="' + g.poop + '"' + (busy ? ' disabled' : '') + '>💩 便便</button></div>' :
+      /* 7.10.8 her: 是谁 on every visit (Motion too), with 💩 便便 beside the cats */
+      '<div class="lbl">是谁' + (g.ps.length > 1 ? '（改了 ' + g.ps.length + ' 段一起改）' : '') + '</div><div class="ltwho">' +
+      Litter.names().map(n => '<button class="chip" data-act="ltname" data-v="' + esc(n) + '" aria-pressed="' + (!g.poop && g.name === n) + '"' + (busy ? ' disabled' : '') + '>' + esc(n) + '</button>').join('') +
+      '<button class="chip ltpp" data-act="ltpoopopen" aria-pressed="' + g.poop + '"' + (busy ? ' disabled' : '') + '>💩 便便</button></div>' +
       (g.ps.length > 1 ? '<button class="btn ltsplit" data-act="ltsplit"' + (busy ? ' disabled' : '') + '>拆开</button>' : '')), 'ltback');
   }
   const cam = S.ltCam || 'all', gs = all.filter(g => cam === 'all' || g.cam === cam), sel = S.ltPick;
@@ -8345,7 +8351,7 @@ const ACT = {
   ltmore() { S.ltN = (S.ltN || 60) + 60; render(); },
   ltsel(d) {
     if (S.ltPick) { S.ltPick = Object.assign({}, S.ltPick, { [d.id]: !S.ltPick[d.id] }); render(); return; }
-    bigKeep(); S.ltSel = d.id; S.ltPlus = true; S.ltRm = true; S.ltNoRec = null; S.ltNotOpen = null; S.ltDelOne = null; S.ltFix = null; S.ltCut = null; S.ltPoopOpen = null; render(); Litter.check(d.id); requestAnimationFrame(() => { const n = document.querySelector('.scrim .dialog'); if (n) n.scrollTop = 0; });
+    bigKeep(); S.ltSel = d.id; S.ltPlus = true; S.ltRm = true; S.ltNoRec = null; S.ltNotOpen = null; S.ltDelOne = null; S.ltFix = null; S.ltCut = null; S.ltCutDel = null; S.ltPoopOpen = null; render(); Litter.check(d.id); requestAnimationFrame(() => { const n = document.querySelector('.scrim .dialog'); if (n) n.scrollTop = 0; });
   },
   ltlong(d) { if (S.modal !== 'litter' || S.ltSel) return; S.ltDelAsk = false; S.ltPick = Object.assign({}, S.ltPick || {}, { [d.id]: true }); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} render(); },
   ltpickno() { S.ltPick = null; S.ltDelAsk = false; S.ltMergeAsk = false; render(); },
@@ -8430,15 +8436,18 @@ const ACT = {
     toast((g.poop ? '不再是 💩 便便' : '已标成 💩 便便' + (plus && g.ps.some(p => !p.motion) ? ' · 已发给 Frigate+' : '')) + (ok ? '' : ' · 有一部分没成功')); render();
   },
   /* 7.9.10 her 剪: keep only the part between the two handles on 全部, named; the recording itself is untouched */
-  ltcutopen() { const g = Litter.find(S.ltSel); if (!g) return; S.ltCut = S.ltCut && S.ltCut.id === g.id ? null : { id: g.id, a: g.t, b: g.end, who: g.poop ? 'poop' : g.name || '' }; S.ltPoopOpen = null; S.ltNotOpen = null; S.ltDelOne = null; S.ltFix = null; render(); },
+  ltcutopen() { const g = Litter.find(S.ltSel); if (!g) return; S.ltCut = S.ltCut && S.ltCut.id === g.id ? null : { id: g.id, a: g.t, b: g.end, who: g.poop ? 'poop' : g.name || '', edit: g.cut ? g.id : null }; S.ltCutDel = null; S.ltPoopOpen = null; S.ltNotOpen = null; S.ltDelOne = null; S.ltFix = null; render(); },
   ltcutx() { S.ltCut = null; render(); },
   ltcutwho(d) { if (!S.ltCut) return; S.ltCut.who = d.v; render(); },
   async ltcutsave() {
     const C = S.ltCut, g = C && Litter.find(C.id); if (!g || !C.who || C.b - C.a < 2000 || Litter.busy) return;
     Litter.busy = true; render(); const id = 'mo-cut-' + g.cam + '-' + (C.a / 1000).toFixed(1);
     try { await Litter.post('mark', [id], 'cut|' + (C.b / 1000).toFixed(1) + '|' + C.who);
-      Dbg.log('litter cut', g.cam, hms(C.a), hms(C.b), C.who); toast('已剪好 ' + Litter.dur({ t: C.a, end: C.b }) + ' · ' + (C.who === 'poop' ? '💩 便便' : C.who) + ' · 在「记录」里');
-      S.ltCut = C.b < g.end - 2000 ? { id: g.id, a: C.b, b: g.end, who: '' } : null; }
+      /* 7.10.8 her 改: the edited piece is replaced (its id is its start, so a moved start is a new mark) */
+      if (C.edit && C.edit !== id) await Litter.post('unmark', [C.edit]);
+      if (C.edit && S.ltSel === C.edit) S.ltSel = id;
+      Dbg.log('litter cut', C.edit ? 'edit' : 'new', g.cam, hms(C.a), hms(C.b), C.who); toast((C.edit ? '已改好 ' : '已剪好 ') + Litter.dur({ t: C.a, end: C.b }) + ' · ' + (C.who === 'poop' ? '💩 便便' : C.who) + ' · 在「记录」里');
+      S.ltCut = !C.edit && C.b < g.end - 2000 ? { id: g.id, a: C.b, b: g.end, who: '' } : null; }
     catch (x) { toast('没保存成功 · ' + (x && x.message)); }
     Litter.busy = false; render();
   },
@@ -8455,9 +8464,21 @@ const ACT = {
   },
   ltplus() { S.ltPlus = S.ltPlus === false; render(); },
   ltrm() { S.ltRm = S.ltRm === false; render(); },
+  ltcutedit(d) {
+    const g = Litter.find(S.ltSel), c = Litter.cuts().find(x => x.id === d.v); if (!g || !c) return;
+    S.ltCut = S.ltCut && S.ltCut.edit === c.id ? null : { id: g.id, a: Math.max(g.t, c.t), b: Math.min(g.end, c.end), who: c.poop ? 'poop' : c.who || '', edit: c.id };
+    S.ltCutDel = null; S.ltNotOpen = null; S.ltDelOne = null; S.ltFix = null; S.ltPoopOpen = null; render();
+  },
+  async ltcutdel(d) {
+    if (S.ltCutDel !== d.v) { S.ltCutDel = d.v; render(); return; }
+    if (Litter.busy) return; Litter.busy = true; render();
+    try { await Litter.post('unmark', [d.v]); if (S.ltCut && S.ltCut.edit === d.v) S.ltCut = null; toast('已取消这一段 · 原视频不动'); } catch (x) { toast('没取消成功'); }
+    Dbg.log('litter cut removed', d.v); S.ltCutDel = null; Litter.busy = false; render();
+  },
   async ltmonot() {
     const g = Litter.find(S.ltSel); if (!g || Litter.busy) return; const mp = g.ps.filter(p => p.motion); if (!mp.length) return;
     Litter.busy = true; render();
+    S.ltNotOpen = null;
     try { await Litter.post('unmark', mp.map(p => p.id)); toast('已改回 Motion · 不算猫' + (S.ltCam === 'litter_box' ? '' : ' · 在「猫砂盆」里还能剪')); } catch (x) { toast('没改成功 · ' + (x && x.message)); }
     Dbg.log('motion not a cat', g.cam, hms(g.t), mp.length + ' parts'); Litter.busy = false; render();
   },
@@ -8495,7 +8516,9 @@ const ACT = {
     for (const p of g.ps) {
       /* 5.4.10 her request: a motion stretch she marked as an animal takes the name too; it is kept with her mark
          ("cat|end|胖胖"), as Frigate has nothing to name and no box to teach the Cats model */
-      if (p.motion) { if (isAnimal(p.mark)) { try { await Litter.post('mark', [p.id], p.mark + '|' + Math.ceil(p.end / 1000) + '|' + d.v); } catch (x) { ok = false; } } continue; }
+      /* 7.10.8 her: a plain Motion stretch or a 💩 one takes the name straight from 是谁 (marked as a cat) */
+      if (p.motion) { try { await Litter.post('mark', [p.id], (isAnimal(p.mark) ? p.mark : 'cat') + '|' + Math.ceil(p.end / 1000) + '|' + d.v); } catch (x) { ok = false; } continue; }
+      if (p.poop) { try { await Litter.post('unmark', [p.id]); } catch (x) { ok = false; } }
       const k = 'lt~' + p.id; EVK[k] = { e: p };
       try { const r = await CatFix.save(k, d.v, true, true); if (!r.ok) ok = false; taught += r.taught || 0; } catch (x) { ok = false; }
       whoOf(p); const de = Data.events.find(x => x.id === p.id); if (de && de !== p) whoOf(de);

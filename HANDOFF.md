@@ -1055,3 +1055,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 7.10.7
 - 如厕记录: a Motion visit marked as a cat now has a 不是猫 chip in its 是谁 row. It unmarks every Motion part (back to plain Motion, out of 记录, still on 猫砂盆 to 剪).
+
+## 7.10.8
+- 如厕记录 detail unified on every visit: action row [不是猫 (red) | Fix for plain Motion] [剪] [trash]; 是谁 row on every visit (Motion too) = names + 💩 便便 (brown, opens the poop confirm). Standalone 💩 button gone; 不是猫 chip gone (Motion marked as a cat: 不是猫 button → confirm → back to Motion).
+- Original visit lists its cut pieces (剪出来的 N 段) with 改 (handles on this video, saving replaces the piece) and 取消 (two taps, only the mark goes).
+- A cut piece has 剪 to re-trim itself (replaces the piece; selection follows a moved start).
