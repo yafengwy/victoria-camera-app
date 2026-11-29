@@ -1068,3 +1068,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 7.10.9
 - Fix → Not Cat → It Is A Dog: the part keeps the Interesting of what Frigate saw (Arrive.parts, detHot), so its icon stays on the alert timeline as Dog; tapping Dog in the title (evjump) goes by Rel, and wrong-marked parts without a new kind are not matched. Log "jump … not found" lists label>relabel(wrong).
+
+## 7.10.10
+- Alert bars (EvMk.paint, camera-view bar) showed no icon for a part she fixed to another kind: they drop false positives (Not Cat is sent as wrong). relX() shows a Rel part as its new kind; detHot keeps the original label's Interesting.
