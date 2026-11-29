@@ -1071,3 +1071,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 7.10.10
 - Alert bars (EvMk.paint, camera-view bar) showed no icon for a part she fixed to another kind: they drop false positives (Not Cat is sent as wrong). relX() shows a Rel part as its new kind; detHot keeps the original label's Interesting.
+
+## HA yamls 2026-11-29 (option 3)
+- Camera Notifications: the GIF push now replaces the picture push by the same tag (ntag), no clear — except keepc (front_door / doorbell with person, package or a carrier new): picture first, GIF tag ntag-v, then clear_notification ntag (her choice: those must arrive at once and always have the moving one).
+- Camera Cat Names: GIF tag catname-<id> replaces the picture; the clear step is gone.
