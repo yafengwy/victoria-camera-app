@@ -1065,3 +1065,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - /evpic/<id>.jpg?...&want=package&since=<alert start>&cam=<cam> and GIF ?first=pkg:<cam>:<alert start>: the newest package event of that camera since the alert started is the picture (review detections are not in time order; the last one was the driver by his truck). Logs: "evpic package …", "gif first frame package …", "package lookup failed …".
 - Camera Notifications.yaml (wpk): package GIF/Samsung video window is reported time −8 s → +2 s.
 - 16:00 follow-up: /wait?pkg=<cam>:<alert start> moves the clip to package start −8 s → +3 s (clipwait looks it up; log "package clip …"). The yaml adds &pkg= on the package GIF and Samsung video (the alert-start window had begun with the van driving in).
+
+## 7.10.9
+- Fix → Not Cat → It Is A Dog: the part keeps the Interesting of what Frigate saw (Arrive.parts, detHot), so its icon stays on the alert timeline as Dog; tapping Dog in the title (evjump) goes by Rel, and wrong-marked parts without a new kind are not matched. Log "jump … not found" lists label>relabel(wrong).
