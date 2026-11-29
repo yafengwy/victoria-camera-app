@@ -265,12 +265,13 @@ FIRST = re.compile(r'^(ev:[A-Za-z0-9.\-]+|spot:[a-z0-9_]+|pkg:[a-z0-9_]+:[0-9]+)
 # time order, so the "last" one Home Assistant picks can be any object of the alert. For a package notification it now
 # asks for ?want=package&since=<alert start> (or first=pkg:<camera>:<alert start>): the newest package of that camera
 # since the alert started is the picture. One small Frigate query; no package found -> the picture it asked for.
-def pkg_ev(cam, since):
+def pkg_ev(cam, since, full=False):
     try:
         with urllib.request.urlopen(f'{FRIGATE}/api/events?cameras={cam}&labels=package&after={int(since) - 2}&limit=10', timeout=8) as r:
             evs = json.load(r)
         evs = [e for e in evs if e.get('start_time')]
-        return max(evs, key=lambda e: e['start_time'])['id'] if evs else None
+        e = max(evs, key=lambda e: e['start_time']) if evs else None
+        return (e if full else e['id']) if e else None
     except Exception as x:
         print('package lookup failed', cam, since, repr(x), flush=True)
         return None
@@ -377,6 +378,7 @@ def make(path, cam, s, e, kind):
     return body, err
 
 CACHE, LOCKS, LOCK = {}, {}, threading.Lock()
+PKG_START = {}   # '<camera>:<alert start>' -> package start second (the iPhone and Samsung ask for the same one)
 # Finished clips are also kept on disk for a day: opening an older notification on the iPhone asks for its GIF/video
 # again, and after the 10-minute memory cache that meant making it again (slow, or failing while Frigate was busy).
 DISK = '/tmp/clipcache'
@@ -694,6 +696,23 @@ class H(BaseHTTPRequestHandler):
         # once, instead of the phone waiting for the recording and giving up ("failed to load attachment").
         ready = q.get('ready') == ['1']
         key = self.path.split('?')[0] + ('?a=1' if andro else '')
+        # 2026-11-28 16:00 (her: the package clip started when the van drove in, 10-20 s before the driver reached the
+        # door; the alert's own start was used): ?pkg=<camera>:<alert start> puts the clip on the package itself,
+        # 8 s before Frigate first saw it (walking up, putting it down) to 3 s after. One small Frigate query.
+        pk = (q.get('pkg') or [''])[0]
+        pm = re.match(r'^([a-z0-9_]+):([0-9]+)$', pk)
+        if pm:
+            pe = PKG_START.get(pk)
+            if pe is None:
+                ev = pkg_ev(pm.group(1), pm.group(2), True)
+                pe = int(ev['start_time']) if ev else 0
+                if pe: PKG_START[pk] = pe
+            if pe:
+                print('package clip', cam, kind, 'asked', s, e, '-> package seen', pe, 'clip', pe - 8, pe + 3, flush=True)
+                s, e = pe - 8, pe + 3
+                key = f'/wait/{cam}/{s}/{e}/{kind}' + ('?a=1' if andro else '')
+            else:
+                print('package clip', cam, kind, 'no package found, clip as asked', s, e, flush=True)
         t0 = time.time()
         with LOCK:
             lk = LOCKS.setdefault(key, threading.Lock())
