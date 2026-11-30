@@ -3322,14 +3322,18 @@ const Playback = {
   /* 3.8.11: what the camera's recording player is doing when an alert is tapped (goes to the log) */
   why(id) { const p = this.st[id]; if (p) { p.dbgHold = null; p.dbgNo = null; } return !p ? 'player new' : [p.loading ? 'loading ' + Math.round((performance.now() - (p.loadAt || 0)) / 1000) + 's' : '', p.prep ? 'waiting picture' : '', p.on ? 'playing' : '', S.dragging ? 'dragging' : '', S.hov ? 'hover' : ''].filter(Boolean).join(' ') || 'idle'; },
   showing(id) { const p = this.st[id]; return !!(p && p.on); },
-  waiting(id) { const p = this.st[id]; return !!(p && (p.prep || p.loading)); },
+  /* 8.1.2 her log 11-29 20:29: Doorbell 15:30:28 had 32-52 s buffered but no picture yet (the computer decodes its
+     2560x1920 video at ~12 frames a second); after the 3 s wait the time ran on anyway, the player was sent 3 s further
+     every 3 s and had to start decoding again each time, so it never caught up (and the clock was ~10 s ahead of the
+     picture). Told to play without a picture yet, the time now waits for the picture (up to 30 s) */
+  waiting(id) { const p = this.st[id]; return !!(p && (p.prep || p.loading || (p.slowAt && !p.v.paused && p.v.readyState < 3 && performance.now() - p.slowAt < 30000))); },
   /* after a jump, wait (showing the alert picture) until enough video is loaded to play smoothly, then play */
   prep(p, id) {
     if (p.prep) return; p.prep = true; const t0 = performance.now();
     const q = () => { try { const pq = p.v.getVideoPlaybackQuality && p.v.getVideoPlaybackQuality(); return pq ? 'frames ' + pq.totalVideoFrames + ' dropped ' + pq.droppedVideoFrames : ''; } catch (x) { return ''; } };
     Dbg.log('wait for picture', id, 'ready ' + p.v.readyState, 'at ' + p.v.currentTime.toFixed(1), 'buffered ' + bufTxt(p.v), q());
     const w = setInterval(() => {
-      if (!(p.v.seeking || p.v.readyState < 2) || performance.now() - t0 > 3000) { clearInterval(w); p.prep = false; p.kick = true; Dbg.log('ready, play', id, Math.round(performance.now() - t0) + 'ms', p.v.readyState < 2 ? 'still no picture at ' + p.v.currentTime.toFixed(1) + ' buffered ' + bufTxt(p.v) + ' ' + q() : ''); this.sync(); }
+      if (!(p.v.seeking || p.v.readyState < 2) || performance.now() - t0 > 3000) { clearInterval(w); p.prep = false; p.kick = true; p.slowAt = p.v.readyState < 2 ? performance.now() : 0; Dbg.log('ready, play', id, Math.round(performance.now() - t0) + 'ms', p.v.readyState < 2 ? 'still no picture at ' + p.v.currentTime.toFixed(1) + ' buffered ' + bufTxt(p.v) + ' ' + q() : ''); this.sync(); }
     }, 80);
   },
   wall(p, ct) {          /* video seconds -> clock ms */
@@ -3401,7 +3405,8 @@ const Playback = {
     let p = this.st[id];
     if (!p) {
       const v = document.createElement('video'); v.className = 'pbv'; v.muted = true; Snd.guard(v); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-      v.addEventListener('playing', () => { v._unlocked = true; });   /* played once: the phone lets it play later without a tap */
+      v.addEventListener('playing', () => { v._unlocked = true; });
+      v.addEventListener('canplay', () => { const pp = this.st[id]; if (pp && pp.slowAt) { Dbg.log('picture came', id, Math.round(performance.now() - pp.slowAt + 3000) + 'ms after the jump', 'at ' + v.currentTime.toFixed(1)); pp.slowAt = 0; } });   /* played once: the phone lets it play later without a tap */
       v.addEventListener('loadeddata', () => Dbg.log('video size', id, v.videoWidth + 'x' + v.videoHeight, Roam.low() ? 'low data' : 'full'));   /* 6.6.11 */
       p = this.st[id] = { v, win: null, loading: false, on: false, ext: 0, lastSet: null };
       ['loadstart', 'loadedmetadata', 'canplay', 'playing', 'waiting', 'stalled', 'pause', 'seeked'].forEach(k => v.addEventListener(k, () => (p.win || p.loading) && Dbg.log('video', id, k, 'at ' + v.currentTime.toFixed(1), 'ready ' + v.readyState)));

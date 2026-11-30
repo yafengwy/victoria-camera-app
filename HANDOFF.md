@@ -1078,3 +1078,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.1.1
 - Diagnostics for Doorbell recording stalls (ready 1) and ~10 s late picture: parts log covers start-end (first 8), buffered ranges after video appends, wait-for-picture logs position, buffered ranges and decoded/dropped frames. Checked: doorbell mp4 files start at 0 (video and audio), DB durations match files; segments 3.8/5.7 s.
+
+## 8.1.3
+- Doorbell recording stall found (log 11-29 20:29): buffered 32-52 s yet ready 1, decoded ~12 frames/s (2560x1920 on her Mac); after the 3 s wait the clock ran on, sync re-seeked +3 s every 3 s, decoding restarted each time, never caught up, clock ~10 s ahead of the picture. Playback.waiting() now also holds the clock while a player told to play has no picture yet (slowAt, readyState < 3, up to 30 s); log "picture came … after the jump".
