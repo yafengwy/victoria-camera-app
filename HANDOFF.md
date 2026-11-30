@@ -1081,3 +1081,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.1.3
 - Doorbell recording stall found (log 11-29 20:29): buffered 32-52 s yet ready 1, decoded ~12 frames/s (2560x1920 on her Mac); after the 3 s wait the clock ran on, sync re-seeked +3 s every 3 s, decoding restarted each time, never caught up, clock ~10 s ahead of the picture. Playback.waiting() now also holds the clock while a player told to play has no picture yet (slowAt, readyState < 3, up to 30 s); log "picture came … after the jump".
+
+## 2026-11-29 Doorbell sound broken after reconnect
+- Cause (logs): 16:09 UTC both Reolink FLV streams EOF, go2rtc reconnected, recorded sound timestamps hours off; every doorbell piece kept 1 sound packet (0.064 s) until Frigate restart 01:24 UTC; browsers (app, Frigate UI, clip.mp4) stalled waiting for sound, clip.mp4 ffmpeg hung (pkill playlist_door[b]ell_).
+- frigate-watchdog.py doorbell_audio(): every 5 min the 2 newest doorbell pieces; both > 3 s with < 1 s sound -> PATCH go2rtc doorbell + doorbell_sub with their own sources (read from go2rtc /api/streams; Frigate /api/config masks credentials). At most every 10 min. Log lines "doorbell sound broken", "doorbell streams reset".
+- doorbell-audio-fix.py: one-off, 2026-11-29 16-23 + 11-30 00-01 UTC, broken pieces get silence of their length (video copied), originals in /media/frigate/doorbell-audio-backup.

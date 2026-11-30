@@ -512,6 +512,63 @@ def doorbell_warm(cfg, stats):
     subprocess.Popen(['docker', 'exec', 'frigate', 'python3', '-c', WARM_PY], stdout=open(out, 'w'), stderr=subprocess.STDOUT, start_new_session=True)
 
 
+# Doorbell sound broken after a reconnect (2026-11-29, her report "门铃经常卡住"): at 08:09 the Reolink doorbell's
+# FLV streams dropped (EOF) and go2rtc reconnected; from then on the recorded sound's timestamps were hours off, so
+# every recording piece kept only its first sound packet (0.064 s). Browsers then wait for sound that never comes:
+# recordings stalled (play 1 s, spin) and Frigate's clip.mp4 took minutes, until Frigate's restart at 17:24.
+# Every 5 minutes the two newest Doorbell pieces are checked; both with < 1 s of sound in a piece of > 3 s means
+# broken: the Doorbell's go2rtc streams are set again with their own sources, read from go2rtc (Frigate's /api/config
+# hides the password) (only the Doorbell pauses a few seconds). At most every 10 min.
+DBA_EVERY, DBA_GAP = 300, 600
+DBA_CHECK = (
+    "import glob,os,subprocess,time\n"
+    "P=sorted(glob.glob('/usr/lib/ffmpeg/*/bin/ffprobe'))[-1]\n"
+    "fs=[]\n"
+    "for d in (time.strftime('%Y-%m-%d',time.gmtime(time.time()-3600)),time.strftime('%Y-%m-%d',time.gmtime())):\n"
+    "  fs+=glob.glob('/media/frigate/recordings/'+d+'/*/doorbell/*.mp4')\n"
+    "fs=sorted(set(fs),key=os.path.getmtime)[-2:]\n"
+    "out=[]\n"
+    "for f in fs:\n"
+    "  r=subprocess.run([P,'-v','error','-show_entries','stream=codec_type,duration','-of','csv=p=0',f],capture_output=True,text=True).stdout.split()\n"
+    "  v=[float(x.split(',')[1]) for x in r if x.startswith('video,') and x.split(',')[1] not in ('','N/A')]\n"
+    "  a=[float(x.split(',')[1]) for x in r if x.startswith('audio,') and x.split(',')[1] not in ('','N/A')]\n"
+    "  out.append('%s:%s:%s' % (os.path.basename(f), v[0] if v else '-', a[0] if a else '-'))\n"
+    "print(' '.join(out))\n")
+DBA_FIX = (
+    "import json,urllib.request,urllib.parse\n"
+    "ss=json.load(urllib.request.urlopen('http://127.0.0.1:1984/api/streams',timeout=10))\n"
+    "for n in ('doorbell','doorbell_sub'):\n"
+    "  src=[p.get('url') for p in ((ss.get(n) or {}).get('producers') or []) if p.get('url')]\n"
+    "  if not src or any('*' in x for x in src): print(n,'no usable source'); continue\n"
+    "  q='&'.join(['name='+urllib.parse.quote(n,safe='')]+['src='+urllib.parse.quote(x,safe='') for x in src])\n"
+    "  req=urllib.request.Request('http://127.0.0.1:1984/api/streams?'+q,method='PATCH')\n"
+    "  try: print(n,urllib.request.urlopen(req,timeout=10).status)\n"
+    "  except Exception as x: print(n,'failed',repr(x)[:80])\n")
+
+
+def doorbell_audio(st):
+    if time.time() - st.get('dba_at', 0) < DBA_EVERY or started_ago() < 300:
+        return
+    st['dba_at'] = time.time()
+    res = sh(['docker', 'exec', 'frigate', 'python3', '-c', DBA_CHECK], 60).strip()
+    bad = []
+    for part in res.split():
+        try:
+            name, v, a = part.split(':')
+            if v != '-' and float(v) > 3 and (a == '-' or float(a) < 1):
+                bad.append(name)
+        except ValueError:
+            pass
+    if len(bad) < 2:
+        return
+    if time.time() - st.get('dba_fix', 0) < DBA_GAP:
+        return
+    st['dba_fix'] = time.time(); json.dump(st, open(STATE, 'w'))   # saved first: never twice
+    log('doorbell sound broken (%s): resetting its streams' % res[:120])
+    out = sh(['docker', 'exec', 'frigate', 'python3', '-c', DBA_FIX], 40).strip().replace('\n', ' ')
+    log('doorbell streams reset: ' + out[:150])
+
+
 def main():
     try:
         st = json.load(open(STATE))
@@ -618,6 +675,10 @@ def main():
     if stats is not None and not why:
         furbo_fix(dead, st)
         xiaomi_fix(dead, st)
+        try:
+            doorbell_audio(st)
+        except Exception as x:
+            log('doorbell sound check error: ' + repr(x)[:150])
         storage_check(st)
     health(dead, st, stats)
     json.dump(st, open(STATE, 'w'))
