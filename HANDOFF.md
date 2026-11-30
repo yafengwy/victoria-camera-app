@@ -1087,3 +1087,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - frigate-watchdog.py doorbell_audio(): every 5 min the 2 newest doorbell pieces; both > 3 s with < 1 s sound -> PATCH go2rtc doorbell + doorbell_sub with their own sources (read from go2rtc /api/streams; Frigate /api/config masks credentials). At most every 10 min. Log lines "doorbell sound broken", "doorbell streams reset".
 - doorbell-audio-fix.py: one-off, 2026-11-29 16-23 + 11-30 00-01 UTC, broken pieces get silence of their length (video copied), originals in /media/frigate/doorbell-audio-backup.
 - 22:15 fix: the watchdog reset now takes the doorbell sources from Frigate's config file (config.yml, then /dev/shm/go2rtc.yaml), {FRIGATE_*} filled from the environment. go2rtc's producer list had dropped "ffmpeg:" and "#audio=opus" (the 21:26 manual test left doorbell on plain http-flv until a Frigate restart).
+
+## 8.1.4
+- Doorbell live opens in HD again (Live.LIGHT = {}): its main stream is RTSP since 11-29 22:18 (the FLV main had taken 5.8 s to start and ran ~10 s behind the sub). Recordings now jump to the right second (she confirmed 11-30).

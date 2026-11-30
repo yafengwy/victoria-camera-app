@@ -2874,7 +2874,9 @@ const Live = {
   /* 7.7.7 her choice: the doorbell's Clear stream (2560x1920) froze the phone 6-7 s when its live started, so live
      uses its Fluent stream everywhere; HD in the camera view's Low / HD button switches to Clear for that visit.
      Recording and Frigate's detection are not changed */
-  LIGHT: { doorbell: 1 },
+  /* 8.1.4 her: the Doorbell's HD now comes over RTSP (11-29; the FLV main took 5.8 s to start and ran ~10 s late), so it
+     opens in HD like every other camera again; the LIGHT rule stays for a camera that needs it */
+  LIGHT: {},
   light(id) { id = this.cam(id); return !!(this.LIGHT[id] && !(S.focus && S.focus.cam === id && S.focus.hd) && Frigate.streams && Frigate.streams[id + '_sub']); },
   cardSrc(id) { return (PHONE_LIVE() || this.light(id) || S.layout === 'grid' && S.expanded !== id) && Frigate.streams && Frigate.streams[id + '_sub'] ? id + '_sub' : id; },
   /* 4.2.4: camera view / full screen: the light stream sits under the HD one and starts first (it connects in ~1-2 s);
