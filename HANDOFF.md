@@ -1075,3 +1075,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## HA yamls 2026-11-29 (option 3)
 - Camera Notifications: the GIF push now replaces the picture push by the same tag (ntag), no clear — except keepc (front_door / doorbell with person, package or a carrier new): picture first, GIF tag ntag-v, then clear_notification ntag (her choice: those must arrive at once and always have the moving one).
 - Camera Cat Names: GIF tag catname-<id> replaces the picture; the clear step is gone.
+
+## 8.1.1
+- Diagnostics for Doorbell recording stalls (ready 1) and ~10 s late picture: parts log covers start-end (first 8), buffered ranges after video appends, wait-for-picture logs position, buffered ranges and decoded/dropped frames. Checked: doorbell mp4 files start at 0 (video and audio), DB durations match files; segments 3.8/5.7 s.

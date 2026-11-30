@@ -3254,6 +3254,7 @@ const FullFps = { n: 0, worst: 0, last: 0, at: 0,
   } };
 requestAnimationFrame(x => FullFps.tick(x));
 /* 3.7.10: hls.js problems go to the Playback Log (a clip that got its list but never its video said nothing) */
+function bufTxt(v) { const b = v.buffered, o = []; for (let i = 0; i < Math.min(b.length, 4); i++) o.push(b.start(i).toFixed(1) + '-' + b.end(i).toFixed(1)); return (o.join(' ') || 'none') + (b.length > 4 ? ' +' + (b.length - 4) : ''); }
 function hlsLog(h, H, tag) {
   let n = 0;
   h.on(H.Events.ERROR, (ev, d) => { if (d && d.details === 'mediaSourceRequiresReset' && Playback.apple()) { const m = /(?:video|clip|review video) ([a-z0-9_]+)/.exec(tag) || /^alert clip ([a-z0-9_]+)/.exec(tag); if (m && !Playback.natCam[Playback.cam0(m[1])]) { Playback.natCam[Playback.cam0(m[1])] = 1; Dbg.log(tag, 'picture size changes: built-in player for this camera from now on'); } }
@@ -3263,7 +3264,10 @@ function hlsLog(h, H, tag) {
   h.on(H.Events.ERROR, (ev, d) => { if (!d || !d.fatal || d.type !== 'mediaError') return; h._rec = (h._rec || 0) + 1; if (h._rec > 3) return;
     const v = h.media, t = v ? v.currentTime : 0; Dbg.log(tag, 'skip broken part', 'at ' + t.toFixed(1), 'try ' + h._rec);
     try { h.recoverMediaError(); } catch (x) {} if (v) setTimeout(() => { try { v.currentTime = t + 2; v.play().catch(() => {}); } catch (x) {} }, 150); });
-  let f = 0; h.on(H.Events.FRAG_LOADED, (ev, d) => { if (f++ < 2) Dbg.log(tag, 'part ' + d.frag.sn + ' loaded', Math.round(d.frag.stats.loading.end - d.frag.stats.loading.start) + 'ms', Math.round((d.frag.stats.total || 0) / 1024) + ' KB'); });
+  /* 7.10.11 her: Doorbell recordings stall (ready 1) and show things ~10 s late; each part now also says which video
+     seconds it covers, and the first 8 are logged, to see whether the part at the stuck second ever arrives */
+  let f = 0; h.on(H.Events.FRAG_LOADED, (ev, d) => { if (f++ < 8) Dbg.log(tag, 'part ' + d.frag.sn + ' loaded', Math.round(d.frag.stats.loading.end - d.frag.stats.loading.start) + 'ms', Math.round((d.frag.stats.total || 0) / 1024) + ' KB', 'covers ' + (+d.frag.start).toFixed(1) + '-' + (+d.frag.start + +d.frag.duration).toFixed(1)); });
+  h.on(H.Events.BUFFER_APPENDED, (ev, d) => { if (f > 8) return; const v = h.media; if (!v || !d || d.type !== 'video') return; Dbg.log(tag, 'buffered', bufTxt(v)); });
 }
 const Playback = {
   /* 3.7.11: on an iPhone the hls.js player sometimes gets the video but never shows it (ready 0, no error), and the
@@ -3321,9 +3325,11 @@ const Playback = {
   waiting(id) { const p = this.st[id]; return !!(p && (p.prep || p.loading)); },
   /* after a jump, wait (showing the alert picture) until enough video is loaded to play smoothly, then play */
   prep(p, id) {
-    if (p.prep) return; p.prep = true; const t0 = performance.now(); Dbg.log('wait for picture', id, 'ready ' + p.v.readyState);
+    if (p.prep) return; p.prep = true; const t0 = performance.now();
+    const q = () => { try { const pq = p.v.getVideoPlaybackQuality && p.v.getVideoPlaybackQuality(); return pq ? 'frames ' + pq.totalVideoFrames + ' dropped ' + pq.droppedVideoFrames : ''; } catch (x) { return ''; } };
+    Dbg.log('wait for picture', id, 'ready ' + p.v.readyState, 'at ' + p.v.currentTime.toFixed(1), 'buffered ' + bufTxt(p.v), q());
     const w = setInterval(() => {
-      if (!(p.v.seeking || p.v.readyState < 2) || performance.now() - t0 > 3000) { clearInterval(w); p.prep = false; p.kick = true; Dbg.log('ready, play', id, Math.round(performance.now() - t0) + 'ms'); this.sync(); }
+      if (!(p.v.seeking || p.v.readyState < 2) || performance.now() - t0 > 3000) { clearInterval(w); p.prep = false; p.kick = true; Dbg.log('ready, play', id, Math.round(performance.now() - t0) + 'ms', p.v.readyState < 2 ? 'still no picture at ' + p.v.currentTime.toFixed(1) + ' buffered ' + bufTxt(p.v) + ' ' + q() : ''); this.sync(); }
     }, 80);
   },
   wall(p, ct) {          /* video seconds -> clock ms */
