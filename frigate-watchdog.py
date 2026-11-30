@@ -517,8 +517,9 @@ def doorbell_warm(cfg, stats):
 # every recording piece kept only its first sound packet (0.064 s). Browsers then wait for sound that never comes:
 # recordings stalled (play 1 s, spin) and Frigate's clip.mp4 took minutes, until Frigate's restart at 17:24.
 # Every 5 minutes the two newest Doorbell pieces are checked; both with < 1 s of sound in a piece of > 3 s means
-# broken: the Doorbell's go2rtc streams are set again with their own sources, read from go2rtc (Frigate's /api/config
-# hides the password) (only the Doorbell pauses a few seconds). At most every 10 min.
+# broken: the Doorbell's go2rtc streams are set again with their sources as written in Frigate's config file (the
+# config Settings saves; /api/config hides the password, and go2rtc's own producer list drops the ffmpeg: prefix and
+# #audio=opus, which changed the stream on 11-29). Only the Doorbell pauses a few seconds. At most every 10 min.
 DBA_EVERY, DBA_GAP = 300, 600
 DBA_CHECK = (
     "import glob,os,subprocess,time\n"
@@ -535,11 +536,17 @@ DBA_CHECK = (
     "  out.append('%s:%s:%s' % (os.path.basename(f), v[0] if v else '-', a[0] if a else '-'))\n"
     "print(' '.join(out))\n")
 DBA_FIX = (
-    "import json,urllib.request,urllib.parse\n"
-    "ss=json.load(urllib.request.urlopen('http://127.0.0.1:1984/api/streams',timeout=10))\n"
+    "import json,os,re,urllib.request,urllib.parse,yaml\n"
+    "ss={}\n"
+    "for f in ('/config/config.yml','/config/config.yaml','/dev/shm/go2rtc.yaml'):\n"
+    "  try: c=yaml.safe_load(open(f)) or {}\n"
+    "  except Exception: continue\n"
+    "  ss=(c.get('go2rtc') if 'go2rtc' in c else c) or {}; ss=ss.get('streams') or {}\n"
+    "  if ss.get('doorbell'): break\n"
+    "env=lambda x: re.sub(r'\\{(FRIGATE_[A-Z0-9_]+)\\}',lambda m: os.environ.get(m.group(1),m.group(0)),str(x))\n"
     "for n in ('doorbell','doorbell_sub'):\n"
-    "  src=[p.get('url') for p in ((ss.get(n) or {}).get('producers') or []) if p.get('url')]\n"
-    "  if not src or any('*' in x for x in src): print(n,'no usable source'); continue\n"
+    "  src=ss.get(n); src=[env(x) for x in (src if isinstance(src,list) else [src]) if x]\n"
+    "  if not src or any('{FRIGATE_' in x for x in src): print(n,'no usable source'); continue\n"
     "  q='&'.join(['name='+urllib.parse.quote(n,safe='')]+['src='+urllib.parse.quote(x,safe='') for x in src])\n"
     "  req=urllib.request.Request('http://127.0.0.1:1984/api/streams?'+q,method='PATCH')\n"
     "  try: print(n,urllib.request.urlopen(req,timeout=10).status)\n"
