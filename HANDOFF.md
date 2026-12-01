@@ -1093,3 +1093,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.1.5
 - Outdoor cameras (front_door, doorbell, nest_doorbell, driveway, right_yard_front, right_yard_back, left_yard, nest_backyard; petOut()): an animal keeps no Cats-model name (People.sub, Arrive.row, the Who? rows, review names); logos stay. California Room / Garage / Closet keep names.
+
+## 8.1.6
+- Duo cover camera view: the top row (.fov: back, time, icons) sits just above the picture's top edge: top = max(-40px, picture offset - 36px) via container units; nothing else moves. Tall cameras unchanged.

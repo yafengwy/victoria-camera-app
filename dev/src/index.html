@@ -2090,6 +2090,9 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov .fcv{display:contents}
 :root:is([data-cover],[data-coverweb]) .focus>.fvid:not(.tall){max-height:300px;background:#000}
 :root:is([data-cover],[data-coverweb]) .focus>.fvid.vfit:not(.tall){overflow:hidden}
+/* 8.1.6 her (Duo cover): the top row (back, time, icons) moves down to sit just above the picture's top edge, easier to
+   reach; nothing else moves (the row floats over the black above a wide picture) */
+:root:is([data-cover],[data-coverweb]) .focus>.fvid.vfit:not(.tall)>.fov{top:max(-40px, calc((100cqh - min(100cqh, 100cqw / var(--R,1.7778))) / 2 - 36px))!important}
 :root:is([data-cover],[data-coverweb]) .focus>.fvid.vfit:not(.tall) > img,:root:is([data-cover],[data-coverweb]) .focus>.fvid.vfit:not(.tall) video{width:min(100cqw, 100cqh * var(--R,1.7778))!important;height:min(100cqh, 100cqw / var(--R,1.7778))!important;
   left:calc((100cqw - min(100cqw, 100cqh * var(--R,1.7778))) / 2)!important;top:calc((100cqh - min(100cqh, 100cqw / var(--R,1.7778))) / 2)!important}
 :root:is([data-cover],[data-coverweb]) .focus>.fctl.fnorm{height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:visible;align-items:flex-start;z-index:6}
