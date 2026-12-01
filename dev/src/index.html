@@ -2545,7 +2545,7 @@ const Frigate = {
       /* 5.4.3: an alert keeps every cat name the Cats model ever said (Upstairs Furbo 10-12 16:09:57: the alert says 团团,
          its one cat is now 胖胖); when the app knows each detection's name now, the cat names come from the detections */
       const pets = new Set([...CatFix.names, '胖胖', '团团']), known = dets.length > 0 && dets.every(d => People.lab[d]);
-      const names = [...sl.filter(x => !isLogo(x.toLowerCase()) && x.toLowerCase() !== 'unknown' && !(known && pets.has(x))), ...dets.map(d => People.sub[d]).filter(Boolean)].map(niceName);
+      const names = [...sl.filter(x => !isLogo(x.toLowerCase()) && x.toLowerCase() !== 'unknown' && !(known && pets.has(x)) && !(petOut(r.camera) && pets.has(x))), ...dets.map(d => People.sub[d]).filter(Boolean)].map(niceName);
       /* a car given its own name here (say Weee) overrides a company the model guessed (FedEx): the name is the truth */
       /* 5.6.8: only when every car in it has a name. Front Door 10-16 16:07: a passing FedEx van and a parked car she had
          named were one detection; the parked car's name wiped FedEx, so the van showed under no filter at all */
@@ -3755,7 +3755,7 @@ const PPlus = {
       const rows = await Frigate.get('/api/events?cameras=' + encodeURIComponent(cams.join(',')) + (labs ? '&labels=' + encodeURIComponent(labs.join(',')) : '') + '&has_snapshot=1&is_submitted=0&include_thumbnails=0&limit=5000&after=' + Math.floor((now() - 30 * DAY) / 1000));
       if (my !== this.seq) return;
       const gone = new Set(store.get('ppsent', [])); this.rows = rows.filter(r => r && !r.false_positive && !r.plus_id && !gone.has(r.id) && !(People.sent || {})[r.id] && r.data && Array.isArray(r.data.box) && r.data.box.length === 4).map(r => {
-        const [x, , w, h] = r.data.box, cx = x + w / 2, t = r.start_time * 1000, sub = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label, lab = String(r.label || '').toLowerCase();
+        const [x, , w, h] = r.data.box, cx = x + w / 2, t = r.start_time * 1000, lab = String(r.label || '').toLowerCase(), sub0 = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label, sub = petOut(r.camera) && isAnimal(lab) && !isLogo(sub0) ? null : sub0;
         const logo = isLogo(sub) ? String(sub).toLowerCase() : isLogo(lab) ? lab : '';
         return { id: r.id, cam: r.camera, t, lab, logo, side: cx < 0.2 ? 'L' : cx > 0.8 ? 'R' : Math.abs(cx - 0.5) <= 0.15 ? 'M' : 'O', far: w * h < 0.006, day: this.day(t) };
       }).filter(c => this.hit(c));
@@ -3835,7 +3835,7 @@ const People = {
       const rows = await Frigate.get('/api/events?labels=person,package,' + PETL.join(',') + '&limit=3000&include_thumbnails=0&after=' + Math.floor((now() - 7 * DAY) / 1000));
       rows.forEach(r => { if (r.label !== 'person' && r.label !== 'package' && !isAnimal(r.label)) return; this.lab[r.id] = r.label; if (r.false_positive) this.fp[r.id] = 1; if (r.label === 'package') return;   /* 3.5.10: packages only for Not Package */
         if (r.label === 'person') this.person[r.id] = 1;
-        const n = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label; if (n && !isLogo(n) && String(n).toLowerCase() !== 'unknown' && String(n).toLowerCase() !== 'none') this.sub[r.id] = n; });
+        const n = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label; if (n && !isLogo(n) && String(n).toLowerCase() !== 'unknown' && String(n).toLowerCase() !== 'none' && !(petOut(r.camera) && isAnimal(r.label))) this.sub[r.id] = n; });
     } catch (e) {}
     FpQ.ids().forEach(d => { this.fp[d] = 1; });   /* 3.3.5: marked wrong here, still waiting for Frigate's snapshot */
     await CoFix.loadCars();
@@ -3958,6 +3958,9 @@ const hasPkg = e => !e.motion && Data.source === 'frigate' && [e.label, ...(e.ob
 const coOf = e => e.co || (e.logo ? coName(e.logo) : String(e.who || '').split(' · ').find(x => CoFix.isCo(x)) || '');
 const PETL = ['cat', 'dog', 'raccoon', 'rabbit', 'squirrel', 'fox', 'bird', 'deer', 'bear', 'horse', 'skunk', 'opossum'];
 const isAnimal = l => PETL.includes(String(l || '').toLowerCase());
+/* 8.1.5 her: the cats never go outside, but dogs on the street kept getting 团团 / 胖胖 from the Cats model and she had to
+   Fix each one. On the outdoor cameras an animal keeps no name (it shows as Cat / Dog); company logos stay */
+function petOut(cam) { return ['front_door', 'doorbell', 'nest_doorbell', 'driveway', 'right_yard_front', 'right_yard_back', 'left_yard', 'nest_backyard'].includes(String(cam || '')); }
 /* 6.3.8: is this object Interesting on its camera: an alert label, and (if the camera needs zones) inside a required zone
    that counts this kind of object */
 function ruleHot(cam, l, zs) { const r = Data.alertRule[cam] || { labels: [], zones: [] }; l = String(l || '').toLowerCase();
@@ -5853,7 +5856,7 @@ const Arrive = {
           if (this.grew && S.view === 'events' && !S.modal && !S.evPlay && !S.filtersOpen) render(); } });
     }
   },
-  row(r) { const sb = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label; return { id: r.id, l: String(r.label || '').toLowerCase(), t: r.start_time * 1000, en: r.end_time ? r.end_time * 1000 : null, sub: sb ? String(sb) : '', fp: !!r.false_positive, z: r.zones || [] }; },
+  row(r) { let sb = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label; if (sb && petOut(r.camera) && isAnimal(r.label) && !isLogo(sb)) sb = ''; return { id: r.id, l: String(r.label || '').toLowerCase(), t: r.start_time * 1000, en: r.end_time ? r.end_time * 1000 : null, sub: sb ? String(sb) : '', fp: !!r.false_positive, z: r.zones || [] }; },
   /* the separate objects inside one alert (the Weee driver, the package, the cars on the street), first seen first.
      Interesting = an alert label of this camera inside its required zones; Uninteresting ones only with that filter */
   parts(e, f) {

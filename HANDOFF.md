@@ -1090,3 +1090,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.1.4
 - Doorbell live opens in HD again (Live.LIGHT = {}): its main stream is RTSP since 11-29 22:18 (the FLV main had taken 5.8 s to start and ran ~10 s behind the sub). Recordings now jump to the right second (she confirmed 11-30).
+
+## 8.1.5
+- Outdoor cameras (front_door, doorbell, nest_doorbell, driveway, right_yard_front, right_yard_back, left_yard, nest_backyard; petOut()): an animal keeps no Cats-model name (People.sub, Arrive.row, the Who? rows, review names); logos stay. California Room / Garage / Closet keep names.
