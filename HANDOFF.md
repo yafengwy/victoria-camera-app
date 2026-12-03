@@ -1096,3 +1096,12 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.1.6
 - Duo cover camera view: the top row (.fov: back, time, icons) sits just above the picture's top edge: top = max(-40px, picture offset - 36px) via container units; nothing else moves. Tall cameras unchanged.
+
+## 2026-12-02 — notification picture follows its title object (clipwait.py)
+- Her: 前门有人 · Person, but the thumbnail was a parked car. Cause: HA picks the *last* id in the review's detection
+  list, which is not in time order (same cause as the 11-28 package fix).
+- clipwait.py: evpic `?want=<label>&since=<alert time>` (any label, besides package) and GIF `first=obj:<cam>:<label>:<alert time>:<HA's event>`.
+  `obj_ev()` asks Frigate once for that camera's events of that label after alert time − 60 s and takes the one whose
+  start is nearest the alert time; none found → the event HA asked for. Package keeps its own path.
+- Camera Notifications.yaml: new variable `wlab` (person / the animal / the car type, from `grp`; empty for packages and
+  motion) passed on the picture and GIF; `at` is used as the alert time (now for upgraded alerts).

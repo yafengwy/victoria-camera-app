@@ -259,7 +259,7 @@ def spot_jpg(cam):
 # normal moving picture; the iPhone uses one file for both, and its thumbnail is the GIF's first frame):
 # ?first=ev:<event id> or ?first=spot:<camera> puts that zoomed picture in as the GIF's first frames (0.5 s = 3 frames, her 11-15; was 0.8, before that 1/6 s), then the
 # normal GIF. The zoomed picture is fitted into a square in the middle, which is the part the thumbnail shows.
-FIRST = re.compile(r'^(ev:[A-Za-z0-9.\-]+|spot:[a-z0-9_]+|pkg:[a-z0-9_]+:[0-9]+)$')
+FIRST = re.compile(r'^(ev:[A-Za-z0-9.\-]+|spot:[a-z0-9_]+|pkg:[a-z0-9_]+:[0-9]+|obj:[a-z0-9_]+:[a-z_]+:[0-9]+:[A-Za-z0-9.\-]*)$')
 
 # 2026-11-28 (her: 前门有包裹 showed the Amazon driver by his truck, not the package): a review's detection list is not in
 # time order, so the "last" one Home Assistant picks can be any object of the alert. For a package notification it now
@@ -274,6 +274,21 @@ def pkg_ev(cam, since, full=False):
         return (e if full else e['id']) if e else None
     except Exception as x:
         print('package lookup failed', cam, since, repr(x), flush=True)
+        return None
+
+# 2026-12-02 (her: 前门有人 · Person, but the picture was a parked car): same cause as the package one above. Every
+# notification now asks for its own object: ?want=<label>&since=<alert start> (or first=obj:<camera>:<label>:<alert
+# start>:<event HA picked>); the alert time is the alert start, or now for an upgraded alert. The picture is the object of that label on that camera whose start is nearest it
+# (the one that made the alert). One small Frigate query; none found -> the picture it asked for.
+OBJLAB = re.compile(r'^[a-z_]{2,24}$')
+def obj_ev(cam, label, since):
+    try:
+        s = int(since)
+        with urllib.request.urlopen(f'{FRIGATE}/api/events?cameras={cam}&labels={label}&after={s - 60}&limit=20', timeout=8) as r:
+            evs = [e for e in json.load(r) if e.get('start_time')]
+        return min(evs, key=lambda e: abs(e['start_time'] - s))['id'] if evs else None
+    except Exception as x:
+        print('object lookup failed', cam, label, since, repr(x), flush=True)
         return None
 
 def ev_jpg(ev, height=500, cam=None, wait=8):
@@ -306,6 +321,13 @@ def first_jpg(first):
         c, _, since = v.partition(':')
         ev = pkg_ev(c, since)
         print('gif first frame package', c, since, ev or 'none', flush=True)
+        if not ev: return urllib.request.urlopen(f'{FRIGATE}/api/{c}/latest.jpg?height=400', timeout=10).read()
+        return ev_jpg(ev, 400, c, 6)[0]
+    if kind == 'obj':
+        c, lab, since, ev0 = (v.split(':') + ['', '', '', ''])[:4]
+        ev = obj_ev(c, lab, since)
+        print('gif first frame object', c, lab, since, ev or 'none', 'asked', ev0 or '-', flush=True)
+        ev = ev or ev0
         if not ev: return urllib.request.urlopen(f'{FRIGATE}/api/{c}/latest.jpg?height=400', timeout=10).read()
         return ev_jpg(ev, 400, c, 6)[0]
     return ev_jpg(v, 400, None, 6)[0]
@@ -605,6 +627,9 @@ class H(BaseHTTPRequestHandler):
             if q0.get('want') == ['package'] and cam and since.isdigit():
                 evid = pkg_ev(cam, since) or evid
                 print('evpic package', cam, since, evid, 'asked', ep.group(1), flush=True)
+            elif (q0.get('want') or [''])[0] and OBJLAB.match(q0['want'][0]) and cam and since.isdigit():
+                evid = obj_ev(cam, q0['want'][0], since) or evid
+                print('evpic object', cam, q0['want'][0], since, evid, 'asked', ep.group(1), flush=True)
             try:
                 body, how = ev_jpg(evid, h, cam)
                 self.send_response(200)
