@@ -1121,3 +1121,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   Cancel / Save centered; red Sign Out All Devices with a red confirm box.
 - update-app.sh restarts vh-auth when vh-auth.py changes; diag has a VhAuth line. Tested with Caddy 2.11.9 locally
   (wrong password, new device, reuse of one cookie for parallel first requests, websocket upgrade, sign out).
+- 16:35 fix (her: white screen in the home-screen app): an iPhone home-screen web app never shows the browser's
+  password box. Without a cookie, a page request now gets vh-auth's own sign-in page (/_vh/page); it sends the
+  username / password by fetch to /_vh/pw, Caddy checks them (basic_auth only when an Authorization header is there),
+  then /_vh/login sets the cookie and the page reloads. Requests that are not pages get a plain 401 (no box).

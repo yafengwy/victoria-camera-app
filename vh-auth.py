@@ -114,6 +114,25 @@ SIGNED_OUT = ('<!doctype html><html><head><meta name="viewport" content="width=d
               '<a href="/">Sign In</a></body></html>').encode()
 
 
+# 2026-12-03 her report (white screen right after the switch): a home-screen web app on the iPhone never shows the
+# browser's username / password box, so it could not get its new cookie. Now a page of our own asks for them and sends
+# them with fetch (Authorization header) to /_vh/pw, which Caddy checks (basic_auth) before /_vh/login gives the cookie.
+LOGIN = ('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+         '<meta name="apple-mobile-web-app-capable" content="yes"><title>Victoria\'s Home</title><style>'
+         'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:17px -apple-system,system-ui,sans-serif;background:#111;color:#eee}'
+         'form{display:flex;flex-direction:column;gap:12px;width:min(300px,86vw)}h1{font-size:22px;margin:0 0 6px;text-align:center}'
+         'input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid #444;background:#1c1c1e;color:#eee}'
+         'button{font:inherit;font-weight:600;padding:12px;border-radius:999px;border:0;background:#eee;color:#111}'
+         '#e{color:#ff6b6b;font-size:14px;text-align:center;min-height:18px}</style></head><body>'
+         '<form id="f"><h1>Victoria\'s Home</h1><input id="u" autocomplete="username" autocapitalize="off" autocorrect="off" placeholder="Username" required>'
+         '<input id="p" type="password" autocomplete="current-password" placeholder="Password" required><button>Sign In</button><div id="e"></div></form>'
+         '<script>document.getElementById("f").onsubmit=async function(ev){ev.preventDefault();var e=document.getElementById("e");e.textContent="";'
+         'var u=document.getElementById("u").value.trim(),p=document.getElementById("p").value;'
+         'try{var r=await fetch("/_vh/pw?t="+Date.now(),{headers:{Authorization:"Basic "+btoa(unescape(encodeURIComponent(u+":"+p)))},credentials:"include",redirect:"manual",cache:"no-store"});'
+         'if(r.type==="opaqueredirect"||r.ok){location.replace(location.href);return}e.textContent="Wrong Username Or Password"}'
+         'catch(x){e.textContent="Could Not Connect · Try Again"}}</script></body></html>').encode()
+
+
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -139,6 +158,11 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.check()
         if p == '/_vh/login':
             return self.login()
+        if p == '/_vh/page':
+            # a page asked for: the sign-in page; a picture / data asked for by the app: just 401 (no password box)
+            if 'text/html' in (self.headers.get('Accept') or ''):
+                return self.reply(200, LOGIN, 'text/html; charset=utf-8')
+            return self.reply(401, b'{}')
         if p == '/signout':
             return self.signout()
         if p == '/auth/devices':

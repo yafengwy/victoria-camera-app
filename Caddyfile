@@ -58,12 +58,17 @@ cam.victoriashome.app {
 				handle_response @known {
 					request_header X-Vh-Dev {rp.header.X-Vh-Dev}
 				}
+				# with a username and password (sent by the sign-in page): checked here, then vh-auth gives the cookie;
+				# without: vh-auth's own sign-in page (a home-screen app never shows the browser's password box)
 				handle_response {
+					@pw header Authorization *
+					@nopw not header Authorization *
 					route {
-						basic_auth {
+						basic_auth @pw {
 							import /etc/caddy/auth
 						}
-						rewrite * /_vh/login
+						rewrite @pw /_vh/login
+						rewrite @nopw /_vh/page
 						reverse_proxy vh-auth:8000 {
 							header_up X-Vh-Ip {remote_host}
 							header_up X-Vh-To {http.request.orig_uri}
