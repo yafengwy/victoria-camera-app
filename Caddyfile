@@ -1,17 +1,17 @@
 # Outside access: https://cam.victoriashome.app
 # First visit asks for the username and password once, then sets a 1-year cookie so the phone isn't asked again
 # (phones don't re-send the password for live video, which made the sign-in box keep popping up).
-# 2026-12-03 (her request): each phone / browser gets its own cookie from vh-auth (vh-auth.py), so Settings lists the
-# devices and can sign one or all of them out. Every request is checked there first (a tiny local lookup).
-# The password hash (caddy-auth) lives only on the mini PC.
+# The password hash (caddy-auth) and the cookie secret (caddy.env) live only on the mini PC.
 cam.victoriashome.app {
 	encode gzip
-	# Settings → Sign Out (her request, 2026-10-24: she sometimes looks on someone else's phone): vh-auth forgets this
-	# device, clears its cookie and this site's saved data on that phone; the next visit asks for the password again
+	# Settings → Sign Out (her request, 2026-10-24: she sometimes looks on someone else's phone): forgets the 1-year
+	# sign-in cookie and this site's saved data on that phone; the next visit asks for the username and password again
 	handle /signout {
-		reverse_proxy vh-auth:8000 {
-			header_up X-Vh-Ip {remote_host}
-		}
+		header Set-Cookie "vh_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+		header Clear-Site-Data "\"cookies\", \"storage\", \"cache\""
+		header Cache-Control "no-store"
+		header Content-Type "text/html; charset=utf-8"
+		respond `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signed Out</title><style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:17px -apple-system,system-ui,sans-serif;background:#111;color:#eee}a{color:#111;background:#eee;padding:12px 26px;border-radius:999px;text-decoration:none;font-weight:600}</style></head><body><div>Signed Out</div><a href="/">Sign In</a></body></html>` 200
 	}
 	# Home-screen icon files: the phone fetches these without the sign-in cookie, so they are public
 	@public path /icon-180.png /icon-192.png /icon-512.png /manifest.webmanifest /doorbell-ding.mp3
@@ -46,40 +46,16 @@ cam.victoriashome.app {
 		rewrite * /{re.spot.1}
 		reverse_proxy clipwait:8000
 	}
+	@remembered header Cookie *vh_session={$VH_COOKIE}*
+	handle @remembered {
+		reverse_proxy vh-app:80
+	}
 	handle {
 		route {
-			request_header -X-Vh-Dev
-			# a known device goes on; anything else is asked for the username and password, then gets its own cookie
-			reverse_proxy vh-auth:8000 {
-				method GET
-				rewrite /_vh/check
-				header_up X-Vh-Ip {remote_host}
-				@known status 2xx
-				handle_response @known {
-					request_header X-Vh-Dev {rp.header.X-Vh-Dev}
-				}
-				# with a username and password (sent by the sign-in page): checked here, then vh-auth gives the cookie;
-				# without: vh-auth's own sign-in page (a home-screen app never shows the browser's password box)
-				handle_response {
-					@pw header Authorization *
-					@nopw not header Authorization *
-					route {
-						basic_auth @pw {
-							import /etc/caddy/auth
-						}
-						rewrite @pw /_vh/login
-						rewrite @nopw /_vh/page
-						reverse_proxy vh-auth:8000 {
-							header_up X-Vh-Ip {remote_host}
-							header_up X-Vh-To {http.request.orig_uri}
-						}
-					}
-				}
+			basic_auth {
+				import /etc/caddy/auth
 			}
-			# Settings → Devices (list, names, sign out)
-			reverse_proxy /auth/* vh-auth:8000 {
-				header_up X-Vh-Ip {remote_host}
-			}
+			header Set-Cookie "vh_session={$VH_COOKIE}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
 			reverse_proxy vh-app:80
 		}
 	}
