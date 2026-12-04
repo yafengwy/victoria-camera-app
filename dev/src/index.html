@@ -950,6 +950,7 @@ img.rf{opacity:0}
 .snzban svg{flex:none;color:#C4561F}
 .snzt{flex:1;min-width:0;display:flex;flex-direction:column;font-size:12px;line-height:1.35}
 .snzt b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wtban{cursor:pointer}
 .snzban button{flex:none;border:0;background:#C4561F;color:#fff;font:inherit;font-weight:800;font-size:12px;padding:7px 12px;border-radius:999px}
 :root[data-dark] .snzban{background:#3A2416;border-color:#6B3F22;color:#FBD9BE}
 :root[data-dark] .snzban svg{color:#F29A62}
@@ -4706,7 +4707,8 @@ function modalLitter() {
 })();
 function waitBanner() {
   if (!Wait.active()) return '';
-  return '<div class="snzban wtban">' + I.box + '<div class="snzt"><b>Waiting For ' + esc(Wait.names()) + '</b><span>Until ' + hm(Wait.st.until * 1000) + '</span></div><button data-act="wtstop">Stop</button></div>';
+  /* 8.3.4 her: tap the banner to change the companies or the time; Stop asks first */
+  return '<div class="snzban wtban" data-act="wtopen" role="button">' + I.box + '<div class="snzt"><b>Waiting For ' + esc(Wait.names()) + '</b><span>Until ' + hm(Wait.st.until * 1000) + '</span></div><button data-act="wtstopask">Stop</button></div>';
 }
 function modalWait() {
   const pick = S.wtPick || {}, n = WAIT_CO.filter(c => pick[c[0]]).length, dur = S.wtDur || 'today';
@@ -4718,7 +4720,15 @@ function modalWait() {
     [['today', 'End Of Today', '11:59 PM'], ['at', 'Until…', dur === 'at' ? S.wtAt : 'Pick Time']].map(o => '<button data-act="wtdur" data-v="' + o[0] + '" aria-pressed="' + (dur === o[0]) + '">' + o[1] + '<small>' + esc(o[2]) + '</small></button>').join('') + '</div>' +
     (dur === 'at' ? '<label class="snzat">Wait Until<input type="time" id="wtat" value="' + S.wtAt + '"></label>' : '') +
     '<div class="wtnote">A Truck Or Van With That Logo On Front Door, Driveway Or Garages Becomes Interesting And Notifies You.</div>' +
-    '<button class="btn solid snzgo" data-act="wtgo"' + (n ? '' : ' disabled') + '>' + (n ? 'Start Waiting' : 'Pick A Company') + '</button>' +
+    '<button class="btn solid snzgo" data-act="wtgo"' + (n ? '' : ' disabled') + '>' + (n ? (Wait.active() ? 'Save' : 'Start Waiting') : 'Pick A Company') + '</button>' +
+    '</div></div></div>';
+}
+function modalWaitStop() {   /* 8.3.4 her: Stop on the banner asks once */
+  return '<div class="scrim" data-act="close" role="presentation"><div class="dialog sm snzd" role="dialog" aria-label="Stop Waiting" data-stop="1">' +
+    '<div class="dhead">Stop Waiting?<button class="ic" style="color:var(--head-fg)" data-act="close" aria-label="Close">' + I.x + '</button></div><div class="dbody">' +
+    '<div class="wtnote" style="margin:0 2px 4px">' + esc(Wait.names()) + ' · Until ' + hm(Wait.st.until * 1000) + '</div>' +
+    '<button class="btn solid snzgo delgo" data-act="wtstop">Stop Waiting</button>' +
+    '<button class="btn snzgo" style="margin-top:6px" data-act="close">Cancel</button>' +
     '</div></div></div>';
 }
 function snoozeBanner() {
@@ -5404,6 +5414,7 @@ function render0() {
   if (S.modal === 'win') h += modalWin();
   if (S.modal === 'snooze') h += modalSnooze();
   if (S.modal === 'wait') h += modalWait();
+  if (S.modal === 'wtstop') h += modalWaitStop();
   if (S.modal === 'who') h += modalWho();
   if (S.modal === 'fix') h += modalFix();
   if (S.modal === 'cofix') h += modalCoFix();
@@ -8958,6 +8969,7 @@ const ACT = {
   },
   wtopen() {
     S.more = false; S.wtPick = {}; if (Wait.active()) Wait.st.cos.forEach(k => { S.wtPick[k] = true; });
+    if (Wait.active()) { const u = new Date(Wait.st.until * 1000); if (u.getHours() === 23 && u.getMinutes() === 59) S.wtDur = 'today'; else { S.wtDur = 'at'; S.wtAt = pad(u.getHours()) + ':' + pad(u.getMinutes()); } }   /* 8.3.4: opened from the banner, it shows what is set now */
     S.wtDur = S.wtDur || 'today'; S.modal = 'wait'; render(); if (Wait.missing) toast("Today's Waiting Is Not Set Up In Home Assistant Yet");
   },
   wtco(d) { S.wtPick[d.v] = !S.wtPick[d.v]; render(); },
@@ -8972,7 +8984,8 @@ const ACT = {
     const from = Wait.active() ? Wait.st.from : Date.now() / 1000;
     if (await Wait.put({ from, until: end.getTime() / 1000, cos })) { S.modal = null; render(); toast('Waiting For ' + cos.map(coName).join(' · ')); }
   },
-  async wtstop() { if (await Wait.put({ from: 0, until: 0, cos: [] })) { render(); toast('Stopped Waiting'); } },
+  wtstopask() { S.modal = 'wtstop'; render(); },
+  async wtstop() { if (await Wait.put({ from: 0, until: 0, cos: [] })) { S.modal = null; render(); toast('Stopped Waiting'); } },
   async snzresume(d) { const w = (d && d.v) || Snz.me(); if (await Snz.put(w, { until: 0, mode: 't', cams: [] })) { render(); toast((w === 'james' ? 'James' : 'Victoria') + '\'s Notifications Back On'); } },
   layout() { S.layout = S.layout === 'list' ? 'grid' : 'list'; Fold.set('layout', S.layout); render(); },
   group(d) { S.open[d.v] = S.open[d.v] === false; store.set('open', S.open); render(); },
