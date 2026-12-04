@@ -17,6 +17,29 @@ PENDING = {}      # (ua, ip) -> (token, id, time): parallel first requests of on
 HOMEIP = ['', 0]
 
 
+# 2026-12-03 her: a phone notification for every new device that signs in with the password, and after 3 wrong
+# passwords. Sent to Home Assistant's automation "Camera App Login Alert" (webhook, local network only).
+HA_HOOK = os.environ.get('VH_HOOK') or 'http://192.168.1.252:8123/api/webhook/vh-cam-login-7d2e91b4c06a5f38'
+FAILS = {}        # ip -> [times of wrong passwords]
+FAILSENT = {}     # ip -> time the last "wrong password" notification went out
+
+
+def notify(body):
+    def go():
+        try:
+            import urllib.request
+            urllib.request.urlopen(urllib.request.Request(HA_HOOK, data=json.dumps(body, ensure_ascii=False).encode(),
+                                   headers={'Content-Type': 'application/json'}, method='POST'), timeout=10).read()
+        except Exception as x:
+            print('notify failed', repr(x)[:120], flush=True)
+    threading.Thread(target=go, daemon=True).start()
+
+
+def place(ip):
+    w = where(ip)
+    return '家里网络' if w == 'home' else '外网' if w == 'out' else '不知道'
+
+
 def h(tok):
     return hashlib.sha256(tok.encode()).hexdigest()
 
@@ -151,14 +174,20 @@ LOGIN = ('<!doctype html><html><head><meta name="viewport" content="width=device
          '<meta name="apple-mobile-web-app-capable" content="yes"><title>Victoria\'s Home</title><style>'
          'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:17px -apple-system,system-ui,sans-serif;background:#111;color:#eee}'
          'form{display:flex;flex-direction:column;gap:12px;width:min(300px,86vw)}h1{font-size:22px;margin:0 0 6px;text-align:center}'
-         'input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid #444;background:#1c1c1e;color:#eee}'
+         'input{box-sizing:border-box;width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1px solid #444;background:#1c1c1e;color:#eee}'
          'button{font:inherit;font-weight:600;padding:12px;border-radius:999px;border:0;background:#eee;color:#111}'
-         '#e{color:#ff6b6b;font-size:14px;text-align:center;min-height:18px}</style></head><body>'
+         '#e{color:#ff6b6b;font-size:14px;text-align:center;min-height:18px}'
+         '.pw{position:relative;display:flex}.pw input{flex:1;padding-right:48px}'
+         '#eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;color:#aaa;padding:8px;border-radius:10px;display:flex}</style></head><body>'
          '<form id="f"><h1>Victoria\'s Home</h1><input id="u" autocomplete="username" autocapitalize="off" autocorrect="off" placeholder="Username" required>'
-         '<input id="p" type="password" autocomplete="current-password" placeholder="Password" required><button>Sign In</button><div id="e"></div></form>'
-         '<script>document.getElementById("f").onsubmit=async function(ev){ev.preventDefault();var e=document.getElementById("e");e.textContent="";'
+         '<div class="pw"><input id="p" type="password" autocomplete="current-password" placeholder="Password" required>'
+         '<button type="button" id="eye" aria-label="Show Password"></button></div><button>Sign In</button><div id="e"></div></form>'
+         '<script>(function(){var b=document.getElementById("eye"),i=document.getElementById("p"),on=\'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>\',off=\'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7c2 0 3.7.6 5.1 1.5M22 12s-3.5 7-10 7c-2 0-3.7-.6-5.1-1.5"/><path d="M3 3l18 18"/></svg>\';'
+         'function set(){var v=i.type==="text";b.innerHTML=v?off:on;b.setAttribute("aria-label",v?"Hide Password":"Show Password")}set();'
+         'b.onclick=function(){i.type=i.type==="password"?"text":"password";set();i.focus()}})();'
+         'document.getElementById("f").onsubmit=async function(ev){ev.preventDefault();var e=document.getElementById("e");e.textContent="";'
          'var u=document.getElementById("u").value.trim(),p=document.getElementById("p").value;'
-         'try{var r=await fetch("/_vh/pw?t="+Date.now(),{headers:{Authorization:"Basic "+btoa(unescape(encodeURIComponent(u+":"+p)))},credentials:"include",redirect:"manual",cache:"no-store"});'
+         'try{var r=await fetch("/_vh/pw?t="+Date.now(),{headers:{Authorization:"Basic "+btoa(unescape(encodeURIComponent(u+":"+p))),"X-Vh-Login":"1"},credentials:"include",redirect:"manual",cache:"no-store"});'
          'if(r.type==="opaqueredirect"||r.ok){try{localStorage.setItem("homecams.askwho","true")}catch(x){}location.replace(location.href);return}e.textContent="Wrong Username Or Password"}'
          'catch(x){e.textContent="Could Not Connect · Try Again"}}</script></body></html>').encode()
 
@@ -188,6 +217,8 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.check()
         if p == '/_vh/login':
             return self.login()
+        if p == '/_vh/fail':
+            return self.fail()
         if p == '/_vh/page':
             # a page asked for: the sign-in page; a picture / data asked for by the app: just 401 (no password box)
             if 'text/html' in (self.headers.get('Accept') or ''):
@@ -254,6 +285,21 @@ class H(http.server.BaseHTTPRequestHandler):
                     d['last'], d['ip'], d['ua'] = now, ip, ua; DIRTY[0] = True
         self.reply(200, b'{}', extra=[('X-Vh-Dev', i)])
 
+    def fail(self):
+        # Caddy sends a wrong password here (handle_errors 401 on /_vh/pw)
+        ip, now = self.ip(), time.time()
+        with LOCK:
+            f = [t for t in FAILS.get(ip, []) if now - t < 900] + [now]
+            FAILS[ip] = f
+            send = len(f) >= 3 and now - FAILSENT.get(ip, 0) > 900
+            if send:
+                FAILSENT[ip] = now
+        print('wrong password', place(ip), len(f), flush=True)
+        if send:
+            notify({'kind': 'fail', 'n': len(f), 'ts': int(time.time()), 'ip': ip or '不知道', 'where': place(ip),
+                    'device': ua_label(self.headers.get('User-Agent')), 'sys': system(self.headers.get('User-Agent'))})
+        self.reply(401, b'{}')
+
     def login(self):
         # reached only after Caddy's username and password check
         to = self.headers.get('X-Vh-To') or '/'
@@ -274,6 +320,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 DIRTY[0] = True
                 sweep()
                 print('new device', ua_label(ua), where(ip) or '?', flush=True)
+                notify({'kind': 'login', 'device': ua_label(ua), 'sys': system(ua), 'ts': int(time.time()), 'ip': ip or '不知道', 'where': place(ip)})
         save(True)
         self.reply(307, b'', 'text/plain', [
             ('Location', to),

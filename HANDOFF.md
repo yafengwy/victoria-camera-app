@@ -1133,3 +1133,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   when the same browser on the same network signed in later; runs on login and on the list. Devices list sends
   `sys` (iOS 18.7 · Safari 27 / macOS · Chrome 150) and `ip` (outside only); tapping a device shows them (▸ / ▾).
   Connection-reset tracebacks (Caddy closing kept-open connections) no longer go to the log.
+- 12-03 20:20 (her): an iPhone Safari appeared in Devices before she signed in — Safari sent a password it kept from
+  before. Now only the sign-in page's own request (X-Vh-Login: 1) signs a device in; anything else gets the page.
+  Wrong password on /_vh/pw: Caddy handle_errors → vh-auth /_vh/fail (no browser password box); 3 within 15 min from
+  one place → webhook. Every new sign-in → webhook. HA automation "Camera App Login Alert" (webhook
+  vh-cam-login-7d2e91b4c06a5f38, local only) → Victoria's phones. Sign-in page has a show / hide password eye.

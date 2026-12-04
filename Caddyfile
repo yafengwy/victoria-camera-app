@@ -46,6 +46,22 @@ cam.victoriashome.app {
 		rewrite * /{re.spot.1}
 		reverse_proxy clipwait:8000
 	}
+	# a wrong password on the sign-in page: vh-auth counts it (3 → a phone notification) and answers 401
+	handle_errors {
+		@wrongpw {
+			expression {err.status_code} == 401
+			path /_vh/pw
+		}
+		handle @wrongpw {
+			# no browser password box on top of the sign-in page
+			header -WWW-Authenticate
+			rewrite * /_vh/fail
+			reverse_proxy vh-auth:8000 {
+				header_up X-Vh-Ip {remote_host}
+			}
+		}
+	}
+
 	handle {
 		route {
 			request_header -X-Vh-Dev
@@ -61,8 +77,16 @@ cam.victoriashome.app {
 				# with a username and password (sent by the sign-in page): checked here, then vh-auth gives the cookie;
 				# without: vh-auth's own sign-in page (a home-screen app never shows the browser's password box)
 				handle_response {
-					@pw header Authorization *
-					@nopw not header Authorization *
+					# only the sign-in page's own request counts (it adds X-Vh-Login): a password the browser kept from
+					# before and sends by itself no longer signs a device in without her (2026-12-03, iPhone Safari)
+					@pw {
+						header Authorization *
+						header X-Vh-Login 1
+					}
+					@nopw not {
+						header Authorization *
+						header X-Vh-Login 1
+					}
 					route {
 						basic_auth @pw {
 							import /etc/caddy/auth
