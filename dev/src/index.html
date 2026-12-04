@@ -8306,8 +8306,9 @@ function modalSettings() {
       (F360.now !== F360.want ? '<div class="wtnote" style="margin:-4px 2px 8px">Switching · Within 1 Min</div>' : '') : '') +
     /* 4.10.9: restart the xiaomi bridge (猫砂盆's only way in) from the phone; the mini PC does it within a minute */
     /* 5.8.4: Frigate+ person pictures (not used often, so a button here rather than in the … menu) */
-    (Data.source === 'frigate' ? row('Frigate+', '<button class="btn" data-act="ppopen2">Pick Pictures</button>') : '') +
     (Data.source === 'frigate' ? row('猫砂盆', XR.busy() ? '<span class="wtnote" style="margin:0">Restarting · Within 1 Min</span>' : '<button class="btn" data-act="xrestart">Restart</button>') : '') +
+    /* 8.2.3 her: Frigate+ under 猫砂盆 */
+    (Data.source === 'frigate' ? row('Frigate+', '<button class="btn" data-act="ppopen2">Pick Pictures</button>') : '') +
     /* 6.7.10 her request: on someone else's phone she signs out after looking */
     (Devs.on() ? (Devs.load(), Devs.rows()) : '') +
     (HOSTED && /victoriashome\.app$/.test(location.hostname) ? row('Account', '<button class="btn" data-act="signout">Sign Out</button>') : '') +
