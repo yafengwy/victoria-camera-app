@@ -3276,7 +3276,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.3.5 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.3.6 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -8329,7 +8329,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.3.5 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.3.6 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8703,7 +8703,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.3.5');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.3.6');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8720,7 +8720,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.3.5\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.3.6\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9527,6 +9527,20 @@ const ACT = {
     document.querySelectorAll('.fsi').forEach(n => n.classList.toggle('cur', +n.dataset.t === +d.t));
     fCur(d.id || null);
     Playback.sync();
+    /* 8.3.6 her recording (Living Room, a Motion at 13:07:00): a Motion's start is a whole minute, but its recording
+       began at 13:07:28, so the jump landed on "No Recording". A Motion now goes to its first recorded second. */
+    const e = d.id ? Data.events.find(x => x.id === d.id) : null;
+    if (e && e.motion && Data.source === 'frigate') {
+      const a = Math.floor(t / 1000), b = Math.ceil(((e.end || e.t + 60000) + 5000) / 1000);
+      Frigate.get('/api/' + id + '/recordings?after=' + (a - 5) + '&before=' + b).then(rows => {
+        if (!S.focus || S.focus.cam !== id || S.camTime[id] !== t) return;   /* she moved on meanwhile */
+        const segs = (rows || []).map(r => [r.start_time * 1000, r.end_time * 1000]).sort((x, y) => x[0] - y[0]);
+        if (segs.some(g => t >= g[0] && t <= g[1])) return;
+        const g = segs.find(x => x[0] > t); if (!g) return;
+        const t2 = Math.round(g[0] + 200); Dbg.log('motion jump moved to recording', id, hms(t), '→', hms(t2));
+        S.camTime[id] = t2; paintFocus(); Playback.sync();
+      }).catch(() => {});
+    }
   },
   fdate() { openDateTime(camT(S.focus.cam), v => { const d0 = dayStart(v); S.focus.back = 0; S.focus.dayEnd = d0 === dayStart(now()) ? null : d0 + DAY; S.camTime[S.focus.cam] = v >= now() - 1000 ? null : v; render(); }); }
 };
@@ -10203,7 +10217,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.3.5';
+    const BUILD = '8.3.6';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

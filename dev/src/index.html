@@ -9527,6 +9527,20 @@ const ACT = {
     document.querySelectorAll('.fsi').forEach(n => n.classList.toggle('cur', +n.dataset.t === +d.t));
     fCur(d.id || null);
     Playback.sync();
+    /* 8.3.6 her recording (Living Room, a Motion at 13:07:00): a Motion's start is a whole minute, but its recording
+       began at 13:07:28, so the jump landed on "No Recording". A Motion now goes to its first recorded second. */
+    const e = d.id ? Data.events.find(x => x.id === d.id) : null;
+    if (e && e.motion && Data.source === 'frigate') {
+      const a = Math.floor(t / 1000), b = Math.ceil(((e.end || e.t + 60000) + 5000) / 1000);
+      Frigate.get('/api/' + id + '/recordings?after=' + (a - 5) + '&before=' + b).then(rows => {
+        if (!S.focus || S.focus.cam !== id || S.camTime[id] !== t) return;   /* she moved on meanwhile */
+        const segs = (rows || []).map(r => [r.start_time * 1000, r.end_time * 1000]).sort((x, y) => x[0] - y[0]);
+        if (segs.some(g => t >= g[0] && t <= g[1])) return;
+        const g = segs.find(x => x[0] > t); if (!g) return;
+        const t2 = Math.round(g[0] + 200); Dbg.log('motion jump moved to recording', id, hms(t), '→', hms(t2));
+        S.camTime[id] = t2; paintFocus(); Playback.sync();
+      }).catch(() => {});
+    }
   },
   fdate() { openDateTime(camT(S.focus.cam), v => { const d0 = dayStart(v); S.focus.back = 0; S.focus.dayEnd = d0 === dayStart(now()) ? null : d0 + DAY; S.camTime[S.focus.cam] = v >= now() - 1000 ? null : v; render(); }); }
 };
