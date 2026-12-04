@@ -187,8 +187,8 @@ LOGIN = ('<!doctype html><html><head><meta name="viewport" content="width=device
          'b.onclick=function(){i.type=i.type==="password"?"text":"password";set();i.focus()}})();'
          'document.getElementById("f").onsubmit=async function(ev){ev.preventDefault();var e=document.getElementById("e");e.textContent="";'
          'var u=document.getElementById("u").value.trim(),p=document.getElementById("p").value;'
-         'try{var r=await fetch("/_vh/pw?t="+Date.now(),{headers:{Authorization:"Basic "+btoa(unescape(encodeURIComponent(u+":"+p))),"X-Vh-Login":"1"},credentials:"include",redirect:"manual",cache:"no-store"});'
-         'if(r.type==="opaqueredirect"||r.ok){try{localStorage.setItem("homecams.askwho","true")}catch(x){}location.replace(location.href);return}e.textContent="Wrong Username Or Password"}'
+         'try{var r=await fetch("/_vh/pw?t="+Date.now(),{headers:{Authorization:"Basic "+btoa(unescape(encodeURIComponent(u+":"+p))),"X-Vh-Login":"1"},credentials:"include",cache:"no-store"});'
+         'if(r.ok){try{localStorage.setItem("homecams.askwho","true")}catch(x){}location.replace(location.href);return}e.textContent=r.status===401?"Wrong Username Or Password":"Could Not Sign In · Try Again"}'
          'catch(x){e.textContent="Could Not Connect · Try Again"}}</script></body></html>').encode()
 
 
@@ -322,8 +322,11 @@ class H(http.server.BaseHTTPRequestHandler):
                 print('new device', ua_label(ua), where(ip) or '?', flush=True)
                 notify({'kind': 'login', 'device': ua_label(ua), 'sys': system(ua), 'ts': int(time.time()), 'ip': ip or '不知道', 'where': place(ip)})
         save(True)
-        self.reply(307, b'', 'text/plain', [
-            ('Location', to),
+        # 2026-12-04 her ("password right but it says wrong"): Safari follows the redirect even with redirect:manual,
+        # lands on /_vh/pw (now signed in, so the app answers 404) and the page said Wrong. The sign-in page now
+        # gets a plain 200; only a request without the page (none today) still gets the redirect.
+        page = self.headers.get('X-Vh-Login') == '1'
+        self.reply(200 if page else 307, b'{"ok":true}' if page else b'', 'application/json' if page else 'text/plain', ([] if page else [('Location', to)]) + [
             ('Set-Cookie', COOKIE + '=' + tok + '; Path=/; Max-Age=' + str(AGE) + '; Secure; HttpOnly; SameSite=Lax'),
             ('Set-Cookie', 'vh_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax')])
 

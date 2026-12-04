@@ -1145,3 +1145,4 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   from 560 px up (was 4-5 on a computer); a number picked in Settings → Per Row still wins.
 - 8.2.8 (her): computer Alerts — the picture sits in the middle top to bottom (player column as tall as the screen below the header, centred).
 - 8.3.1 (her): computer Alerts list in three columns (two left room under the text); picture column a little narrower (flex 1.25); title and camera on one line; Download sits on the picture's top-right corner so the whole time fits.
+- 12-04 (her: right password but 'Wrong'): Safari follows the 307 even with redirect:manual and lands on /_vh/pw (404 once signed in). /_vh/login now answers the sign-in page (X-Vh-Login: 1) with 200 + cookie; the page says Wrong only on 401, otherwise 'Could Not Sign In · Try Again'.
