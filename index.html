@@ -1624,6 +1624,26 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
 .evrow .evt b{display:block;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 .evrow .evt span{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:3px}
 .evrow .ic{color:var(--ev-fg);width:38px;height:38px;flex-shrink:0}
+/* 8.3.0 her (computer): Alerts — the picture further left, the alerts in two columns (picture on top, a bigger
+   thumbnail), the 24-hour scale at the right edge; Review — the alert list wider, two columns of bigger pictures */
+@media (min-width:1200px){
+  .evwrap.wide{max-width:none;padding:12px 2px 0 16px}
+  .evwrap.wide .evplayer{flex:1.5}
+  .evwrap.wide .evlist{flex:1;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+  .evwrap.wide .evlist>:not(.evrow){grid-column:1/-1}
+  .evwrap.wide .evlist>.hourh{margin-bottom:-8px}
+  .evwrap.wide .evrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 2px;padding:6px;align-items:center}
+  .evwrap.wide .evrow img{grid-column:1/-1;width:100%}
+  .evwrap.wide .evrow .evt b{font-size:13px}
+  .evwrap.wide .evrow .evt span{margin-top:2px}
+  .rvdock.v.l{width:440px}
+  .rvdock.v.l .rvlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+  .rvdock.v.l .rvlist>:not(.rvli){grid-column:1/-1}
+  .rvdock.v.l .rvli{flex-direction:column;align-items:stretch;gap:5px}
+  .rvdock.v.l .rvli img{width:100%;height:auto;aspect-ratio:16/9}
+  .rvcams.v.l{padding-right:448px}
+  .rvdock.v.l .rvctl{right:calc(440px + (100vw - 498px) / 2)}
+}
 
 /* ---- v70: open camera (list layout): date, boxes, Live and sound sit in the camera's title row ---- */
 .chctl{display:flex;align-items:center;gap:2px;margin-left:auto}
@@ -3250,7 +3270,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.2.6 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.2.7 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -5031,7 +5051,7 @@ function cols() {
   if (S.layout === 'list') return w >= 1100 ? 3 : w >= 560 ? 2 : 1;
   if (S.colsPref !== 'auto') return +S.colsPref;
   if (document.documentElement.hasAttribute('data-foldside')) return 4;   /* 7.2.8: any foldable opened sideways */   /* 6.9.12 her: iPhone sideways (Duo inner screen), Auto = 4 a row */
-  return w >= 1300 ? 5 : w >= 1100 ? 4 : w >= 560 ? 3 : 2;
+  return w >= 1100 ? 3 : w >= 560 ? 3 : 2;   /* 8.3.0 her: on a computer, Auto = 3 cameras a row (was 4-5) */
 }
 const darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function applyLook() {
@@ -7467,7 +7487,7 @@ function rvLay() { return S.rv.lay !== 'grid' && rvCams().length > 3 ? 'big' : '
 /* Big, by screen: wide (side timeline) — the big picture on the left, 2×2, with 2–3 small ones per row beside it
    (4–5 columns by width); phones and upright tablets — the big picture across the top, small ones below
    (2 per row on a phone, 3 on a tablet) */
-function rvBigCols() { return rvVert() && !(!COVER && document.documentElement.hasAttribute('data-foldside')) ? (window.innerWidth >= 1300 ? 5 : 4) : 3; }   /* 7.8.9 her "A": foldable sideways, three a row (bigger pictures) */
+function rvBigCols() { return rvVert() && !(!COVER && document.documentElement.hasAttribute('data-foldside')) ? (window.innerWidth >= 1300 && !(S.rv.list && window.innerWidth >= 1200) ? 5 : 4) : 3; }   /* 8.3.0 her: computer with the alert list open, four a row */   /* 7.8.9 her "A": foldable sideways, three a row (bigger pictures) */
 /* 7.8.6: foldable inside screen upright (not the Duo cover) */
 function rvSideBig() { const r = document.documentElement; return !COVER && r.hasAttribute('data-foldup') && !r.hasAttribute('data-cover'); }
 function rvBig() { return rvLay() === 'big'; }
@@ -8291,7 +8311,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.2.6 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.2.7 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8665,7 +8685,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.2.6');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.2.7');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8682,7 +8702,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.2.6\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.2.7\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10161,7 +10181,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.2.6';
+    const BUILD = '8.2.7';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

@@ -1624,6 +1624,26 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
 .evrow .evt b{display:block;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 .evrow .evt span{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:3px}
 .evrow .ic{color:var(--ev-fg);width:38px;height:38px;flex-shrink:0}
+/* 8.3.0 her (computer): Alerts — the picture further left, the alerts in two columns (picture on top, a bigger
+   thumbnail), the 24-hour scale at the right edge; Review — the alert list wider, two columns of bigger pictures */
+@media (min-width:1200px){
+  .evwrap.wide{max-width:none;padding:12px 2px 0 16px}
+  .evwrap.wide .evplayer{flex:1.5}
+  .evwrap.wide .evlist{flex:1;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+  .evwrap.wide .evlist>:not(.evrow){grid-column:1/-1}
+  .evwrap.wide .evlist>.hourh{margin-bottom:-8px}
+  .evwrap.wide .evrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 2px;padding:6px;align-items:center}
+  .evwrap.wide .evrow img{grid-column:1/-1;width:100%}
+  .evwrap.wide .evrow .evt b{font-size:13px}
+  .evwrap.wide .evrow .evt span{margin-top:2px}
+  .rvdock.v.l{width:440px}
+  .rvdock.v.l .rvlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+  .rvdock.v.l .rvlist>:not(.rvli){grid-column:1/-1}
+  .rvdock.v.l .rvli{flex-direction:column;align-items:stretch;gap:5px}
+  .rvdock.v.l .rvli img{width:100%;height:auto;aspect-ratio:16/9}
+  .rvcams.v.l{padding-right:448px}
+  .rvdock.v.l .rvctl{right:calc(440px + (100vw - 498px) / 2)}
+}
 
 /* ---- v70: open camera (list layout): date, boxes, Live and sound sit in the camera's title row ---- */
 .chctl{display:flex;align-items:center;gap:2px;margin-left:auto}
@@ -5031,7 +5051,7 @@ function cols() {
   if (S.layout === 'list') return w >= 1100 ? 3 : w >= 560 ? 2 : 1;
   if (S.colsPref !== 'auto') return +S.colsPref;
   if (document.documentElement.hasAttribute('data-foldside')) return 4;   /* 7.2.8: any foldable opened sideways */   /* 6.9.12 her: iPhone sideways (Duo inner screen), Auto = 4 a row */
-  return w >= 1300 ? 5 : w >= 1100 ? 4 : w >= 560 ? 3 : 2;
+  return w >= 1100 ? 3 : w >= 560 ? 3 : 2;   /* 8.3.0 her: on a computer, Auto = 3 cameras a row (was 4-5) */
 }
 const darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function applyLook() {
@@ -7467,7 +7487,7 @@ function rvLay() { return S.rv.lay !== 'grid' && rvCams().length > 3 ? 'big' : '
 /* Big, by screen: wide (side timeline) — the big picture on the left, 2×2, with 2–3 small ones per row beside it
    (4–5 columns by width); phones and upright tablets — the big picture across the top, small ones below
    (2 per row on a phone, 3 on a tablet) */
-function rvBigCols() { return rvVert() && !(!COVER && document.documentElement.hasAttribute('data-foldside')) ? (window.innerWidth >= 1300 ? 5 : 4) : 3; }   /* 7.8.9 her "A": foldable sideways, three a row (bigger pictures) */
+function rvBigCols() { return rvVert() && !(!COVER && document.documentElement.hasAttribute('data-foldside')) ? (window.innerWidth >= 1300 && !(S.rv.list && window.innerWidth >= 1200) ? 5 : 4) : 3; }   /* 8.3.0 her: computer with the alert list open, four a row */   /* 7.8.9 her "A": foldable sideways, three a row (bigger pictures) */
 /* 7.8.6: foldable inside screen upright (not the Duo cover) */
 function rvSideBig() { const r = document.documentElement; return !COVER && r.hasAttribute('data-foldup') && !r.hasAttribute('data-cover'); }
 function rvBig() { return rvLay() === 'big'; }
