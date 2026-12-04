@@ -1144,6 +1144,21 @@ html.ios .evmedia .skip5.b10,html.ios .evmedia .skip5.f10{display:none}html.ios 
 .dialog.set .srow .check{flex:1;min-height:34px;font-size:13px}
 .dialog.set .srow .box{width:20px;height:20px;border-radius:5px}
 .dialog.set .btn{height:34px;padding:0 18px;font-size:13px}
+.sdvhd{align-self:stretch;font-size:12px;font-weight:800;color:var(--sub);margin:6px 2px 0}
+.sdvbox{align-self:stretch}
+.sdvrow{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 10px;margin-top:6px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px;background:var(--card,rgba(127,127,127,.06))}
+.sdvrow.ed{flex-direction:column;align-items:stretch;gap:6px}
+.sdvl{flex:1 1 auto;min-width:0}
+.sdvname{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:700;color:var(--head-fg,inherit);text-align:left;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.sdvpen{opacity:.55;flex:0 0 auto}
+.sdvme{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(46,160,67,.16);color:#2EA043;margin-left:6px;vertical-align:1px}
+.sdvsub{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.35}
+.sdvcf{display:flex;gap:10px;justify-content:center;align-self:stretch;margin-top:6px}.sdvcf .btn{min-width:104px}
+.dialog.set .btn.sdvallbtn{background:none;color:#E5534B;border:1.5px solid #E5534B}
+.ltnot.sdvall{align-self:stretch;align-items:center;text-align:center;margin:6px 0 2px}
+.sdvnw{white-space:nowrap}
+.dialog.set .btn.sdvout{white-space:nowrap;flex:0 0 auto;padding:0 14px}
+.sdvallsub{font-size:12px;color:var(--sub);margin:2px 0 2px}
 .scrim{padding:calc(12px + var(--sbar,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
 
 /* ---- v29: Glass style — frosted panels; light: pale blue wash, dark: deep blue-black ---- */
@@ -1621,7 +1636,7 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
 .pctl.g3 .psp{flex:1 1 0;min-width:0}
 .pctl.g3 .pl{order:1}.pctl.g3 .trio{order:2}.pctl.g3 .pr{order:3}
 .devbox{flex:1;min-height:0;align-self:stretch;display:flex;flex-direction:column;justify-content:space-evenly;padding:0 4px}   /* rows spread evenly over the tab's height */
-.dvrow{display:flex;align-items:center;gap:8px;padding:0 2px}
+.dvrow{display:flex;align-items:center;gap:8px;align-self:stretch;width:100%;box-sizing:border-box;padding:0 2px}
 .dvn{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--head-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dvi{display:inline-flex;flex:none;width:16px;height:16px;color:var(--sub)}.dvi svg{width:16px;height:16px}.dvi.on{color:#F5B400}
 .dvtg{width:38px;height:22px;border-radius:11px;background:var(--track);position:relative;flex:none;box-shadow:inset 0 0 0 1px var(--line)}
@@ -2985,6 +3000,7 @@ document.addEventListener('error', ev => {
   if (a === 'src') { if (/\/recordings\/[\d.]+\/snapshot/.test(n.getAttribute('src') || '')) n.classList.add('rf'); recFail(n, n.getAttribute('src') || ''); }
 }, true);
 /* object pickers you can type into: show only the objects whose name contains what was typed */
+document.addEventListener('input', ev => { if (ev.target && ev.target.id === 'devname') S.devName = ev.target.value; });   /* 8.2.0 a device name being typed survives a redraw */
 document.addEventListener('input', ev => {
   const t = ev.target; if (!t.dataset || !t.dataset.objq) return;
   (S.objQs = S.objQs || {})[t.dataset.objq] = t.value;
@@ -4853,6 +4869,65 @@ const XR = {
     catch (e) { this.at = 0; render(); toast('Could Not Restart · Try Again'); return; }
     Dbg.log('xiaomi restart asked'); toast('猫砂盆 Restarting · Picture Back In About 1 Min');
     setTimeout(() => { if (S.modal === 'settings') render(); }, 91000);
+  }
+};
+/* 8.2.0 her request (12-03): every phone / browser signed in to the site, in Settings → Devices. The mini PC's vh-auth
+   gives each device its own sign-in cookie; here the list, a name for each (she names the ones she knows), Sign Out for
+   one, Sign Out All Devices (asked once). This device tells vh-auth what it is (iPhone Duo / Samsung model / Home
+   Screen App), which the server alone cannot see. */
+const Devs = {
+  on() { return HOSTED && /victoriashome\.app$/.test(location.hostname); },
+  list: null, at: 0, edit: null, all: false, busy: false,
+  label() {
+    const ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const standalone = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    let dev = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /iPhone/.test(ua) ? (Fold.both() ? 'iPhone Duo' : 'iPhone') :
+      /Android/.test(ua) ? (this.model || 'Android') : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Computer';
+    const br = standalone ? 'Home Screen App' : /EdgiOS|Edg\//.test(ua) ? 'Edge' : /FxiOS|Firefox\//.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : ios || /Safari\//.test(ua) ? 'Safari' : 'Browser';
+    return dev + ' · ' + br;
+  },
+  SAMSUNG: { S928: 'Galaxy S24 Ultra', S926: 'Galaxy S24+', S921: 'Galaxy S24', S938: 'Galaxy S25 Ultra', S936: 'Galaxy S25+', S931: 'Galaxy S25',
+    S918: 'Galaxy S23 Ultra', S916: 'Galaxy S23+', S911: 'Galaxy S23', F946: 'Galaxy Z Fold5', F956: 'Galaxy Z Fold6', F966: 'Galaxy Z Fold7',
+    F731: 'Galaxy Z Flip5', F741: 'Galaxy Z Flip6', F766: 'Galaxy Z Flip7' },
+  async hello() {
+    if (!this.on()) return;
+    try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) { const v = await navigator.userAgentData.getHighEntropyValues(['model']);
+      const m = (v && v.model || '').trim(), k = (m.match(/^SM-([A-Z]\d{3})/) || [])[1]; if (m) this.model = k && this.SAMSUNG[k] ? this.SAMSUNG[k] : (k ? 'Samsung ' + m : m); } } catch (e) {}
+    try { await fetch('auth/hello', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label: this.label() }) }); } catch (e) {}
+  },
+  async load(force) {
+    if (!this.on() || (!force && Date.now() - this.at < 20000)) return;
+    this.at = Date.now();
+    try { const r = await fetch('auth/devices?t=' + Date.now(), { credentials: 'include', cache: 'no-store' }); if (!r.ok) throw new Error(r.status); const j = await r.json(); this.list = j.devices || []; this.now = j.now || Math.floor(Date.now() / 1000); }
+    catch (e) { Dbg.log('devices list failed', String(e && e.message || e)); }
+    if (S.modal === 'settings' && !this.edit) render();
+  },
+  async post(path, body) {
+    const r = await fetch('auth/' + path, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    if (!r.ok) throw new Error(r.status);
+  },
+  ago(t) {
+    const d = Math.max(0, (this.now || Math.floor(Date.now() / 1000)) - t), m = Math.floor(d / 60), h = Math.floor(d / 3600), days = Math.floor(d / 86400);
+    return d < 120 ? 'Just Now' : m < 60 ? m + ' Min Ago' : h < 24 ? h + (h === 1 ? ' Hr Ago' : ' Hrs Ago') : days === 1 ? 'Yesterday' : days + ' Days Ago';
+  },
+  day(t) { const d = new Date(t * 1000), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return d.getFullYear() === new Date().getFullYear() ? md : d.getFullYear() + '-' + md; },
+  rows() {
+    if (!this.on()) return '';
+    const box = (n, inner) => '<details class="dbgx sdvbox" ontoggle="S.devOpen=this.open"' + (S.devOpen || this.edit || this.all ? ' open' : '') + '><summary>Devices' + n + '</summary>' + inner + '</details>';   /* 8.2.0 her: a drop-down like Version, each device one box */
+    if (!this.list) return box('', '<div class="wtnote" style="margin:0 2px 4px">Loading…</div>');
+    const L = this.list, pen = '<svg class="sdvpen" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+    const row = d => {
+      const when = '<span class="sdvnw">Last Active ' + this.ago(d.last) + '</span> · <span class="sdvnw">First Log In ' + this.day(d.first) + '</span>';
+      const sub = d.name ? esc(d.auto) + ' · ' + when : (d.where === 'home' ? 'Home · ' : d.where === 'out' ? 'Outside · ' : '') + when;
+      if (this.edit === d.id) return '<div class="sdvrow ed"><input id="devname" class="field" type="text" maxlength="40" autocomplete="off" placeholder="' + esc(d.auto) + '" value="' + esc(S.devName != null ? S.devName : d.name) + '">' +
+        '<div class="sdvsub">' + esc(d.auto) + ' · ' + when + '</div><div class="sdvcf"><button class="btn" data-act="devcancel">Cancel</button><button class="btn solid" data-act="devsave" data-v="' + esc(d.id) + '">Save</button></div></div>';
+      return '<div class="sdvrow"><div class="sdvl"><button class="sdvname" data-act="devedit" data-v="' + esc(d.id) + '">' + esc(d.name || d.auto) + pen + '</button>' + (d.me ? '<span class="sdvme">This Device</span>' : '') +
+        '<div class="sdvsub">' + sub + '</div></div>' + (d.me ? '' : '<button class="btn sdvout" data-act="devout" data-v="' + esc(d.id) + '">Sign Out</button>') + '</div>';
+    };
+    return box(' · ' + L.length, L.map(row).join('') +
+      (this.all ? '<div class="ltnot sdvall"><div class="ltnott">Sign Out All ' + L.length + ' Devices?</div><div class="sdvallsub">Every Phone And Browser Has To Sign In Again.</div>' +
+        '<div class="sdvcf"><button class="btn" data-act="devallno">Cancel</button><button class="btn solid pfred" data-act="devallgo"' + (this.busy ? ' disabled' : '') + '>' + (this.busy ? 'Signing Out…' : 'Sign Out All') + '</button></div></div>'
+        : '<div class="sdvcf"><button class="btn sdvallbtn" data-act="devall">Sign Out All Devices</button></div>'));
   }
 };
 const F360 = {
@@ -8234,6 +8309,7 @@ function modalSettings() {
     (Data.source === 'frigate' ? row('Frigate+', '<button class="btn" data-act="ppopen2">Pick Pictures</button>') : '') +
     (Data.source === 'frigate' ? row('猫砂盆', XR.busy() ? '<span class="wtnote" style="margin:0">Restarting · Within 1 Min</span>' : '<button class="btn" data-act="xrestart">Restart</button>') : '') +
     /* 6.7.10 her request: on someone else's phone she signs out after looking */
+    (Devs.on() ? (Devs.load(), Devs.rows()) : '') +
     (HOSTED && /victoriashome\.app$/.test(location.hostname) ? row('Account', '<button class="btn" data-act="signout">Sign Out</button>') : '') +
     '</div></div></div>';
 }
@@ -8885,6 +8961,29 @@ const ACT = {
        longer than 1.5 s — the Signed Out page itself forgets the sign-in */
     const quick = (u, o) => Promise.race([fetch(u, o).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
     await quick('/version.txt?bye=' + Date.now(), { cache: 'no-store', credentials: 'omit', headers: { Authorization: 'Basic ' + btoa('signed-out:x') } });
+    try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+    try { indexedDB.deleteDatabase('vh-cache'); } catch (e) {}
+    location.replace('/signout');
+  },
+  /* 8.2.0 Settings → Devices */
+  devedit(d) { Devs.edit = d.v; Devs.all = false; S.devName = null; render(); const i = document.getElementById('devname'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } },
+  devcancel() { Devs.edit = null; S.devName = null; render(); },
+  async devsave(d) {
+    const i = document.getElementById('devname'), name = (i ? i.value : S.devName || '').trim();
+    try { await Devs.post('rename', { id: d.v, name }); } catch (e) { toast('Could Not Save · Try Again'); return; }
+    const x = (Devs.list || []).find(v => v.id === d.v); if (x) x.name = name;
+    Devs.edit = null; S.devName = null; render(); toast(name ? 'Saved' : 'Name Removed');
+  },
+  async devout(d) {
+    try { await Devs.post('signout', { id: d.v }); } catch (e) { toast('Could Not Sign Out · Try Again'); return; }
+    Devs.list = (Devs.list || []).filter(v => v.id !== d.v); render(); toast('Signed Out');
+  },
+  devall() { Devs.all = true; Devs.edit = null; render(); },
+  devallno() { Devs.all = false; render(); },
+  async devallgo() {
+    if (Devs.busy) return; Devs.busy = true; render();
+    try { await Devs.post('signout-all'); } catch (e) { Devs.busy = false; render(); toast('Could Not Sign Out · Try Again'); return; }
+    Dbg.log('signed out all devices');
     try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
     try { indexedDB.deleteDatabase('vh-cache'); } catch (e) {}
     location.replace('/signout');
@@ -10046,7 +10145,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   if (back && back.f && Data.cam(back.f) && !location.hash.includes('cam=')) { S.camTime[back.f] = null; openFocus(back.f); }
   if (Data.evReady) Data.evReady.then(() => { if (Data.source === 'frigate') { Motion.seed(); LastMo.load(); } if (!S.dragging && !S.modal) render(); else if (S.expanded) refreshTrack(); });
   if (Data.source === 'frigate') {
-    Diag.run();
+    Diag.run(); setTimeout(() => Devs.hello(), 4000);   /* 8.2.0: tell the sign-in service what this device is (after the first screen) */
     setInterval(() => Motion.ensure(), 3000); setInterval(() => Live.watch(), 2000);
     document.addEventListener('visibilitychange', () => { if (document.hidden) Live.hidAt = now(); if (!document.hidden) { Motion.ensure(); Frigate.retryRev(); Frigate.refresh(); LastMo.load(); if (now() - (Live.hidAt || 0) > 60000) Live.sweepStart('back to app'); HA.get(); Snz.get(); Wait.get(); } });
     window.addEventListener('pageshow', () => Motion.ensure()); window.addEventListener('online', () => Motion.ensure()); slowEvery(10000, 30000, () => Frigate.refresh()); HA.get(); slowEvery(10000, 30000, () => HA.get()); Roam.load(); slowEvery(20000, 60000, () => Roam.load()); if (navigator.connection && navigator.connection.addEventListener) { let was = Roam.low(); navigator.connection.addEventListener('change', () => { Dbg.log('phone network', Roam.own() || 'unknown'); if (was !== Roam.low()) { was = Roam.low(); Roam.apply(); } }); } if (store.get('boxes', false)) Box.set(true); if (!Playback.native()) Playback.hls().catch(() => {}); Snz.get(); slowEvery(15000, 60000, () => Snz.get()); Wait.get(); slowEvery(15000, 60000, () => Wait.get()); if (!Roam.on) FpQ.run(); slowEvery(120000, 600000, () => FpQ.run());

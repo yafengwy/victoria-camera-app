@@ -1,0 +1,266 @@
+# Sign-in per device for cam.victoriashome.app (her request, 2026-12-03: see every phone / browser that is signed in,
+# name them, sign one out, or sign them all out). Caddy asks /_vh/check on every request; a known device cookie
+# answers 200, anything else 401, and Caddy then asks for the username and password (basic_auth, as before) and
+# sends the request to /_vh/login, which gives this device its own cookie. Only a hash of each cookie is kept.
+# Standard library only. Data: /data/devices.json (./vh-auth on the mini PC). Port 8000 inside the Docker network.
+import hashlib, http.server, json, os, re, secrets, signal, socket, socketserver, sys, threading, time
+
+DATA = os.environ.get('VH_DATA') or '/data/devices.json'
+COOKIE = 'vh_dev'
+AGE = 31536000   # 1 year, as before
+HOST = 'cam.victoriashome.app'
+LOCK = threading.Lock()
+DEV = {}          # id -> {h, name, auto, ua, ip, first, last}
+BYH = {}          # hash -> id
+DIRTY = [False]
+PENDING = {}      # (ua, ip) -> (token, id, time): parallel first requests of one new device share one cookie
+HOMEIP = ['', 0]
+
+
+def h(tok):
+    return hashlib.sha256(tok.encode()).hexdigest()
+
+
+def load():
+    try:
+        d = json.load(open(DATA))
+    except Exception:
+        d = {}
+    DEV.clear(); DEV.update(d.get('devices') or {})
+    BYH.clear(); BYH.update({v['h']: k for k, v in DEV.items()})
+
+
+def save(force=False):
+    with LOCK:
+        if not DIRTY[0] and not force:
+            return
+        DIRTY[0] = False
+        data = json.dumps({'devices': DEV}, ensure_ascii=False)
+    os.makedirs(os.path.dirname(DATA), exist_ok=True)
+    open(DATA + '.tmp', 'w').write(data)
+    os.replace(DATA + '.tmp', DATA)
+
+
+def saver():
+    while True:
+        time.sleep(30)
+        try:
+            save()
+        except Exception as x:
+            print('save failed', repr(x), flush=True)
+
+
+def home_ip():
+    if time.time() - HOMEIP[1] > 600:
+        HOMEIP[1] = time.time()
+        try:
+            HOMEIP[0] = socket.gethostbyname(HOST)
+        except Exception:
+            pass
+    return HOMEIP[0]
+
+
+def where(ip):
+    # home Wi-Fi: a private address, or the house's own public address (the site's address); Docker's own
+    # addresses (172.16-31) say nothing about where the phone is
+    ip = ip or ''
+    if ip.startswith('172.'):
+        try:
+            if 16 <= int(ip.split('.')[1]) <= 31:
+                return ''
+        except ValueError:
+            pass
+    if ip.startswith(('192.168.', '10.', 'fe80', 'fd', 'fc')) or (ip and ip == home_ip()):
+        return 'home'
+    return 'out' if ip else ''
+
+
+def ua_label(ua):
+    ua = ua or ''
+    dev = 'iPad' if 'iPad' in ua else 'iPhone' if 'iPhone' in ua else 'Android' if 'Android' in ua else \
+        'Mac' if 'Macintosh' in ua else 'Windows' if 'Windows' in ua else 'Linux' if 'Linux' in ua else 'Device'
+    if 'Android' in ua:
+        m = re.search(r'Android [^;)]*; ([^;)]+)\)', ua)
+        if m and m.group(1).strip() not in ('K', 'wv'):
+            dev = m.group(1).strip()
+    br = 'Edge' if re.search(r'Edg[AiOS]*/', ua) else 'Firefox' if re.search(r'Firefox/|FxiOS/', ua) else \
+        'Chrome' if re.search(r'Chrome/|CriOS/', ua) else 'Safari' if 'Safari/' in ua else \
+        'Home Screen App' if dev in ('iPhone', 'iPad') else 'Browser'
+    return dev + ' · ' + br
+
+
+def clean(s, n=40):
+    s = re.sub(r'[\x00-\x1f<>"\\]', '', str(s or '')).strip()
+    return s[:n]
+
+
+def cookie_of(headers):
+    for part in (headers.get('Cookie') or '').split(';'):
+        k, _, v = part.strip().partition('=')
+        if k == COOKIE and v:
+            return v
+    return ''
+
+
+def me(headers):
+    tok = cookie_of(headers)
+    return BYH.get(h(tok)) if tok else None
+
+
+SIGNED_OUT = ('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signed Out</title>'
+              '<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;'
+              'font:17px -apple-system,system-ui,sans-serif;background:#111;color:#eee}a{color:#111;background:#eee;padding:12px 26px;'
+              'border-radius:999px;text-decoration:none;font-weight:600}</style></head><body><div>Signed Out</div>'
+              '<a href="/">Sign In</a></body></html>').encode()
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+
+    def log_message(self, *a):
+        pass
+
+    def reply(self, code, body=b'', ctype='application/json', extra=()):
+        self.send_response(code)
+        for k, v in extra:
+            self.send_header(k, v)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def ip(self):
+        return clean(self.headers.get('X-Vh-Ip'), 60)
+
+    def do_GET(self):
+        p = self.path.split('?')[0]
+        if p == '/_vh/check':
+            return self.check()
+        if p == '/_vh/login':
+            return self.login()
+        if p == '/signout':
+            return self.signout()
+        if p == '/auth/devices':
+            return self.devices()
+        self.reply(404, b'{}')
+
+    def do_POST(self):
+        p = self.path.split('?')[0]
+        n = int(self.headers.get('Content-Length') or 0)
+        try:
+            body = json.loads(self.rfile.read(min(n, 2000)) or b'{}') if n else {}
+        except Exception:
+            body = {}
+        mine = me(self.headers)
+        if not mine:
+            return self.reply(401, b'{}')
+        if p == '/auth/hello':
+            with LOCK:
+                d = DEV.get(mine)
+                a = clean(body.get('label'))
+                if d is not None and a and d.get('auto') != a:
+                    d['auto'] = a; DIRTY[0] = True
+            return self.reply(200, b'{}')
+        if p == '/auth/rename':
+            with LOCK:
+                d = DEV.get(str(body.get('id') or ''))
+                if d is None:
+                    return self.reply(404, b'{}')
+                d['name'] = clean(body.get('name')); DIRTY[0] = True
+            save(True)
+            return self.reply(200, b'{}')
+        if p == '/auth/signout':
+            with LOCK:
+                d = DEV.pop(str(body.get('id') or ''), None)
+                if d:
+                    BYH.pop(d['h'], None); DIRTY[0] = True
+            save(True)
+            print('signed out one', bool(d), flush=True)
+            return self.reply(200 if d else 404, b'{}')
+        if p == '/auth/signout-all':
+            with LOCK:
+                n = len(DEV); DEV.clear(); BYH.clear(); PENDING.clear(); DIRTY[0] = True
+            save(True)
+            print('signed out all', n, flush=True)
+            return self.reply(200, b'{}')
+        self.reply(404, b'{}')
+
+    def check(self):
+        tok = cookie_of(self.headers)
+        i = BYH.get(h(tok)) if tok else None
+        if not i:
+            return self.reply(401, b'{}')
+        now = int(time.time())
+        with LOCK:
+            d = DEV.get(i)
+            if d is not None:
+                ip, ua = self.ip(), clean(self.headers.get('User-Agent'), 300)
+                if now - d.get('last', 0) >= 60 or d.get('ip') != ip or d.get('ua') != ua:
+                    d['last'], d['ip'], d['ua'] = now, ip, ua; DIRTY[0] = True
+        self.reply(200, b'{}', extra=[('X-Vh-Dev', i)])
+
+    def login(self):
+        # reached only after Caddy's username and password check
+        to = self.headers.get('X-Vh-To') or '/'
+        if not to.startswith('/') or to.startswith('//') or '\r' in to or '\n' in to:
+            to = '/'
+        ip, ua, now = self.ip(), clean(self.headers.get('User-Agent'), 300), int(time.time())
+        with LOCK:
+            for k in [k for k, v in PENDING.items() if now - v[2] > 15]:
+                PENDING.pop(k, None)
+            got = PENDING.get((ua, ip))
+            if got and got[1] in DEV:
+                tok, i = got[0], got[1]
+            else:
+                tok, i = secrets.token_urlsafe(32), secrets.token_hex(6)
+                DEV[i] = {'h': h(tok), 'name': '', 'auto': '', 'ua': ua, 'ip': ip, 'first': now, 'last': now}
+                BYH[DEV[i]['h']] = i
+                PENDING[(ua, ip)] = (tok, i, now)
+                DIRTY[0] = True
+                print('new device', ua_label(ua), where(ip) or '?', flush=True)
+        save(True)
+        self.reply(307, b'', 'text/plain', [
+            ('Location', to),
+            ('Set-Cookie', COOKIE + '=' + tok + '; Path=/; Max-Age=' + str(AGE) + '; Secure; HttpOnly; SameSite=Lax'),
+            ('Set-Cookie', 'vh_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax')])
+
+    def signout(self):
+        tok = cookie_of(self.headers)
+        with LOCK:
+            i = BYH.pop(h(tok), None) if tok else None
+            if i:
+                DEV.pop(i, None); DIRTY[0] = True
+        if i:
+            save(True)
+        self.reply(200, SIGNED_OUT, 'text/html; charset=utf-8', [
+            ('Set-Cookie', COOKIE + '=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax'),
+            ('Set-Cookie', 'vh_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax'),
+            ('Clear-Site-Data', '"cookies", "storage", "cache"')])
+
+    def devices(self):
+        mine = me(self.headers)
+        if not mine:
+            return self.reply(401, b'{}')
+        with LOCK:
+            out = [{'id': k, 'name': v.get('name') or '', 'auto': v.get('auto') or ua_label(v.get('ua')),
+                    'where': where(v.get('ip')), 'first': v.get('first', 0), 'last': v.get('last', 0), 'me': k == mine}
+                   for k, v in DEV.items()]
+        out.sort(key=lambda d: (not d['me'], -d['last']))
+        self.reply(200, json.dumps({'devices': out, 'now': int(time.time())}, ensure_ascii=False).encode())
+
+
+class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+if __name__ == '__main__':
+    load()
+    threading.Thread(target=saver, daemon=True).start()
+    signal.signal(signal.SIGTERM, lambda *a: (save(True), sys.exit(0)))   # docker stop / restart: keep the last minute
+    print('vh-auth ready,', len(DEV), 'devices', flush=True)
+    try:
+        S(('0.0.0.0', int(os.environ.get('PORT') or 8000)), H).serve_forever()
+    finally:
+        save(True)

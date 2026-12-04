@@ -52,6 +52,7 @@ services:
     restart: unless-stopped
     depends_on:
       - app
+      - vh-auth
     ports:
       - "80:80"
       - "443:443"
@@ -61,6 +62,17 @@ services:
       - ./caddy-data:/data
       - ./caddy-config:/config
     env_file: caddy.env
+  # Sign-in per device (2026-12-03): Caddy checks every request here; Settings → Devices lists, names and signs out
+  # phones / browsers. Only a hash of each device's cookie is kept, in ./vh-auth/devices.json.
+  vh-auth:
+    logging: *keep-logs-small
+    container_name: vh-auth
+    image: python:3.12-alpine
+    restart: unless-stopped
+    volumes:
+      - ./repo/vh-auth.py:/vh-auth.py:ro
+      - ./vh-auth:/data
+    command: ["python", "-u", "/vh-auth.py"]
   # Short notification videos (mp4 or gif): waits until Frigate has saved the requested seconds, then passes the clip on
   clipwait:
     logging: *keep-logs-small

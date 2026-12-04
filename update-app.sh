@@ -40,6 +40,11 @@ if [ -f "$D/.recreate-app" ]; then (cd "$D" && docker compose up -d --force-recr
 if [ -s "$G/clipwait.py" ] && ! cmp -s "$G/clipwait.py" "$D/.applied-clipwait"; then
   docker restart clipwait >/dev/null && cp "$G/clipwait.py" "$D/.applied-clipwait"
 fi
+# The sign-in service reads its script from the repo copy; restart it when the script changes (about 1 s; its
+# devices are saved first)
+if [ -s "$G/vh-auth.py" ] && ! cmp -s "$G/vh-auth.py" "$D/.applied-vhauth"; then
+  docker restart vh-auth >/dev/null && cp "$G/vh-auth.py" "$D/.applied-vhauth" && echo "$(date "+%m-%d %H:%M") vh-auth restart" >&2
+fi
 # The Xiaomi go2rtc reads its config from the repo copy; restart it when the config changes
 if [ -s "$G/xiaomi-go2rtc.yaml" ] && ! cmp -s "$G/xiaomi-go2rtc.yaml" "$D/.applied-xiaomi"; then
   docker restart xiaomi >/dev/null && cp "$G/xiaomi-go2rtc.yaml" "$D/.applied-xiaomi" && echo "$(date "+%m-%d %H:%M") xiaomi restart" >&2
@@ -82,6 +87,7 @@ PY
   # browsers excluded; paths only, no key)
   echo "NotifyPics $(docker logs vh-app --since 6h 2>&1 | grep -E 'GET /api/[^ ]+(latest|snapshot|thumbnail)\.jpg' | grep -v 'Mozilla' | tail -6 | sed -E 's/^([0-9.]+) - - \[([^]]+)\] "GET ([^ ]+) [^"]*" ([0-9]+) ([0-9]+) "[^"]*" "([^"]{0,40})[^"]*".*/\2 \4 \5B \3 \6 ;/' | tr '\n' ' ')"
   echo "NotifyVideos $(docker logs clipwait --since 6h 2>&1 | grep -iE 'wait|sound|gif' | tail -6 | cut -c1-160 | tr '\n' ' ')"
+  echo "VhAuth $(docker logs vh-auth --since 24h 2>&1 | tail -6 | cut -c1-120 | tr '\n' ' ')"   # 2026-12-03 sign-in per device: new devices / sign-outs
   echo "Started $(docker inspect -f '{{.State.StartedAt}} restarts {{.RestartCount}}' frigate)"
   echo "FrigateErr $(docker logs frigate --since 30m 2>&1 | grep -iE 'error|exception|timeout|stuck|unable' | sed -E 's#[^ /@]+:[^ /@]+@#***@#g' | tail -6 | cut -c1-220 | tr '\n' ' ')"
   echo "Watchdog $(tail -4 "$D/watchdog-log.txt" 2>/dev/null | tr '\n' ' ')"

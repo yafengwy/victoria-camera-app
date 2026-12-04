@@ -1105,3 +1105,19 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   start is nearest the alert time; none found → the event HA asked for. Package keeps its own path.
 - Camera Notifications.yaml: new variable `wlab` (person / the animal / the car type, from `grp`; empty for packages and
   motion) passed on the picture and GIF; `at` is used as the alert time (now for upgraded alerts).
+
+## 2026-12-03 — sign-in per device, Settings → Devices (8.2.1)
+- Her request: see every phone / browser signed in, name them, sign one out, Sign Out All Devices (asked once).
+- New `vh-auth.py` (container `vh-auth`, python:3.12-alpine, data ./vh-auth/devices.json, only sha256 of each cookie).
+  Caddy asks `/_vh/check` on every request (≈3 ms); 2xx → on to vh-app; otherwise basic_auth (as before) then
+  `/_vh/login` gives that device its own `vh_dev` cookie (1 year) and 307s back. The old shared `vh_session` cookie is
+  no longer accepted, so every device signs in once. `/signout` now forgets the device in vh-auth.
+  API (cookie-checked): GET /auth/devices, POST /auth/hello {label}, /auth/rename {id,name}, /auth/signout {id}, /auth/signout-all.
+- Home / Outside: private address or the site's own public address = Home; Docker 172.16-31 = unknown (shown as nothing).
+  Shown only for devices without a name (her rule).
+- The app sends its own label 4 s after start: iPhone Duo (Fold.both), Samsung model via userAgentData (few model codes
+  mapped), Home Screen App when standalone.
+- Settings: "Devices · N ▸" drop-down above Account (her: like Version, each device one box); rename with pencil,
+  Cancel / Save centered; red Sign Out All Devices with a red confirm box.
+- update-app.sh restarts vh-auth when vh-auth.py changes; diag has a VhAuth line. Tested with Caddy 2.11.9 locally
+  (wrong password, new device, reuse of one cookie for parallel first requests, websocket upgrade, sign out).
