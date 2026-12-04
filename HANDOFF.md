@@ -1127,3 +1127,4 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   then /_vh/login sets the cookie and the page reloads. Requests that are not pages get a plain 401 (no box).
 - 8.2.2 (her): right after signing in, the app asks Victoria or James (the sign-in page leaves homecams.askwho; the app opens the Who Is Using This Phone? box once).
 - 8.2.3 (her): Settings → Frigate+ Pick Pictures moved under 猫砂盆.
+- 8.2.4 (her): Settings → Mute Notifications row removed (it is in the ⋯ menu).
