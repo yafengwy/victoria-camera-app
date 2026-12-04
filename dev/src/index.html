@@ -1146,7 +1146,8 @@ html.ios .evmedia .skip5.b10,html.ios .evmedia .skip5.f10{display:none}html.ios 
 .dialog.set .btn{height:34px;padding:0 18px;font-size:13px}
 .sdvhd{align-self:stretch;font-size:12px;font-weight:800;color:var(--sub);margin:6px 2px 0}
 .sdvbox{align-self:stretch}
-.sdvrow{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 10px;margin-top:6px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px;background:var(--card,rgba(127,127,127,.06))}
+.sdvouter{border:1px solid rgba(127,127,127,.32);border-radius:14px;padding:2px 10px 12px;margin:8px 0 16px}
+.sdvrow{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:9px 10px;margin-top:8px;border:0;border-radius:10px;background:rgba(127,127,127,.11)}
 .sdvrow.ed{flex-direction:column;align-items:stretch;gap:6px}
 .sdvl{flex:1 1 auto;min-width:0}
 .sdvname{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:700;color:var(--head-fg,inherit);text-align:left;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
@@ -1154,7 +1155,7 @@ html.ios .evmedia .skip5.b10,html.ios .evmedia .skip5.f10{display:none}html.ios 
 .sdvme{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(46,160,67,.16);color:#2EA043;margin-left:6px;vertical-align:1px}
 .sdvsub{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.35}
 .sdvcf{display:flex;gap:10px;justify-content:center;align-self:stretch;margin-top:6px}.sdvcf .btn{min-width:104px}
-.dialog.set .btn.sdvallbtn{background:none;color:#E5534B;border:1.5px solid #E5534B}
+.dialog.set .btn.sdvallbtn{background:none;color:#E5534B;border:1.5px solid #E5534B;font-size:11px;height:30px;padding:0 14px}
 .ltnot.sdvall{align-self:stretch;align-items:center;text-align:center;margin:6px 0 2px}
 .sdvnw{white-space:nowrap}
 .sdvl[data-act]{cursor:pointer}.sdvdet{margin-top:3px;color:var(--fg,inherit);opacity:.8}
@@ -4926,10 +4927,10 @@ const Devs = {
       return '<div class="sdvrow"><div class="sdvl" data-act="devmore" data-v="' + esc(d.id) + '"><button class="sdvname" data-act="devedit" data-v="' + esc(d.id) + '">' + esc(d.name || d.auto) + pen + '</button>' + (d.me ? '<span class="sdvme">This Device</span>' : '') +
         '<div class="sdvsub">' + sub + (this.open === d.id ? ' ▾' : ' ▸') + '</div>' + det + '</div>' + (d.me ? '' : '<button class="btn sdvout" data-act="devout" data-v="' + esc(d.id) + '">Sign Out</button>') + '</div>';
     };
-    return box(' · ' + L.length, L.map(row).join('') +
+    return box(' · ' + L.length, '<div class="sdvouter">' + L.map(row).join('') +
       (this.all ? '<div class="ltnot sdvall"><div class="ltnott">Sign Out All ' + L.length + ' Devices?</div><div class="sdvallsub">Every Phone And Browser Has To Sign In Again.</div>' +
         '<div class="sdvcf"><button class="btn" data-act="devallno">Cancel</button><button class="btn solid pfred" data-act="devallgo"' + (this.busy ? ' disabled' : '') + '>' + (this.busy ? 'Signing Out…' : 'Sign Out All') + '</button></div></div>'
-        : '<div class="sdvcf"><button class="btn sdvallbtn" data-act="devall">Sign Out All Devices</button></div>'));
+        : '<div class="sdvcf"><button class="btn sdvallbtn" data-act="devall">Sign Out All Devices</button></div>') + '</div>');
   }
 };
 const F360 = {

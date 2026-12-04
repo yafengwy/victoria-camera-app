@@ -1138,3 +1138,4 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   Wrong password on /_vh/pw: Caddy handle_errors → vh-auth /_vh/fail (no browser password box); 3 within 15 min from
   one place → webhook. Every new sign-in → webhook. HA automation "Camera App Login Alert" (webhook
   vh-cam-login-7d2e91b4c06a5f38, local only) → Victoria's phones. Sign-in page has a show / hide password eye.
+- 8.2.6 (her, option B): Devices drop-down = one box round all devices and Sign Out All Devices; each device a light grey block; Sign Out All 2 sizes smaller; space before Account.

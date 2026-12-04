@@ -1146,7 +1146,8 @@ html.ios .evmedia .skip5.b10,html.ios .evmedia .skip5.f10{display:none}html.ios 
 .dialog.set .btn{height:34px;padding:0 18px;font-size:13px}
 .sdvhd{align-self:stretch;font-size:12px;font-weight:800;color:var(--sub);margin:6px 2px 0}
 .sdvbox{align-self:stretch}
-.sdvrow{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:8px 10px;margin-top:6px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:10px;background:var(--card,rgba(127,127,127,.06))}
+.sdvouter{border:1px solid rgba(127,127,127,.32);border-radius:14px;padding:2px 10px 12px;margin:8px 0 16px}
+.sdvrow{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:9px 10px;margin-top:8px;border:0;border-radius:10px;background:rgba(127,127,127,.11)}
 .sdvrow.ed{flex-direction:column;align-items:stretch;gap:6px}
 .sdvl{flex:1 1 auto;min-width:0}
 .sdvname{background:none;border:0;padding:0;font:inherit;font-size:14px;font-weight:700;color:var(--head-fg,inherit);text-align:left;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
@@ -1154,7 +1155,7 @@ html.ios .evmedia .skip5.b10,html.ios .evmedia .skip5.f10{display:none}html.ios 
 .sdvme{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(46,160,67,.16);color:#2EA043;margin-left:6px;vertical-align:1px}
 .sdvsub{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.35}
 .sdvcf{display:flex;gap:10px;justify-content:center;align-self:stretch;margin-top:6px}.sdvcf .btn{min-width:104px}
-.dialog.set .btn.sdvallbtn{background:none;color:#E5534B;border:1.5px solid #E5534B}
+.dialog.set .btn.sdvallbtn{background:none;color:#E5534B;border:1.5px solid #E5534B;font-size:11px;height:30px;padding:0 14px}
 .ltnot.sdvall{align-self:stretch;align-items:center;text-align:center;margin:6px 0 2px}
 .sdvnw{white-space:nowrap}
 .sdvl[data-act]{cursor:pointer}.sdvdet{margin-top:3px;color:var(--fg,inherit);opacity:.8}
@@ -3249,7 +3250,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.2.5 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.2.6 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -4926,10 +4927,10 @@ const Devs = {
       return '<div class="sdvrow"><div class="sdvl" data-act="devmore" data-v="' + esc(d.id) + '"><button class="sdvname" data-act="devedit" data-v="' + esc(d.id) + '">' + esc(d.name || d.auto) + pen + '</button>' + (d.me ? '<span class="sdvme">This Device</span>' : '') +
         '<div class="sdvsub">' + sub + (this.open === d.id ? ' ▾' : ' ▸') + '</div>' + det + '</div>' + (d.me ? '' : '<button class="btn sdvout" data-act="devout" data-v="' + esc(d.id) + '">Sign Out</button>') + '</div>';
     };
-    return box(' · ' + L.length, L.map(row).join('') +
+    return box(' · ' + L.length, '<div class="sdvouter">' + L.map(row).join('') +
       (this.all ? '<div class="ltnot sdvall"><div class="ltnott">Sign Out All ' + L.length + ' Devices?</div><div class="sdvallsub">Every Phone And Browser Has To Sign In Again.</div>' +
         '<div class="sdvcf"><button class="btn" data-act="devallno">Cancel</button><button class="btn solid pfred" data-act="devallgo"' + (this.busy ? ' disabled' : '') + '>' + (this.busy ? 'Signing Out…' : 'Sign Out All') + '</button></div></div>'
-        : '<div class="sdvcf"><button class="btn sdvallbtn" data-act="devall">Sign Out All Devices</button></div>'));
+        : '<div class="sdvcf"><button class="btn sdvallbtn" data-act="devall">Sign Out All Devices</button></div>') + '</div>');
   }
 };
 const F360 = {
@@ -8290,7 +8291,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.2.5 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.2.6 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8664,7 +8665,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.2.5');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.2.6');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8681,7 +8682,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.2.5\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.2.6\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10160,7 +10161,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.2.5';
+    const BUILD = '8.2.6';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
