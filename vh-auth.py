@@ -89,6 +89,36 @@ def ua_label(ua):
     return dev + ' · ' + br
 
 
+def sweep():
+    # 2026-12-03 her (three "Mac · Chrome" at home, one browser): a sign-in whose cookie was never used again
+    # (last active within a minute of signing in, 10+ minutes ago) is dropped when the same browser on the same
+    # network signed in again after it. Two real phones that look alike are both used, so both stay. Call with LOCK.
+    now, gone = time.time(), []
+    for k, v in DEV.items():
+        if v.get('name') or v.get('last', 0) - v.get('first', 0) >= 60 or now - v.get('first', 0) < 600:
+            continue
+        if any(o is not v and o.get('ua') == v.get('ua') and o.get('ip') == v.get('ip') and o.get('first', 0) > v.get('first', 0)
+               for o in DEV.values()):
+            gone.append(k)
+    for k in gone:
+        BYH.pop(DEV.pop(k)['h'], None)
+    if gone:
+        DIRTY[0] = True
+        print('dropped', len(gone), 'unused repeat sign-in(s)', flush=True)
+
+
+def system(ua):
+    ua = ua or ''
+    m = re.search(r'(?:iPhone|CPU) OS (\d+)_(\d+)', ua)
+    osn = ('iOS ' + m.group(1) + '.' + m.group(2)) if m and ('iPhone' in ua or 'iPad' in ua) else 'macOS' if 'Macintosh' in ua else \
+        'Android' if 'Android' in ua else 'Windows' if 'Windows' in ua else 'Linux' if 'Linux' in ua else ''
+    m = re.search(r'(Chrome|CriOS|Firefox|FxiOS|Edg|EdgiOS|Version)/(\d+)', ua)
+    br = ''
+    if m:
+        br = {'CriOS': 'Chrome', 'FxiOS': 'Firefox', 'Edg': 'Edge', 'EdgiOS': 'Edge', 'Version': 'Safari'}.get(m.group(1), m.group(1)) + ' ' + m.group(2)
+    return ' · '.join(x for x in (osn, br) if x)
+
+
 def clean(s, n=40):
     s = re.sub(r'[\x00-\x1f<>"\\]', '', str(s or '')).strip()
     return s[:n]
@@ -242,6 +272,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 BYH[DEV[i]['h']] = i
                 PENDING[(ua, ip)] = (tok, i, now)
                 DIRTY[0] = True
+                sweep()
                 print('new device', ua_label(ua), where(ip) or '?', flush=True)
         save(True)
         self.reply(307, b'', 'text/plain', [
@@ -267,9 +298,13 @@ class H(http.server.BaseHTTPRequestHandler):
         if not mine:
             return self.reply(401, b'{}')
         with LOCK:
-            out = [{'id': k, 'name': v.get('name') or '', 'auto': v.get('auto') or ua_label(v.get('ua')),
-                    'where': where(v.get('ip')), 'first': v.get('first', 0), 'last': v.get('last', 0), 'me': k == mine}
-                   for k, v in DEV.items()]
+            sweep()
+            out = []
+            for k, v in DEV.items():
+                w = where(v.get('ip'))
+                out.append({'id': k, 'name': v.get('name') or '', 'auto': v.get('auto') or ua_label(v.get('ua')), 'where': w,
+                            'sys': system(v.get('ua')), 'ip': v.get('ip') if w == 'out' else '',
+                            'first': v.get('first', 0), 'last': v.get('last', 0), 'me': k == mine})
         out.sort(key=lambda d: (not d['me'], -d['last']))
         self.reply(200, json.dumps({'devices': out, 'now': int(time.time())}, ensure_ascii=False).encode())
 
@@ -277,6 +312,12 @@ class H(http.server.BaseHTTPRequestHandler):
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        # Caddy closing a kept-open connection is normal; only real errors go to the log
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
 
 
 if __name__ == '__main__':

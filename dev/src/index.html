@@ -1157,6 +1157,7 @@ html.ios .evmedia .skip5.b10,html.ios .evmedia .skip5.f10{display:none}html.ios 
 .dialog.set .btn.sdvallbtn{background:none;color:#E5534B;border:1.5px solid #E5534B}
 .ltnot.sdvall{align-self:stretch;align-items:center;text-align:center;margin:6px 0 2px}
 .sdvnw{white-space:nowrap}
+.sdvl[data-act]{cursor:pointer}.sdvdet{margin-top:3px;color:var(--fg,inherit);opacity:.8}
 .dialog.set .btn.sdvout{white-space:nowrap;flex:0 0 auto;padding:0 14px}
 .sdvallsub{font-size:12px;color:var(--sub);margin:2px 0 2px}
 .scrim{padding:calc(12px + var(--sbar,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
@@ -4877,7 +4878,7 @@ const XR = {
    Screen App), which the server alone cannot see. */
 const Devs = {
   on() { return HOSTED && /victoriashome\.app$/.test(location.hostname); },
-  list: null, at: 0, edit: null, all: false, busy: false,
+  list: null, at: 0, edit: null, all: false, busy: false, open: null,
   label() {
     const ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     const standalone = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
@@ -4921,8 +4922,9 @@ const Devs = {
       const sub = d.name ? esc(d.auto) + ' · ' + when : (d.where === 'home' ? 'Home · ' : d.where === 'out' ? 'Outside · ' : '') + when;
       if (this.edit === d.id) return '<div class="sdvrow ed"><input id="devname" class="field" type="text" maxlength="40" autocomplete="off" placeholder="' + esc(d.auto) + '" value="' + esc(S.devName != null ? S.devName : d.name) + '">' +
         '<div class="sdvsub">' + esc(d.auto) + ' · ' + when + '</div><div class="sdvcf"><button class="btn" data-act="devcancel">Cancel</button><button class="btn solid" data-act="devsave" data-v="' + esc(d.id) + '">Save</button></div></div>';
-      return '<div class="sdvrow"><div class="sdvl"><button class="sdvname" data-act="devedit" data-v="' + esc(d.id) + '">' + esc(d.name || d.auto) + pen + '</button>' + (d.me ? '<span class="sdvme">This Device</span>' : '') +
-        '<div class="sdvsub">' + sub + '</div></div>' + (d.me ? '' : '<button class="btn sdvout" data-act="devout" data-v="' + esc(d.id) + '">Sign Out</button>') + '</div>';
+      const det = this.open === d.id ? '<div class="sdvsub sdvdet">' + esc([d.sys, d.ip ? 'IP ' + d.ip : ''].filter(Boolean).join(' · ') || 'No More Details') + '</div>' : '';   /* 8.2.5 her: tap a device for its system, browser version and (outside) IP */
+      return '<div class="sdvrow"><div class="sdvl" data-act="devmore" data-v="' + esc(d.id) + '"><button class="sdvname" data-act="devedit" data-v="' + esc(d.id) + '">' + esc(d.name || d.auto) + pen + '</button>' + (d.me ? '<span class="sdvme">This Device</span>' : '') +
+        '<div class="sdvsub">' + sub + (this.open === d.id ? ' ▾' : ' ▸') + '</div>' + det + '</div>' + (d.me ? '' : '<button class="btn sdvout" data-act="devout" data-v="' + esc(d.id) + '">Sign Out</button>') + '</div>';
     };
     return box(' · ' + L.length, L.map(row).join('') +
       (this.all ? '<div class="ltnot sdvall"><div class="ltnott">Sign Out All ' + L.length + ' Devices?</div><div class="sdvallsub">Every Phone And Browser Has To Sign In Again.</div>' +
@@ -8969,6 +8971,7 @@ const ACT = {
   /* 8.2.0 Settings → Devices */
   devedit(d) { Devs.edit = d.v; Devs.all = false; S.devName = null; render(); const i = document.getElementById('devname'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } },
   devcancel() { Devs.edit = null; S.devName = null; render(); },
+  devmore(d) { Devs.open = Devs.open === d.v ? null : d.v; render(); },
   async devsave(d) {
     const i = document.getElementById('devname'), name = (i ? i.value : S.devName || '').trim();
     try { await Devs.post('rename', { id: d.v, name }); } catch (e) { toast('Could Not Save · Try Again'); return; }

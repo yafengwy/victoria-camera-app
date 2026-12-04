@@ -1128,3 +1128,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - 8.2.2 (her): right after signing in, the app asks Victoria or James (the sign-in page leaves homecams.askwho; the app opens the Who Is Using This Phone? box once).
 - 8.2.3 (her): Settings → Frigate+ Pick Pictures moved under 猫砂盆.
 - 8.2.4 (her): Settings → Mute Notifications row removed (it is in the ⋯ menu).
+- 8.2.5 (her: three "Mac · Chrome" at home, one browser; at home every IP is the router, 192.168.1.1):
+  vh-auth `sweep()` drops an unnamed sign-in whose cookie was never used again (last − first < 60 s, 10+ min old)
+  when the same browser on the same network signed in later; runs on login and on the list. Devices list sends
+  `sys` (iOS 18.7 · Safari 27 / macOS · Chrome 150) and `ip` (outside only); tapping a device shows them (▸ / ▾).
+  Connection-reset tracebacks (Caddy closing kept-open connections) no longer go to the log.
