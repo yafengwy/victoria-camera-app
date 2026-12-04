@@ -1149,3 +1149,4 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - 8.3.2 (her, Duo cover): Waiting For / Muted banner on the home page ends 116 px from the right, clear of the status pill.
 - 8.3.3 (her): cover banner margin-right 70 px (measured on her screenshot: the pill's left edge is ~75 px from the screen's right; the app adds ~11 px).
 - 8.3.4 (her): tapping the Waiting For banner (not Stop) opens Today's Waiting in the middle with the companies and time set now (button Save); Stop opens 'Stop Waiting?' (red Stop Waiting / Cancel).
+- 8.3.5 (her): camera view / full screen / expanded tile — while a Motion recording is on screen (no alert there), Fix appears leftmost of the top icons; it opens Send To Frigate+ with the second on screen (−0.3 s), ±1 s / ±0.3 s nudges as on the cards.
