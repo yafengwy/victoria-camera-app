@@ -1628,7 +1628,7 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
    thumbnail), the 24-hour scale at the right edge; Review — the alert list wider, two columns of bigger pictures */
 @media (min-width:1200px){
   .evwrap.wide{max-width:none;padding:12px 2px 0 16px}
-  .evwrap.wide .evplayer{flex:1.5}
+  .evwrap.wide .evplayer{flex:1.5;height:calc(100vh - var(--evtop,124px) - 20px);height:calc(100dvh - var(--evtop,124px) - 20px);display:flex;flex-direction:column;justify-content:safe center}   /* 8.2.8 her: the picture in the middle, top to bottom */
   .evwrap.wide .evlist{flex:1;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
   .evwrap.wide .evlist>:not(.evrow){grid-column:1/-1}
   .evwrap.wide .evlist>.hourh{margin-bottom:-8px}

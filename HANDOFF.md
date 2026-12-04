@@ -1143,3 +1143,4 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   columns (picture on top, ~210 px wide), the 24-hour scale at the right edge. Review — alert list 440 px, two
   columns of 16:9 pictures (her option A); Big layout 4 a row while the list is open. Grid — Auto = 3 cameras a row
   from 560 px up (was 4-5 on a computer); a number picked in Settings → Per Row still wins.
+- 8.2.8 (her): computer Alerts — the picture sits in the middle top to bottom (player column as tall as the screen below the header, centred).
