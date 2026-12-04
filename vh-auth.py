@@ -129,7 +129,7 @@ LOGIN = ('<!doctype html><html><head><meta name="viewport" content="width=device
          '<script>document.getElementById("f").onsubmit=async function(ev){ev.preventDefault();var e=document.getElementById("e");e.textContent="";'
          'var u=document.getElementById("u").value.trim(),p=document.getElementById("p").value;'
          'try{var r=await fetch("/_vh/pw?t="+Date.now(),{headers:{Authorization:"Basic "+btoa(unescape(encodeURIComponent(u+":"+p)))},credentials:"include",redirect:"manual",cache:"no-store"});'
-         'if(r.type==="opaqueredirect"||r.ok){location.replace(location.href);return}e.textContent="Wrong Username Or Password"}'
+         'if(r.type==="opaqueredirect"||r.ok){try{localStorage.setItem("homecams.askwho","true")}catch(x){}location.replace(location.href);return}e.textContent="Wrong Username Or Password"}'
          'catch(x){e.textContent="Could Not Connect · Try Again"}}</script></body></html>').encode()
 
 

@@ -1125,3 +1125,4 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   password box. Without a cookie, a page request now gets vh-auth's own sign-in page (/_vh/page); it sends the
   username / password by fetch to /_vh/pw, Caddy checks them (basic_auth only when an Authorization header is there),
   then /_vh/login sets the cookie and the page reloads. Requests that are not pages get a plain 401 (no box).
+- 8.2.2 (her): right after signing in, the app asks Victoria or James (the sign-in page leaves homecams.askwho; the app opens the Who Is Using This Phone? box once).
