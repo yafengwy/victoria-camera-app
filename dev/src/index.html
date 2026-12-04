@@ -1628,13 +1628,17 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
    thumbnail), the 24-hour scale at the right edge; Review — the alert list wider, two columns of bigger pictures */
 @media (min-width:1200px){
   .evwrap.wide{max-width:none;padding:12px 2px 0 16px}
-  .evwrap.wide .evplayer{flex:1.5;height:calc(100vh - var(--evtop,124px) - 20px);height:calc(100dvh - var(--evtop,124px) - 20px);display:flex;flex-direction:column;justify-content:safe center}   /* 8.2.8 her: the picture in the middle, top to bottom */
-  .evwrap.wide .evlist{flex:1;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+  .evwrap.wide .evplayer{flex:1.25;height:calc(100vh - var(--evtop,124px) - 20px);height:calc(100dvh - var(--evtop,124px) - 20px);display:flex;flex-direction:column;justify-content:safe center}   /* 8.2.8 her: the picture in the middle, top to bottom */
+  .evwrap.wide .evlist{flex:1;max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}   /* 8.2.9 her: three columns (two left too much room) */
   .evwrap.wide .evlist>:not(.evrow){grid-column:1/-1}
   .evwrap.wide .evlist>.hourh{margin-bottom:-8px}
   .evwrap.wide .evrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 2px;padding:6px;align-items:center}
   .evwrap.wide .evrow img{grid-column:1/-1;width:100%}
-  .evwrap.wide .evrow .evt b{font-size:13px}
+  .evwrap.wide .evrow .evt b,.evwrap.wide .evrow .evt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .evwrap.wide .evrow .evt b{font-size:12.5px}
+  .evwrap.wide .evrow{position:relative;grid-template-columns:minmax(0,1fr)}
+  .evwrap.wide .evrow .ic{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:15px;background:rgba(0,0,0,.5);color:#fff}
+  .evwrap.wide .evrow .ic svg{width:17px;height:17px}   /* 8.2.10: Download on the picture's corner, so the whole time fits */
   .evwrap.wide .evrow .evt span{margin-top:2px}
   .rvdock.v.l{width:440px}
   .rvdock.v.l .rvlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
