@@ -212,7 +212,7 @@ img.rf{opacity:0}
 .rvfx .dk{width:32px;height:32px;border-radius:16px;background:rgba(0,0,0,.6);color:#fff}
 .rvfx .dk.ffix{width:auto;padding:0 12px;font-size:13px;font-weight:700}
 .rvfx .dk svg{width:18px;height:18px}
-:root[data-cover] .rvfx{right:88px}   /* the cover's status pill sits over the picture's right edge */
+:root[data-cover] .rvfx{right:71px}   /* the cover's status pill sits over the picture's right edge; 8.4.3 her: right up to the pill (88 → 71, measured on her screenshot) */
 .rvcam .tag.rvtagfx::after{content:'';position:absolute;inset:-9px -9px -9px -6px}
 .rvli[data-lp],.rvli[data-lp] img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .rvring{position:fixed;z-index:60;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;pointer-events:none;
@@ -8281,7 +8281,7 @@ function rvHint() {
   /* 7.8.5 her (Duo / foldable screens): the pill covered the middle camera; it now sits in the dark top band of the list
      (the "Today" row), in the middle */
   const gp = dock && dock.querySelector('.rvgrip'), gh = gp ? gp.offsetHeight : 0;   /* 8.4.2 her: below the drag handle, not on it */
-  n.style.bottom = (dr && !dock.classList.contains('v') ? (isDuoScreen() ? innerHeight - dr.top - 4 - gh - n.offsetHeight : innerHeight - dr.top + 42) : 16) + 'px';
+  n.style.bottom = (dr && !dock.classList.contains('v') ? (isDuoScreen() ? innerHeight - dr.top - 4 - Math.max(0, gh - 7) - n.offsetHeight : innerHeight - dr.top + 42) : 16) + 'px';
 }
 let rvScrollT = 0;
 window.addEventListener('scroll', () => { if (S.view === 'review') { clearTimeout(rvScrollT); rvScrollT = setTimeout(() => { if (S.view === 'review') paintReview(); }, 180); } }, { passive: true });
