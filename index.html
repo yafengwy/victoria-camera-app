@@ -207,6 +207,12 @@ img.rf{opacity:0}
 .rvdpill{display:none}
 /* 7.5.1 Review Fix: the camera's object label is a button (bigger invisible touch area); hold ring on the list */
 .rvcam .tag.rvtagfx{cursor:pointer}
+.rvfx{display:none;position:absolute;top:8px;right:8px;z-index:4;gap:6px;align-items:center}
+.rvcams.big3 .rvcam.feat .rvfx{display:flex}
+.rvfx .dk{width:32px;height:32px;border-radius:16px;background:rgba(0,0,0,.6);color:#fff}
+.rvfx .dk.ffix{width:auto;padding:0 12px;font-size:13px;font-weight:700}
+.rvfx .dk svg{width:18px;height:18px}
+:root[data-cover] .rvfx{right:88px}   /* the cover's status pill sits over the picture's right edge */
 .rvcam .tag.rvtagfx::after{content:'';position:absolute;inset:-9px -9px -9px -6px}
 .rvli[data-lp],.rvli[data-lp] img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .rvring{position:fixed;z-index:60;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;pointer-events:none;
@@ -3280,7 +3286,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.3.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.3.10 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -7442,6 +7448,7 @@ function rvMark(box, c, t) {
   const e = rvAt(c, t), tg = box.querySelector('.tag');
   box.classList.toggle('hot', !!e && e.interesting); box.classList.toggle('uhot', !!e && !e.interesting);
   if (tg) { tg.innerHTML = e ? objIcon(ico(e)) + '<span>' + esc(lab(e)) + '</span>' : ''; tg.hidden = !e; tg.classList.toggle('un', !!e && !e.interesting); tg.classList.remove('dim'); }
+  const fx = box.querySelector('.rvfxfix'); if (fx) fx.hidden = !e;
 }
 function rvPass(e) {
   const f = S.rv.f; if (e.interesting ? !f.int : !f.unint) return false; if (!objHit(f, e)) return false;
@@ -8007,7 +8014,9 @@ function viewReview() {
   cams.forEach(c => {
     const f = Data.frame(c, t);
     const e = rvAt(c, t);
-    h += '<div class="rvcam' + (c.id === 'doorbell' ? ' db43' : '') + (e ? (e.interesting ? ' hot' : ' uhot') : '') + '" id="rv-' + c.id + '" data-act="rvopen" data-id="' + c.id + '"><img data-ld="1"' + (Data.source !== 'frigate' || t == null || RecMap.has(c.id, t) === true ? ' src="' + f.img + '"' : '') + ' alt=""><div class="nm">' + esc(c.name) + '</div><div class="rvtl"><div class="tag rvtagfx' + (e && !e.interesting ? ' un' : '') + '" id="rvtag-' + c.id + '" data-act="rvtagfix" data-id="' + c.id + '" role="button" aria-label="Fix This Alert"' + (e ? '' : ' hidden') + '>' + (e ? objIcon(ico(e)) + '<span>' + esc(lab(e)) + '</span>' : '') + '</div><div class="tm" data-act="rvsync" data-id="' + c.id + '" role="button" aria-label="Show All Cameras At This Time" hidden></div></div></div>';
+    h += '<div class="rvcam' + (c.id === 'doorbell' ? ' db43' : '') + (e ? (e.interesting ? ' hot' : ' uhot') : '') + '" id="rv-' + c.id + '" data-act="rvopen" data-id="' + c.id + '"><img data-ld="1"' + (Data.source !== 'frigate' || t == null || RecMap.has(c.id, t) === true ? ' src="' + f.img + '"' : '') + ' alt=""><div class="nm">' + esc(c.name) + '</div><div class="rvtl"><div class="tag rvtagfx' + (e && !e.interesting ? ' un' : '') + '" id="rvtag-' + c.id + '" data-act="rvtagfix" data-id="' + c.id + '" role="button" aria-label="Fix This Alert"' + (e ? '' : ' hidden') + '>' + (e ? objIcon(ico(e)) + '<span>' + esc(lab(e)) + '</span>' : '') + '</div><div class="tm" data-act="rvsync" data-id="' + c.id + '" role="button" aria-label="Show All Cameras At This Time" hidden></div></div>' +
+      /* 8.4.0 her: on the Big picture, Fix and sound (top right; on the cover, left of the status pill) */
+      (Data.source === 'frigate' ? '<div class="rvfx"><button class="dk ffix rvfxfix" data-act="rvfixbig" data-id="' + c.id + '"' + (e ? '' : ' hidden') + '>Fix</button>' + RvSnd.btn() + '</div>' : '') + '</div>';
   });
   rvEnd = end;
   RVV = rvVert();
@@ -8068,6 +8077,16 @@ function rvSettle() { const rv = document.getElementById('rvsc'); if (rv && rv._
 /* 4.2.7 Review, Big layout: the big picture plays the camera's real recording (smooth video) while Review plays;
    the small pictures keep following its time. The video sets the time; dragging the timeline or picking an alert moves
    the video there. Sending a recording is lighter for the mini PC than decoding a picture for every second. */
+/* 8.4.0 her: Review is silent by default; the speaker on the Big picture turns its sound on (until she turns it off) */
+const RvSnd = {
+  on: false,
+  btn() { return '<button class="dk rvsndb" data-act="rvsnd" aria-pressed="' + this.on + '" aria-label="' + (this.on ? 'Mute' : 'Turn Sound On') + '">' + (this.on ? I.soundOn : I.soundOff) + '</button>'; },
+  apply() {
+    const v = RVid.v; if (v) { v.muted = !this.on; if (this.on && v.paused && S.playing) v.play().catch(e => { if (e && e.name === 'NotAllowedError') { this.on = false; v.muted = true; this.paint(); toast('Tap The Speaker Again To Hear It'); } }); }
+    this.paint();
+  },
+  paint() { document.querySelectorAll('.rvsndb').forEach(b => { b.setAttribute('aria-pressed', this.on); b.setAttribute('aria-label', this.on ? 'Mute' : 'Turn Sound On'); b.innerHTML = this.on ? I.soundOn : I.soundOff; }); }
+};
 const RVid = {
   v: null, h: null, cam: null, win: null, seq: 0, loading: false, ok: false, t0: 0, lastSet: null,
   on(id) { return this.cam === id && this.ok && !!this.v && this.v.style.opacity === '1'; },
@@ -8076,6 +8095,7 @@ const RVid = {
     const v = document.createElement('video'); v.className = 'rvv'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.disableRemotePlayback = true;
     v.addEventListener('playing', () => { if (!this.ok && this.cam) Dbg.log('review video playing', this.cam, ((performance.now() - this.t0) / 1000).toFixed(1) + 's'); this.ok = true; v.style.opacity = '1'; });
     v.addEventListener('error', () => Dbg.log('review video error', this.cam || '', v.error ? v.error.code : ''));
+    v.addEventListener('loadedmetadata', () => { v.muted = !RvSnd.on; });   /* 8.4.0 */
     return (this.v = v);
   },
   stop(why) {
@@ -8379,7 +8399,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.3.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.3.10 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8753,7 +8773,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.3.9');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.3.10');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8770,7 +8790,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.3.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.3.10\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9451,6 +9471,12 @@ const ACT = {
   rvlist() { S.rv.list = !S.rv.list; Fold.set('rvlist', S.rv.list); S.rv.fopen = S.rv.pick = S.rv.colsOpen = false; render(); requestAnimationFrame(() => { const c = document.querySelector('#rvlist .rvli.cur'); if (c) c.scrollIntoView({ block: 'center' }); }); },
   /* 7.5.1 her: Fix from Review — tap the object label on a camera (the rest of the picture still opens it big), or
      press and hold an alert in the list (a tap still plays that moment). Same Fix as that alert has on the Alerts page. */
+  rvsnd() { RvSnd.on = !RvSnd.on; Dbg.log('review sound', RvSnd.on ? 'on' : 'off'); RvSnd.apply(); },
+  rvfixbig(d) {   /* 8.4.0: an alert → its Fix; a Motion → Send To Frigate+ with this second */
+    const c = Data.cam(d.id), e = c && rvAt(c, S.rv.t); if (!e) return;
+    if (!e.motion && rvFixAct(e)) { ACT.rvtagfix(d); return; }
+    const t = S.rv.t == null ? now() : S.rv.t; S.moFix = { k: null, cam: d.id, t: Math.round(t - 300), off: 0 }; Dbg.log('motion fix frame', d.id, hms(t), 'review'); S.modal = 'mofix'; render();
+  },
   rvtagfix(d) { const c = Data.cam(d.id), e = c && rvAt(c, S.rv.t), a = e && rvFixAct(e); if (!a) { ACT.rvopen(d); return; } Dbg.log('review fix', a, e.cam, hm(e.t)); ACT[a]({ v: e.id }); },
   rvlfix(d) { const e = evE(d.e), a = e && rvFixAct(e); RvRing.off(); if (!a) return; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } Dbg.log('review fix', a, e.cam, hm(e.t), 'held'); ACT[a]({ v: e.id }); },
   rvlpick(d, e) {   /* an alert in the list: every camera goes to that moment, the alert's camera comes first */
@@ -10267,7 +10293,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.3.9';
+    const BUILD = '8.3.10';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
