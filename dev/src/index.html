@@ -5382,6 +5382,9 @@ function coverFit() {
       const rowsBottom = (areaBottom - cb.top) + (c.offsetTop || cb.top) + 6;      /* page coordinates */
       const other = dk.offsetHeight - ls.offsetHeight;                            /* play row + home-bar space */
       const h = Math.max(140, Math.floor(innerHeight - rowsBottom - other));
+      /* 8.3.7 her (cover, Alert → Review showed only the list): note how the list's height was worked out, once a layout */
+      { const sig = [t.length, Math.round(th), Math.round(top0), Math.round(cb.top), Math.round(rowsBottom), Math.round(other), h, innerHeight, scrollY].join(' ');
+        if (sig !== RVLH_SIG) { RVLH_SIG = sig; Dbg.log('review list height', 'tiles', t.length, 'tile h', Math.round(th), 'first tile top', Math.round(top0), 'cameras top', Math.round(cb.top), 'rows bottom', Math.round(rowsBottom), 'other', Math.round(other), '→ list', h, 'screen', innerHeight, 'scrolled', Math.round(scrollY)); } }
       if (Math.abs((parseFloat(root.style.getPropertyValue('--rvlh')) || 0) - h) > 1) root.style.setProperty('--rvlh', h + 'px');
       /* 6.9.10 her rule: the list's top sits right under the second (or third) row, so no sliver of the next row peeks out:
          measure where the list really starts and grow it by the difference */
@@ -7587,6 +7590,7 @@ function rvLayout(t) {
     const img = n.querySelector('img'); n.classList.toggle('nr', !!img && isNR(img.getAttribute('src')));
   });
 }
+let RVLH_SIG = '';
 function rvVert() { return window.innerWidth > window.innerHeight * 1.1 && window.innerWidth >= 560; }
 let RVV = false;
 function rvW() { const sc = document.getElementById('rvsc'); return (sc && (RVV ? sc.clientHeight : sc.clientWidth)) || (RVV ? window.innerHeight : window.innerWidth); }
