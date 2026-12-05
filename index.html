@@ -3276,7 +3276,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.3.7 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.3.8 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -5373,13 +5373,15 @@ function coverFit() {
     if (t.length) {
       /* 6.8.11 her: three rows of small pictures' height for the cameras (Grid = 3 rows of 2; Big = the big one + 1 row) */
       const hs = [...t].map(e => e.getBoundingClientRect()), th = Math.min(...hs.map(r => r.height)), gap = parseFloat(getComputedStyle(c).rowGap) || 6;
-      const top0 = Math.min(...hs.map(r => r.top));
+      /* 8.3.8 her log: Alert → Review measured while the page was still scrolled 1063 px from Alerts (camera tops at
+         −1029), so the list took the whole screen. Worked out as if at the top (+ scrollY); it is scrolled there anyway */
+      const sy = window.scrollY || 0, top0 = Math.min(...hs.map(r => r.top)) + sy;
       const areaBottom = top0 + 3 * th + 2 * gap;                                  /* viewport coordinates */
       /* 6.9.8 her: with 3 or 4 small cameras a row the pill rose under the iPhone's sleep / battery badge (top right, about
          172px tall): its top now stays below that, so it moves down over the list instead */
       const pill = document.querySelector('.rvtop .rvbar'), ph = pill ? pill.offsetHeight : 0;
       root.style.setProperty('--rvpillb', Math.max(8, Math.min(Math.round(innerHeight - areaBottom), Math.round(innerHeight - 176 - ph))) + 'px');   /* pill's bottom = the camera area's bottom */
-      const rowsBottom = (areaBottom - cb.top) + (c.offsetTop || cb.top) + 6;      /* page coordinates */
+      const rowsBottom = (areaBottom - (cb.top + sy)) + (c.offsetTop || (cb.top + sy)) + 6;      /* page coordinates */
       const other = dk.offsetHeight - ls.offsetHeight;                            /* play row + home-bar space */
       const h = Math.max(140, Math.floor(innerHeight - rowsBottom - other));
       /* 8.3.7 her (cover, Alert → Review showed only the list): note how the list's height was worked out, once a layout */
@@ -8333,7 +8335,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.3.7 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.3.8 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8707,7 +8709,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.3.7');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.3.8');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8724,7 +8726,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.3.7\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.3.8\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9099,7 +9101,7 @@ const ACT = {
     if (S.evPlay) { const m = document.getElementById('evm-' + S.evPlay); relIn(m); evStop(); }
     S.rv.t = at; S.playing = true; S.rv.feat = e.cam; S.rv.autoFeat = null; S.rv.lp = { id: e.cam, a: Math.min(p.t, e.t) - 3000, b: (e.end || p.t) + 8000 };
     Dbg.log('alert to review', e.cam, hms(p.t));
-    S.view = 'review'; S.modal = null; S.more = false; S.evPop = null; render(); window.scrollTo(0, 0);
+    S.view = 'review'; S.modal = null; S.more = false; S.evPop = null; window.scrollTo(0, 0); render(); window.scrollTo(0, 0);   /* 8.3.8: to the top before drawing */
     rvListCur(p.t);   /* 7.7.5 her: the list below jumps to the alerts playing now (all of them framed orange) */
   },
   evsel(d) {
@@ -10221,7 +10223,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.3.7';
+    const BUILD = '8.3.8';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

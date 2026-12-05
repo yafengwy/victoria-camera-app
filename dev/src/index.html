@@ -5373,13 +5373,15 @@ function coverFit() {
     if (t.length) {
       /* 6.8.11 her: three rows of small pictures' height for the cameras (Grid = 3 rows of 2; Big = the big one + 1 row) */
       const hs = [...t].map(e => e.getBoundingClientRect()), th = Math.min(...hs.map(r => r.height)), gap = parseFloat(getComputedStyle(c).rowGap) || 6;
-      const top0 = Math.min(...hs.map(r => r.top));
+      /* 8.3.8 her log: Alert → Review measured while the page was still scrolled 1063 px from Alerts (camera tops at
+         −1029), so the list took the whole screen. Worked out as if at the top (+ scrollY); it is scrolled there anyway */
+      const sy = window.scrollY || 0, top0 = Math.min(...hs.map(r => r.top)) + sy;
       const areaBottom = top0 + 3 * th + 2 * gap;                                  /* viewport coordinates */
       /* 6.9.8 her: with 3 or 4 small cameras a row the pill rose under the iPhone's sleep / battery badge (top right, about
          172px tall): its top now stays below that, so it moves down over the list instead */
       const pill = document.querySelector('.rvtop .rvbar'), ph = pill ? pill.offsetHeight : 0;
       root.style.setProperty('--rvpillb', Math.max(8, Math.min(Math.round(innerHeight - areaBottom), Math.round(innerHeight - 176 - ph))) + 'px');   /* pill's bottom = the camera area's bottom */
-      const rowsBottom = (areaBottom - cb.top) + (c.offsetTop || cb.top) + 6;      /* page coordinates */
+      const rowsBottom = (areaBottom - (cb.top + sy)) + (c.offsetTop || (cb.top + sy)) + 6;      /* page coordinates */
       const other = dk.offsetHeight - ls.offsetHeight;                            /* play row + home-bar space */
       const h = Math.max(140, Math.floor(innerHeight - rowsBottom - other));
       /* 8.3.7 her (cover, Alert → Review showed only the list): note how the list's height was worked out, once a layout */
@@ -9099,7 +9101,7 @@ const ACT = {
     if (S.evPlay) { const m = document.getElementById('evm-' + S.evPlay); relIn(m); evStop(); }
     S.rv.t = at; S.playing = true; S.rv.feat = e.cam; S.rv.autoFeat = null; S.rv.lp = { id: e.cam, a: Math.min(p.t, e.t) - 3000, b: (e.end || p.t) + 8000 };
     Dbg.log('alert to review', e.cam, hms(p.t));
-    S.view = 'review'; S.modal = null; S.more = false; S.evPop = null; render(); window.scrollTo(0, 0);
+    S.view = 'review'; S.modal = null; S.more = false; S.evPop = null; window.scrollTo(0, 0); render(); window.scrollTo(0, 0);   /* 8.3.8: to the top before drawing */
     rvListCur(p.t);   /* 7.7.5 her: the list below jumps to the alerts playing now (all of them framed orange) */
   },
   evsel(d) {
