@@ -1158,3 +1158,4 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - 8.3.11 (her): Fix taken off the Review big picture again (long press on a list alert already opens Fix); the speaker stays.
 - 8.4.2 (her): long press on a Review list alert → its Fix box now ends with a red Delete This Alert (evdelask → the usual Delete confirm). Review's ↓/↑ camera hint on Duo screens sits below the drag handle (was on it).
 - 8.4.3 (her, cover): the ↓ hint 7 px closer under the drag handle; the Review speaker 71 px from the right (was 88), right up to the status pill.
+- 8.4.4 (her: after turning Review's speaker on and off, opening Review stopped her phone's music): AudioMode keeps navigator.audioSession.type 'ambient' (mixes with other audio, never pauses it) and switches to 'playback' only while Snd / EvSnd / RvSnd is on; RvSnd off also sets the muted attribute / defaultMuted on the review video.

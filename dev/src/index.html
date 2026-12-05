@@ -3129,6 +3129,19 @@ const CamState = {
 /* Sound: everything starts muted. The speaker button (camera view, full screen, the open camera on the home page)
    turns sound on for the video shown there; all other videos stay muted. If the phone refuses to play a video with
    sound by itself (no tap just before), it plays muted and the button goes back to muted. */
+/* 8.4.4 her: with the speaker off, the app must not stop her music. iOS pauses other audio whenever a page's video plays
+   in the normal ("playback") mode, even after it was muted again. The page now stays in "ambient" mode (mixes with her
+   music, never stops it) and switches to "playback" only while one of the app's speakers is on. */
+const AudioMode = {
+  sync() {
+    try {
+      const on = (typeof Snd !== 'undefined' && Snd.on) || (typeof EvSnd !== 'undefined' && EvSnd.on) || (typeof RvSnd !== 'undefined' && RvSnd.on);
+      const want = on ? 'playback' : 'ambient';
+      if (navigator.audioSession && navigator.audioSession.type !== want) { navigator.audioSession.type = want; Dbg.log('audio mode', want); }
+    } catch (e) {}
+  }
+};
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
 const Snd = {
   on: false, cam: null,
   btn(cls, id) { return Data.source === 'frigate' ? '<button class="' + cls + ' sndb" data-act="sound"' + (id ? ' data-id="' + id + '"' : '') + ' aria-pressed="' + this.on + '" aria-label="' + (this.on ? 'Mute' : 'Turn Sound On') + '">' + (this.on ? I.soundOn : I.soundOff) + '</button>' : ''; },
@@ -3138,6 +3151,7 @@ const Snd = {
     const id = this.cam || S.expanded; const n = id && document.getElementById('img-' + id); return n ? n.parentNode : null;
   },
   apply() {
+    AudioMode.sync();
     const h = this.on ? this.host() : null;
     document.querySelectorAll('video.pbv, .lvh video').forEach(v => { const m = !(h && h.contains(v)); if (v.muted !== m) v.muted = m; });
     document.querySelectorAll('.sndb').forEach(b => { const on = this.on && (!b.dataset.id || (this.cam || S.expanded) === b.dataset.id); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Mute' : 'Turn Sound On'); b.innerHTML = on ? I.soundOn : I.soundOff; });
@@ -3159,7 +3173,7 @@ const EvSnd = {
     v.play = function () { return HTMLMediaElement.prototype.play.call(this).catch(e => { if (!this.muted && e && e.name === 'NotAllowedError') { this.muted = true; EvSnd.set(false, true); return HTMLMediaElement.prototype.play.call(this); } throw e; }); };
   },
   set(on, refused) {
-    this.on = on;
+    this.on = on; AudioMode.sync();
     document.querySelectorAll('.evmedia video.evv').forEach(v => { v.muted = !on; if (on && v.paused && !v._up && v.readyState >= 2) v.play().catch(() => {}); });
     document.querySelectorAll('.evsnd').forEach(b => { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Mute' : 'Turn Sound On'); b.innerHTML = on ? I.soundOn : I.soundOff; });
     toast(refused ? 'This Phone Blocked Sound · Tap The Speaker Again' : on ? 'Alert Sound On' : 'Alert Sound Off');
@@ -8089,7 +8103,8 @@ const RvSnd = {
   on: false,
   btn() { return '<button class="dk rvsndb" data-act="rvsnd" aria-pressed="' + this.on + '" aria-label="' + (this.on ? 'Mute' : 'Turn Sound On') + '">' + (this.on ? I.soundOn : I.soundOff) + '</button>'; },
   apply() {
-    const v = RVid.v; if (v) { v.muted = !this.on; if (this.on && v.paused && S.playing) v.play().catch(e => { if (e && e.name === 'NotAllowedError') { this.on = false; v.muted = true; this.paint(); toast('Tap The Speaker Again To Hear It'); } }); }
+    AudioMode.sync();
+    const v = RVid.v; if (v) { v.muted = !this.on; if (!this.on) { v.defaultMuted = true; v.setAttribute('muted', ''); } else { v.defaultMuted = false; v.removeAttribute('muted'); } if (this.on && v.paused && S.playing) v.play().catch(e => { if (e && e.name === 'NotAllowedError') { this.on = false; v.muted = true; this.paint(); toast('Tap The Speaker Again To Hear It'); } }); }
     this.paint();
   },
   paint() { document.querySelectorAll('.rvsndb').forEach(b => { b.setAttribute('aria-pressed', this.on); b.setAttribute('aria-label', this.on ? 'Mute' : 'Turn Sound On'); b.innerHTML = this.on ? I.soundOn : I.soundOff; }); }
