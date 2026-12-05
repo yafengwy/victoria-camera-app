@@ -5415,6 +5415,12 @@ document.addEventListener('pointerdown', e => RVU.down(e), { passive: false });
 document.addEventListener('pointermove', e => RVU.move(e), { passive: false });
 document.addEventListener('pointerup', () => RVU.up()); document.addEventListener('pointercancel', () => RVU.up());
 document.addEventListener('visibilitychange', () => { if (document.hidden) RVU.hidAt = Date.now(); else if (RVU.hidAt && Date.now() - RVU.hidAt > 30 * 60000) { RVU.h = {}; RVU.hidAt = 0; if (S.view === 'review') render(); } });
+/* 8.4.2 her: a Fix box opened by a long press in Review's list ends with a red Delete This Alert (asks once more) */
+function fixDelBtn() {
+  if (!S.fixDel) return; if (!S.modal) { S.fixDel = null; return; } if (S.modal === 'del') return;
+  const bodies = document.querySelectorAll('.scrim .dialog .dbody'), b = bodies[bodies.length - 1]; if (!b || b.querySelector('.fixdelb')) return;
+  b.insertAdjacentHTML('beforeend', '<button class="btn solid snzgo delgo fixdelb" data-act="evdelask" data-v="' + esc(S.fixDel) + '">Delete This Alert</button>');
+}
 function coverFit() {
   const root = document.documentElement, dk = document.querySelector('.rvdock');
   const ls = dk && dk.classList.contains('l') ? dk.querySelector('.rvlist') : null, c = document.querySelector('.rvcams');
@@ -5451,7 +5457,7 @@ function render() {
   if (S.fullBack && !S.modal) { S.fullBack = false; if (S.focus) { S.full = true; } }   /* 6.5.8: back from Fix / Who? with the same buttons, list and place */
   if (fullLight()) { const _t1 = performance.now(); try { fullButtons(); paintFocus(); Playback.sync(); } catch (e) { Dbg.log('script error', 'full light', String(e && e.message || e)); } const ms = Math.round(performance.now() - _t1); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', 'full'); return; }
   const _t0 = performance.now();
-  try { render0(); placeSteps(); ToTop.check(); listFit(); EvFold.run(); Arrive.carriers(); if (RVU.apply()) RVU.fitDock(); else if (COVER) coverFit(); else rvFoldFit(); }   /* 6.8.6: cover-screen Review pill sits just above the timeline */ finally { const ms = Math.round(performance.now() - _t0); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', S.view);   /* a minute or more = the phone had the app asleep, not a slow redraw */ }
+  try { render0(); fixDelBtn(); placeSteps(); ToTop.check(); listFit(); EvFold.run(); Arrive.carriers(); if (RVU.apply()) RVU.fitDock(); else if (COVER) coverFit(); else rvFoldFit(); }   /* 6.8.6: cover-screen Review pill sits just above the timeline */ finally { const ms = Math.round(performance.now() - _t0); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', S.view);   /* a minute or more = the phone had the app asleep, not a slow redraw */ }
 }
 function render0() {
   if (S.filt.motion && S.moCtx && moCtx() !== S.moCtx) { S.filt.motion = false; S.moCtx = null; }
@@ -8274,7 +8280,8 @@ function rvHint() {
   n.hidden = false;
   /* 7.8.5 her (Duo / foldable screens): the pill covered the middle camera; it now sits in the dark top band of the list
      (the "Today" row), in the middle */
-  n.style.bottom = (dr && !dock.classList.contains('v') ? (isDuoScreen() ? innerHeight - dr.top - 4 - n.offsetHeight : innerHeight - dr.top + 42) : 16) + 'px';
+  const gp = dock && dock.querySelector('.rvgrip'), gh = gp ? gp.offsetHeight : 0;   /* 8.4.2 her: below the drag handle, not on it */
+  n.style.bottom = (dr && !dock.classList.contains('v') ? (isDuoScreen() ? innerHeight - dr.top - 4 - gh - n.offsetHeight : innerHeight - dr.top + 42) : 16) + 'px';
 }
 let rvScrollT = 0;
 window.addEventListener('scroll', () => { if (S.view === 'review') { clearTimeout(rvScrollT); rvScrollT = setTimeout(() => { if (S.view === 'review') paintReview(); }, 180); } }, { passive: true });
@@ -9479,7 +9486,7 @@ const ACT = {
     const t = S.rv.t == null ? now() : S.rv.t; S.moFix = { k: null, cam: d.id, t: Math.round(t - 300), off: 0 }; Dbg.log('motion fix frame', d.id, hms(t), 'review'); S.modal = 'mofix'; render();
   },
   rvtagfix(d) { const c = Data.cam(d.id), e = c && rvAt(c, S.rv.t), a = e && rvFixAct(e); if (!a) { ACT.rvopen(d); return; } Dbg.log('review fix', a, e.cam, hm(e.t)); ACT[a]({ v: e.id }); },
-  rvlfix(d) { const e = evE(d.e), a = e && rvFixAct(e); RvRing.off(); if (!a) return; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } Dbg.log('review fix', a, e.cam, hm(e.t), 'held'); ACT[a]({ v: e.id }); },
+  rvlfix(d) { const e = evE(d.e), a = e && rvFixAct(e); RvRing.off(); if (!a) return; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } Dbg.log('review fix', a, e.cam, hm(e.t), 'held'); S.fixDel = e.id; ACT[a]({ v: e.id }); },   /* 8.4.2: the box it opens ends with Delete This Alert */
   rvlpick(d, e) {   /* an alert in the list: every camera goes to that moment, the alert's camera comes first */
     S.rv.t = +d.t - 3000; S.playing = true; S.rv.feat = d.id; S.rv.autoFeat = null;   /* 4.2.6: from 3 s before */
     /* the picked alert's camera stays first (big picture) while the line is inside that alert, even with no recording */

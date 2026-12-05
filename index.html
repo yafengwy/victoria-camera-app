@@ -3286,7 +3286,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.4.1 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.4.2 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -5415,6 +5415,12 @@ document.addEventListener('pointerdown', e => RVU.down(e), { passive: false });
 document.addEventListener('pointermove', e => RVU.move(e), { passive: false });
 document.addEventListener('pointerup', () => RVU.up()); document.addEventListener('pointercancel', () => RVU.up());
 document.addEventListener('visibilitychange', () => { if (document.hidden) RVU.hidAt = Date.now(); else if (RVU.hidAt && Date.now() - RVU.hidAt > 30 * 60000) { RVU.h = {}; RVU.hidAt = 0; if (S.view === 'review') render(); } });
+/* 8.4.2 her: a Fix box opened by a long press in Review's list ends with a red Delete This Alert (asks once more) */
+function fixDelBtn() {
+  if (!S.fixDel) return; if (!S.modal) { S.fixDel = null; return; } if (S.modal === 'del') return;
+  const bodies = document.querySelectorAll('.scrim .dialog .dbody'), b = bodies[bodies.length - 1]; if (!b || b.querySelector('.fixdelb')) return;
+  b.insertAdjacentHTML('beforeend', '<button class="btn solid snzgo delgo fixdelb" data-act="evdelask" data-v="' + esc(S.fixDel) + '">Delete This Alert</button>');
+}
 function coverFit() {
   const root = document.documentElement, dk = document.querySelector('.rvdock');
   const ls = dk && dk.classList.contains('l') ? dk.querySelector('.rvlist') : null, c = document.querySelector('.rvcams');
@@ -5451,7 +5457,7 @@ function render() {
   if (S.fullBack && !S.modal) { S.fullBack = false; if (S.focus) { S.full = true; } }   /* 6.5.8: back from Fix / Who? with the same buttons, list and place */
   if (fullLight()) { const _t1 = performance.now(); try { fullButtons(); paintFocus(); Playback.sync(); } catch (e) { Dbg.log('script error', 'full light', String(e && e.message || e)); } const ms = Math.round(performance.now() - _t1); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', 'full'); return; }
   const _t0 = performance.now();
-  try { render0(); placeSteps(); ToTop.check(); listFit(); EvFold.run(); Arrive.carriers(); if (RVU.apply()) RVU.fitDock(); else if (COVER) coverFit(); else rvFoldFit(); }   /* 6.8.6: cover-screen Review pill sits just above the timeline */ finally { const ms = Math.round(performance.now() - _t0); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', S.view);   /* a minute or more = the phone had the app asleep, not a slow redraw */ }
+  try { render0(); fixDelBtn(); placeSteps(); ToTop.check(); listFit(); EvFold.run(); Arrive.carriers(); if (RVU.apply()) RVU.fitDock(); else if (COVER) coverFit(); else rvFoldFit(); }   /* 6.8.6: cover-screen Review pill sits just above the timeline */ finally { const ms = Math.round(performance.now() - _t0); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', S.view);   /* a minute or more = the phone had the app asleep, not a slow redraw */ }
 }
 function render0() {
   if (S.filt.motion && S.moCtx && moCtx() !== S.moCtx) { S.filt.motion = false; S.moCtx = null; }
@@ -8274,7 +8280,8 @@ function rvHint() {
   n.hidden = false;
   /* 7.8.5 her (Duo / foldable screens): the pill covered the middle camera; it now sits in the dark top band of the list
      (the "Today" row), in the middle */
-  n.style.bottom = (dr && !dock.classList.contains('v') ? (isDuoScreen() ? innerHeight - dr.top - 4 - n.offsetHeight : innerHeight - dr.top + 42) : 16) + 'px';
+  const gp = dock && dock.querySelector('.rvgrip'), gh = gp ? gp.offsetHeight : 0;   /* 8.4.2 her: below the drag handle, not on it */
+  n.style.bottom = (dr && !dock.classList.contains('v') ? (isDuoScreen() ? innerHeight - dr.top - 4 - gh - n.offsetHeight : innerHeight - dr.top + 42) : 16) + 'px';
 }
 let rvScrollT = 0;
 window.addEventListener('scroll', () => { if (S.view === 'review') { clearTimeout(rvScrollT); rvScrollT = setTimeout(() => { if (S.view === 'review') paintReview(); }, 180); } }, { passive: true });
@@ -8400,7 +8407,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.4.1 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.4.2 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8774,7 +8781,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.4.1');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.4.2');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8791,7 +8798,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.4.1\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.4.2\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9479,7 +9486,7 @@ const ACT = {
     const t = S.rv.t == null ? now() : S.rv.t; S.moFix = { k: null, cam: d.id, t: Math.round(t - 300), off: 0 }; Dbg.log('motion fix frame', d.id, hms(t), 'review'); S.modal = 'mofix'; render();
   },
   rvtagfix(d) { const c = Data.cam(d.id), e = c && rvAt(c, S.rv.t), a = e && rvFixAct(e); if (!a) { ACT.rvopen(d); return; } Dbg.log('review fix', a, e.cam, hm(e.t)); ACT[a]({ v: e.id }); },
-  rvlfix(d) { const e = evE(d.e), a = e && rvFixAct(e); RvRing.off(); if (!a) return; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } Dbg.log('review fix', a, e.cam, hm(e.t), 'held'); ACT[a]({ v: e.id }); },
+  rvlfix(d) { const e = evE(d.e), a = e && rvFixAct(e); RvRing.off(); if (!a) return; if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) { } Dbg.log('review fix', a, e.cam, hm(e.t), 'held'); S.fixDel = e.id; ACT[a]({ v: e.id }); },   /* 8.4.2: the box it opens ends with Delete This Alert */
   rvlpick(d, e) {   /* an alert in the list: every camera goes to that moment, the alert's camera comes first */
     S.rv.t = +d.t - 3000; S.playing = true; S.rv.feat = d.id; S.rv.autoFeat = null;   /* 4.2.6: from 3 s before */
     /* the picked alert's camera stays first (big picture) while the line is inside that alert, even with no recording */
@@ -10294,7 +10301,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.4.1';
+    const BUILD = '8.4.2';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
