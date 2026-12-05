@@ -6966,12 +6966,12 @@ function viewFocus() {
   }
   const cs = Ctl.get(c.id), frig = Data.source === 'frigate';
   const top = '<div class="fov"><button class="dk" data-act="unfocus" aria-label="Back">' + I.back + '</button><div class="pillk ftm" id="ftm">' + dtHdr(shownT(c.id, c.id)) + '</div>' + (isDuoScreen() ? '' : qualBtn()) + '<div style="flex:1"></div><span id="ffix" class="ffixw">' + focusFix(c.id) + '</span>' +
-    /* 7.9.2 her order (every screen): Fix / Who?, Objects, Boxes, List / Timeline, All Cameras At This Time, Download, Sound.
+    /* 8.4.5 her order (every screen): Fix / Who?, Objects, List / Timeline, All Cameras At This Time, Boxes, Download, Sound.
        Objects, List and Download sit up here only on the Duo / foldable screens (.fcv); other phones keep them in the row under the picture */
     '<span class="fcv"><button class="dk" data-act="modal" data-v="filter" aria-label="Alert Settings">' + I.filter + '</button></span>' +   /* 7.9.2 her: Objects in timeline mode too (the timeline follows the same settings) */
-    (frig ? '<button class="dk bxbtn" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') +
     '<span class="fcv"><button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button></span>' +
     (frig ? '<button class="dk" data-act="focusreview" data-id="' + c.id + '" aria-label="All Cameras At This Time">' + I.review + '</button>' : '') +
+    (frig ? '<button class="dk bxbtn" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') +
     (frig ? '<span class="fcv"><button class="dk" data-act="fclip" aria-label="Download Video">' + I.dl + '</button></span>' : '') +
     Snd.btn('dk') +
     '</div><div class="pillk fnmbr' + rcnA(c.id) + '>' + esc(c.name) + '</div>' +
