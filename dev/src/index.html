@@ -8015,8 +8015,9 @@ function viewReview() {
     const f = Data.frame(c, t);
     const e = rvAt(c, t);
     h += '<div class="rvcam' + (c.id === 'doorbell' ? ' db43' : '') + (e ? (e.interesting ? ' hot' : ' uhot') : '') + '" id="rv-' + c.id + '" data-act="rvopen" data-id="' + c.id + '"><img data-ld="1"' + (Data.source !== 'frigate' || t == null || RecMap.has(c.id, t) === true ? ' src="' + f.img + '"' : '') + ' alt=""><div class="nm">' + esc(c.name) + '</div><div class="rvtl"><div class="tag rvtagfx' + (e && !e.interesting ? ' un' : '') + '" id="rvtag-' + c.id + '" data-act="rvtagfix" data-id="' + c.id + '" role="button" aria-label="Fix This Alert"' + (e ? '' : ' hidden') + '>' + (e ? objIcon(ico(e)) + '<span>' + esc(lab(e)) + '</span>' : '') + '</div><div class="tm" data-act="rvsync" data-id="' + c.id + '" role="button" aria-label="Show All Cameras At This Time" hidden></div></div>' +
-      /* 8.4.0 her: on the Big picture, Fix and sound (top right; on the cover, left of the status pill) */
-      (Data.source === 'frigate' ? '<div class="rvfx"><button class="dk ffix rvfxfix" data-act="rvfixbig" data-id="' + c.id + '"' + (e ? '' : ' hidden') + '>Fix</button>' + RvSnd.btn() + '</div>' : '') + '</div>';
+      /* 8.4.0 her: on the Big picture, sound (top right; on the cover, left of the status pill). 8.3.11: Fix taken off again —
+         a long press on an alert in the list already opens Fix */
+      (Data.source === 'frigate' ? '<div class="rvfx">' + RvSnd.btn() + '</div>' : '') + '</div>';
   });
   rvEnd = end;
   RVV = rvVert();
