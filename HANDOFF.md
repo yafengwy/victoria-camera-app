@@ -1162,3 +1162,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.4.5
 - Camera page top row: Boxes moved to just left of Download (all screens). New order: Fix, Objects, List, All Cameras, Boxes, Download, Sound.
+
+## 8.4.6
+- Upstairs Furbo moved downstairs (her, 2026-12-05): app names upstairs_furbo '胖胖 Treat', treat_feeder '团团 Treat' (CAMNAME override, before Frigate friendly_name); Home order puts upstairs_furbo after treat_feeder; Furbo 360 labels say 胖胖 Treat & Bedroom. HA: Camera Notifications / Cat Names move upstairs_furbo to 一楼 (f1, animal-1f) and name maps add both; Sound Notify name map too.

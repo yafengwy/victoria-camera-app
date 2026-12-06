@@ -2530,8 +2530,10 @@ const Frigate = {
     CatFix.objs = CatFix.model ? ((cfg.classification.custom[CatFix.model].object_config || {}).objects || ['cat']).map(x => String(x).toLowerCase()) : ['cat'];
     /* cameras that look for faces (face in their object list): only there can a picture teach face recognition */
     People.faceCams = Object.keys(cfg.cameras).filter(id => ((((cfg.cameras[id].objects || {}).track) || ((cfg.objects || {}).track) || [])).includes('face'));
+    /* 8.4.6 her (2026-12-05): the Upstairs Furbo moved downstairs and is 胖胖 Treat; Treat Feeder is 团团 Treat */
+    const CAMNAME = { upstairs_furbo: '胖胖 Treat', treat_feeder: '团团 Treat' };
     Data.cams = Object.keys(cfg.cameras).map(id => ({
-      id, name: (cfg.cameras[id].friendly_name || id.replace(/_/g, ' ')).replace(/\b\w/g, m => m.toUpperCase()),
+      id, name: CAMNAME[id] || (cfg.cameras[id].friendly_name || id.replace(/_/g, ' ')).replace(/\b\w/g, m => m.toUpperCase()),
       group: groupOf(id), img: this.base() + '/api/' + id + '/latest.webp?height=480',
       ar: (d => d && d.width && d.height ? d.width / d.height : 0)(cfg.cameras[id].detect),   /* picture shape, from Frigate's detect size */
       /* 2.10.10: detect and record read the same stream (Treat Feeder, 2048x1536 = 4:3), so the detect size is the real
@@ -2544,7 +2546,7 @@ const Frigate = {
     }));
     /* Victoria's order; cameras not listed keep Frigate's order after these */
     const ORDER = ['doorbell', 'nest_doorbell', 'front_door', 'driveway', 'right_yard_front', 'right_yard_back', 'nest_backyard', 'left_yard', 'california_room',
-      'garage1', 'garage2', 'closet', 'entry_room', 'nest_entry_room', 'prep_kitchen', 'living_room', 'treat_feeder', 'upstairs_living', 'upstairs_furbo',
+      'garage1', 'garage2', 'closet', 'entry_room', 'nest_entry_room', 'prep_kitchen', 'living_room', 'treat_feeder', 'upstairs_furbo', 'upstairs_living',
       'bedroom_furbo', 'nest_master_bedroom', 'fishtofu_furbo', 'riceball_furbo', 'litter_box'];
     const rank = c => { const i = ORDER.indexOf(c.id); return i < 0 ? ORDER.length + Data.cams.indexOf(c) : i; };
     Data.cams = Data.cams.slice().sort((a, b) => rank(a) - rank(b));
@@ -5003,7 +5005,7 @@ const F360 = {
     try { const r = await fetch('ctl/furbo360', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ want: v }) }); if (!r.ok) throw new Error(r.status); }
     catch (e) { this.want = was; this.at = 0; render(); toast('Could Not Switch · Try Again'); return; }
     Dbg.log('furbo 360 to', v);
-    toast(v === 'furbo' ? 'Upstairs & Bedroom Go To The Furbo App · Within 1 Min' : 'Upstairs & Bedroom Come Back Here · Within 1 Min');
+    toast(v === 'furbo' ? '胖胖 Treat & Bedroom Go To The Furbo App · Within 1 Min' : '胖胖 Treat & Bedroom Come Back Here · Within 1 Min');
     const poll = (n) => setTimeout(async () => { await this.load(); if (S.modal === 'settings') render(); if (this.now !== this.want && n < 12) poll(n + 1); }, 10000); poll(0);
   }
 };
@@ -8436,7 +8438,7 @@ function modalSettings() {
        always talks to its own Frigate, so they are gone */
     (HOSTED ? '' : '<div class="srow"><span class="slbl">Frigate</span><input id="server" class="field" type="url" inputmode="url" placeholder="http://192.168.1.50:5000" value="' + esc(S.server) + '" autocomplete="off"></div>' +
     '<div class="srow" style="justify-content:flex-end"><button class="btn solid" data-act="savesettings">Save</button></div>') +
-    (Data.source === 'frigate' && F360.want ? row('Upstairs & Bedroom Furbo', seg('furbo360', F360.want, [['app', 'Our App'], ['furbo', 'Furbo App']])) +
+    (Data.source === 'frigate' && F360.want ? row('胖胖 Treat & Bedroom Furbo', seg('furbo360', F360.want, [['app', 'Our App'], ['furbo', 'Furbo App']])) +
       (F360.now !== F360.want ? '<div class="wtnote" style="margin:-4px 2px 8px">Switching · Within 1 Min</div>' : '') : '') +
     /* 4.10.9: restart the xiaomi bridge (猫砂盆's only way in) from the phone; the mini PC does it within a minute */
     /* 5.8.4: Frigate+ person pictures (not used often, so a button here rather than in the … menu) */
