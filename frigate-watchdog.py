@@ -35,7 +35,8 @@ DAILY_HOUR = 4   # turned off in Google Home on purpose; take it out of here whe
 # no picture, Frigate keeps trying, and the furbo container's log shows those errors, for 10 checks in a row, restart
 # only the furbo container (all 4 Furbo cameras pause ~1 min; Frigate reconnects by itself). At most once an hour and
 # 3 times a day, because each restart logs in to the Furbo cloud again.
-FURBO_ERR = ('409', 'stream_busy', 'already streaming', 'p2p_unavailable', 'timed out', 'timeout')
+# 2026-12-09: the bridge ran out of connections ("Too many open files", Errno 24) after 18 h, both bowls gave 404
+FURBO_ERR = ('409', 'stream_busy', 'already streaming', 'p2p_unavailable', 'timed out', 'timeout', 'too many open files', 'errno 24')
 FURBO_RUNS, FURBO_GAP, FURBO_DAY = 10, 3600, 3
 # Storage alert (her choice, 2026-10-07, idea from Camect): every 6 hours, how many days back the kept alerts reach and
 # how full the recordings disk is. One phone notification a day (automation "Camera Storage", webhook, local network

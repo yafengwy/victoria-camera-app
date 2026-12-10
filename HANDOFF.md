@@ -1165,3 +1165,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.4.6
 - Upstairs Furbo moved downstairs (her, 2026-12-05): app names upstairs_furbo '胖胖 Treat', treat_feeder '团团 Treat' (CAMNAME override, before Frigate friendly_name); Home order puts upstairs_furbo after treat_feeder; Furbo 360 labels say 胖胖 Treat & Bedroom. HA: Camera Notifications / Cat Names move upstairs_furbo to 一楼 (f1, animal-1f) and name maps add both; Sound Notify name map too.
+
+## 2026-12-09 — Furbo bridge out of connections
+- Both bowl Furbos dropped: furbo container logged 'Too many open files' (Errno 24) after 18 h, Frigate got 404. frigate-watchdog FURBO_ERR now includes it (restart furbo after 10 min, max 1/h, 3/day); compose gives furbo ulimits nofile 65536. Same night 猫砂盆 was off the network (ping 100% loss) — camera/WiFi, not software; she plans a U7 Lite mesh AP there.

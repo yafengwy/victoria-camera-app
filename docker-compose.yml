@@ -95,6 +95,10 @@ services:
     image: furbo-bridge:local
     restart: unless-stopped   # 2026-10-08: also comes back by itself after the mini PC loses power (on-failure did not)
     network_mode: host
+    ulimits:   # 2026-12-09: it ran out at the default limit ("Too many open files") after 18 h; the watchdog restarts it if it still does
+      nofile:
+        soft: 65536
+        hard: 65536
     volumes:
       - ./furbo-data:/data
       - ./repo/furbo-go2rtc.yaml:/app/go2rtc.yaml:ro
