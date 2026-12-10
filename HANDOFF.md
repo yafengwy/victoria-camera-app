@@ -1168,3 +1168,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 2026-12-09 — Furbo bridge out of connections
 - Both bowl Furbos dropped: furbo container logged 'Too many open files' (Errno 24) after 18 h, Frigate got 404. frigate-watchdog FURBO_ERR now includes it (restart furbo after 10 min, max 1/h, 3/day); compose gives furbo ulimits nofile 65536. Same night 猫砂盆 was off the network (ping 100% loss) — camera/WiFi, not software; she plans a U7 Lite mesh AP there.
+
+## 2026-12-10 — Move 1 (copy to Victoria's own Claude account)
+- Baseline for later updates: app 8.4.6, commit 94fd045. Package 'Camera App Move 1.zip' (Start Here.md, repo snapshot, latest HA yamls). When she finally switches, send an 'Update since Move 1' note: git log 94fd045..HEAD plus the HA yamls whose sha256 differs from the baseline list kept with the HA files.
