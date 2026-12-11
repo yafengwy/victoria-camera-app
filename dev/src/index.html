@@ -2547,7 +2547,7 @@ const Frigate = {
     /* Victoria's order; cameras not listed keep Frigate's order after these */
     const ORDER = ['doorbell', 'nest_doorbell', 'front_door', 'driveway', 'right_yard_front', 'right_yard_back', 'nest_backyard', 'left_yard', 'california_room',
       'garage1', 'garage2', 'closet', 'entry_room', 'nest_entry_room', 'prep_kitchen', 'living_room', 'treat_feeder', 'upstairs_furbo', 'upstairs_living',
-      'bedroom_furbo', 'nest_master_bedroom', 'fishtofu_furbo', 'riceball_furbo', 'litter_box'];
+      'bedroom_furbo', 'riceball_furbo', 'fishtofu_furbo', 'litter_box', 'nest_master_bedroom'];   /* 8.4.7 her: 团团饭桶 before 胖胖饭桶, Master Bedroom last */
     const rank = c => { const i = ORDER.indexOf(c.id); return i < 0 ? ORDER.length + Data.cams.indexOf(c) : i; };
     Data.cams = Data.cams.slice().sort((a, b) => rank(a) - rank(b));
     /* 7.5.4 her: the new Reolink doorbell (doorbell) comes first; the old Google Nest doorbell is hidden from the app for

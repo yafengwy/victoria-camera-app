@@ -1174,3 +1174,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 2026-12-10 — 猫砂盆 power cycle
 - frigate-watchdog litter_power(): litter_box no picture + no ping to 192.168.1.84 for 5 checks → webhook to HA automation 'Litter Box Camera Power Cycle' (switch.litter_robot_camera_outlet off 15 s, on; silent notice to Victoria's phones only). Max 1/h, 3/day. Mini PC Log Restarts line also shows 'power cycle'.
+
+## 8.4.7
+- Camera order: 团团饭桶 (riceball_furbo) before 胖胖饭桶 (fishtofu_furbo), Master Bedroom (nest_master_bedroom) last.
