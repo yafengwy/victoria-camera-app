@@ -1171,3 +1171,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 2026-12-10 — Move 1 (copy to Victoria's own Claude account)
 - Baseline for later updates: app 8.4.6, commit 94fd045. Package 'Camera App Move 1.zip' (Start Here.md, repo snapshot, latest HA yamls). When she finally switches, send an 'Update since Move 1' note: git log 94fd045..HEAD plus the HA yamls whose sha256 differs from the baseline list kept with the HA files.
+
+## 2026-12-10 — 猫砂盆 power cycle
+- frigate-watchdog litter_power(): litter_box no picture + no ping to 192.168.1.84 for 5 checks → webhook to HA automation 'Litter Box Camera Power Cycle' (switch.litter_robot_camera_outlet off 15 s, on; silent notice to both phone lists). Max 1/h, 3/day. Mini PC Log Restarts line also shows 'power cycle'.

@@ -54,6 +54,13 @@ STORE_DAYS, STORE_FREE, STORE_EVERY = 25, 0.10, 6 * 3600
 # and 3 times a day; logged in Mini PC Log → Automatic Restarts.
 XIAOMI_CAMS = {'litter_box'}
 XIAOMI_RUNS, XIAOMI_GAP, XIAOMI_DAY = 10, 3600, 3
+# 猫砂盆 power cycle (her choice, 2026-12-10): the camera itself drops off the WiFi / hangs (2026-12-09: ping 100% loss,
+# so restarting the xiaomi bridge can't help). It sits on a smart outlet (switch.litter_robot_camera_outlet). When
+# litter_box has no picture AND the camera doesn't answer ping for 5 checks in a row (5 min), ask HA (automation
+# "Litter Box Camera Power Cycle", webhook, local only) to turn the outlet off 15 s and on again. At most once an hour
+# and 3 times a day; logged in Mini PC Log → Automatic Restarts; HA sends a silent notification each time.
+LITTER_IP, LITTER_HOOK = '192.168.1.84', 'http://192.168.1.252:8123/api/webhook/vh-litter-power-99a056122931b434'
+LITTER_RUNS, LITTER_GAP, LITTER_DAY = 5, 3600, 3
 CTL = os.path.join(D, 'furbo-ctl', 'want')
 FURBO_BOWLS = '507B91E283B6,D07CB28A9D20'          # 胖胖饭桶, 团团饭桶
 FURBO_360 = {'upstairs_furbo', 'bedroom_furbo'}
@@ -301,6 +308,35 @@ def xiaomi_fix(dead, st):
     r = subprocess.run(['docker', 'restart', 'xiaomi'], capture_output=True, text=True, timeout=120)
     log('restart xiaomi done' if r.returncode == 0 else 'restart xiaomi failed: ' + (r.stderr or '').strip()[:150])
     st['xiaomi_restarts'] = day + [now]; st['xiaomi_runs'] = 0
+
+
+def litter_power(dead, st):
+    # power-cycles 猫砂盆 through HA when the camera itself is gone from the network (see LITTER_* above)
+    if 'litter_box' not in dead:
+        st['litter_runs'] = 0; return
+    r = subprocess.run(['ping', '-c', '2', '-W', '2', LITTER_IP], capture_output=True, text=True, timeout=15)
+    if r.returncode == 0:
+        st['litter_runs'] = 0; return   # camera answers: a bridge problem, xiaomi_fix handles it
+    st['litter_runs'] = st.get('litter_runs', 0) + 1
+    if st['litter_runs'] < LITTER_RUNS:
+        return
+    now = time.time(); day = [t for t in st.get('litter_cycles', []) if now - t < 86400]
+    if day and now - day[-1] < LITTER_GAP:
+        return
+    if len(day) >= LITTER_DAY:
+        if not st.get('litter_noted'):
+            log('litter box camera off the network again, power not cycled: already 3 times today'); st['litter_noted'] = 1
+        return
+    st['litter_noted'] = 0
+    log('power cycle litter box camera: no picture and no ping for %d min' % st['litter_runs'])
+    try:
+        req = urllib.request.Request(LITTER_HOOK, data=json.dumps({'minutes': st['litter_runs'], 'n': len(day) + 1}).encode(),
+                                     headers={'Content-Type': 'application/json'}, method='POST')
+        urllib.request.urlopen(req, timeout=10).read()
+        log('power cycle litter box camera: asked HA')
+    except Exception as x:
+        log('power cycle litter box camera failed: ' + repr(x)[:150])
+    st['litter_cycles'] = day + [now]; st['litter_runs'] = 0
 
 
 def furbo_fix(dead, st):
@@ -683,6 +719,10 @@ def main():
     if stats is not None and not why:
         furbo_fix(dead, st)
         xiaomi_fix(dead, st)
+        try:
+            litter_power(dead, st)
+        except Exception as x:
+            log('litter power check error: ' + repr(x)[:150])
         try:
             doorbell_audio(st)
         except Exception as x:
