@@ -2218,6 +2218,23 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 .fthb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .fthb span{position:absolute;left:0;bottom:0;max-width:100%;box-sizing:border-box;padding:1px 6px;border-radius:0 7px 0 0;background:var(--hot);color:#1A0E05;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fthb.un span{background:#8FA0B8}
+
+/* 8.5.8 her (inside screen upright, every unfolded foldable; not the cover): the camera view's alert list is two columns,
+   each alert a picture in the camera's own shape with its name and time under it; the first day heading clears the
+   Today button above the list */
+:root[data-foldup]:not([data-cover]) .focus .flist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:8px;padding-top:40px}
+:root[data-foldup]:not([data-cover]) .focus .flist > :not(.fitem){grid-column:1/-1}
+:root[data-foldup]:not([data-cover]) .focus .fitem{flex-direction:column;align-items:stretch;gap:5px;padding:5px 5px 7px;border-radius:12px;min-width:0}
+:root[data-foldup]:not([data-cover]) .focus .fitem img{width:100%;height:auto;aspect-ratio:var(--R,1.7778);border-radius:9px}
+:root[data-foldup]:not([data-cover]) .focus .fitem > span{min-width:0;padding:0 3px}
+:root[data-foldup]:not([data-cover]) .focus .fitem b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-foldup]:not([data-cover]) .focus .fitem small{font-size:12px}
+
+/* 8.5.8 her (inside screen sideways, full screen): iOS's badge column on the right ate the side panel's room (the
+   panel kept its width but gave the badge's 85 px to padding), so the alerts were slivers with "Cat…". The panel now
+   adds the badge's room on top of its own width: alerts list 210 px of pictures, timeline 92 px */
+:root[data-foldside]:not([data-cover]) .full .fside{flex-basis:calc(92px + env(safe-area-inset-right,0px))}
+:root[data-foldside]:not([data-cover]) .full .fside.wide{flex-basis:calc(210px + env(safe-area-inset-right,0px))}
 </style>
 
 <div id="app" class="app"></div>
@@ -6986,7 +7003,7 @@ function viewFocus() {
     : camEvents(c.id).filter(e => e.t <= end && e.t > end - span).sort((a, b) => b.t - a.t);
   let body = '';
   if (S.flist) {
-    body = '<div class="flist" id="flist">' + fListRows(evs, t) + '</div>';
+    body = '<div class="flist" id="flist" style="--R:' + trueAr(c).toFixed(4) + '">' + fListRows(evs, t) + '</div>';
   } else {
     /* One grouping for both the icons and the cards: alerts closer than one card height (~35 min) form a group.
        The group gets one card and one icon per kind (with a count), fixed on the card's row. 6.1.2 (her 方案 C): a
