@@ -5829,6 +5829,19 @@ const sndC = id => Snd.btn('ic', id).replace('aria-pressed="' + Snd.on + '"', 'a
    is 4:3 - the Reolink doorbell and 团团 Treat (Frigate detect 1024x768) - show whole, dark at the sides. Only named
    ones: other cameras report 1.47 from their 704x480 low stream while their picture is 16:9 */
 const is43 = id => id === 'doorbell' || id === 'treat_feeder';
+/* 8.6.8 her ("还是有重影", cover screen turned, full screen): the log showed every layer in the right 322x573 box, yet
+   a smaller copy of the picture sat over the big one - iOS keeps drawing a playing video at its size from before the
+   turn (the box turned, the video's own picture did not). Every second, while the turned full screen is up, if the
+   videos or their sizes changed, each video is taken out of the page's drawing for one frame so iOS draws it again */
+setInterval(() => {
+  const fv = document.getElementById('fullv');
+  if (!fv || !fv.classList.contains('rot')) { window._rotSig = ''; return; }
+  const vs = [...fv.querySelectorAll('video')];
+  const sig = vpW() + 'x' + vpH() + '|' + vs.map(v => v.className + ':' + v.videoWidth + 'x' + v.videoHeight + ':' + (v.paused ? 0 : 1)).join(',');
+  if (sig === window._rotSig) return; window._rotSig = sig;
+  vs.forEach(v => { v.style.display = 'none'; void v.offsetWidth; v.style.display = ''; });
+  if (vs.length) Dbg.log('turned full screen videos drawn again', vs.length);
+}, 1000);
 function trueAr(c) {
   if (!c) return 16 / 9;
   if (c.id === 'nest_doorbell') return 0.75;

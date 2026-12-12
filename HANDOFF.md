@@ -1260,3 +1260,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.6.7 — no big day heading in the camera view list on any screen
 - Her (cover, 12:12): the big "Today" / "Yesterday" under the Today button means nothing - remove it everywhere (8.6.1 did it only on the inside screen upright). The headings stay as zero-height markers (fListDay still names the day on the button as you scroll). Top room 40 px (52 with the time bar) only where the button sits over the list (cover, inside upright); phone and sideways keep their own.
+
+## 8.6.8 — turned full screen: videos drawn again when they change
+- Her ("还是有重影", 12:22, 469x669 turned): the layer log showed fullimg, VIDEO, pbv all in the same 322x573 box, yet a smaller copy sat over the big picture - iOS keeps drawing a playing video at its size from before the turn. A 1 s check: while #fullv.rot is up, when the screen size or any video (class, size, playing) changes, each video gets display none for one layout and back (log "turned full screen videos drawn again").
+- Same log: opening Upstairs Living full screen froze the page 6.6 s (12:23:35-42) while its 2688x1520 live started; not changed yet.
