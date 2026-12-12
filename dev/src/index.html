@@ -5577,7 +5577,7 @@ const RVU = {
     if (COVER && dk) { const pill = document.querySelector('.rvtop .rvbar'), ph = pill ? pill.offsetHeight : 0;
       document.documentElement.style.setProperty('--rvpillb', Math.max(8, Math.min(dk.offsetHeight, Math.round(innerHeight - 176 - ph))) + 'px');
       /* 8.7.3 her (cover Review): the pill's bottom sits on the grey −10s … Live bar's top edge, list or timeline */
-      const ctl = dk.querySelector('.rvctl'); if (ctl && ctl.offsetHeight) document.documentElement.style.setProperty('--rvctlb', Math.round(innerHeight - ctl.getBoundingClientRect().top) + 'px'); } },
+      rvPillB(); } },
   drag: null, lastTap: 0,
   down(ev) {
     const g = ev.target.closest && ev.target.closest('.rvgrip'); if (!g) return;
@@ -5649,7 +5649,7 @@ function render() {
   if (S.fullBack && !S.modal) { S.fullBack = false; if (S.focus) { S.full = true; } }   /* 6.5.8: back from Fix / Who? with the same buttons, list and place */
   if (fullLight()) { const _t1 = performance.now(); try { fullButtons(); paintFocus(); Playback.sync(); } catch (e) { Dbg.log('script error', 'full light', String(e && e.message || e)); } const ms = Math.round(performance.now() - _t1); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', 'full'); return; }
   const _t0 = performance.now();
-  try { render0(); fixDelBtn(); placeSteps(); ToTop.check(); listFit(); EvFold.run(); Arrive.carriers(); if (RVU.apply()) RVU.fitDock(); else if (COVER) coverFit(); else rvFoldFit(); }   /* 6.8.6: cover-screen Review pill sits just above the timeline */ finally { const ms = Math.round(performance.now() - _t0); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', S.view);   /* a minute or more = the phone had the app asleep, not a slow redraw */ }
+  try { render0(); fixDelBtn(); placeSteps(); ToTop.check(); listFit(); EvFold.run(); Arrive.carriers(); if (RVU.apply()) RVU.fitDock(); else if (COVER) { coverFit(); rvPillB(); } else rvFoldFit(); }   /* 6.8.6: cover-screen Review pill sits just above the timeline */ finally { const ms = Math.round(performance.now() - _t0); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', S.view);   /* a minute or more = the phone had the app asleep, not a slow redraw */ }
 }
 function render0() {
   if (S.filt.motion && S.moCtx && moCtx() !== S.moCtx) { S.filt.motion = false; S.moCtx = null; }
@@ -8409,6 +8409,13 @@ const RZ = {
   }
 };
 RZ.wire();
+/* 8.7.3 / 8.7.4 her (cover Review): the right-hand pill's bottom - on the top of the grey −10s … Live bar (timeline);
+   with the alert list open one row higher, on the top edge of the list's bottom row of pictures */
+function rvPillB() {
+  if (!COVER || S.view !== 'review') return; const dk = document.querySelector('.rvdock'), ctl = dk && dk.querySelector('.rvctl'); if (!ctl || !ctl.offsetHeight) return;
+  let up = 0; if (dk.classList.contains('l')) { const li = dk.querySelector('#rvlist .rvli'), lst = dk.querySelector('#rvlist'); if (li) up = li.offsetHeight + (parseFloat(getComputedStyle(lst).rowGap) || 6); }
+  const v = Math.round(innerHeight - ctl.getBoundingClientRect().top + up) + 'px'; if (document.documentElement.style.getPropertyValue('--rvctlb') !== v) document.documentElement.style.setProperty('--rvctlb', v);
+}
 /* 8.6.10: after a jump (an alert picked, ±5/10 s, a time tapped) every tile is asked for the new second at once for 2 s */
 function rvBurst() { S.rvBurst = Date.now(); document.querySelectorAll('.rvcam img').forEach(i => { i.dataset.at = '0'; }); }
 function paintReview() {

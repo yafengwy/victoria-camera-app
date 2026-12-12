@@ -1289,3 +1289,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - Her (cover camera view): the top row icons were too far apart - the space between them about 30% of before. Duo / foldable screens (no round backgrounds): 22 px buttons (17 px icons), no gap (was 28 px, 6 px gap); phones (round dark buttons): gap 2 px (was 6).
 - Her (cover Review): the right-hand pill moves down so its bottom touches the top of the grey −10s … Live bar, list or timeline: fitDock sets --rvctlb = innerHeight − .rvctl top.
 - Her OK to look into the 4-12 s freezes when an HD live starts: WebSocket is wrapped to count incoming bytes / messages per second per stream (WSStat, last 30 s); each "freeze" line is followed by "freeze detail": per stream KB in the 3 s before and during the freeze, messages, ms since its last message; per live video size, readyState, decoded / dropped frames, seconds buffered ahead.
+
+## 8.7.4 — cover Review pill: with the list open, on the bottom row of pictures
+- Her (cover Review, list of 4 pictures): the pill bottom goes on the top edge of the bottom-right picture (the list bottom row). rvPillB(): timeline = top of the grey −10s … Live bar; list = that minus one .rvli height and the row gap. Runs after every cover render (it did not run in list mode before) and from fitDock (list dragged).
