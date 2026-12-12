@@ -1194,3 +1194,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.5.1
 - fullLight(): not taken while a box (.scrim) is still drawn. In full screen, closing a box (Send To Frigate+ after sending, Cancel, X) took the quick path that only repaints buttons, so the closed box stayed on screen, untappable (her: 'Sending…' stuck though the log said sent).
+
+## 8.5.2
+- detectCover: the cover test now needs 440–500 wide (was < 600). The Duo inside screen split between two apps (~565 x 807 half) matched the old test and got the cover layout; it now gets the phone layout.

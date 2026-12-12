@@ -5134,7 +5134,9 @@ function detectCover() {
   /* only when opened from the home screen icon: in Safari / a browser the right strip is the browser's own toolbar, so the phone layout is used */
   const standalone = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   /* 5.5.3 her rule: iPhone Duo only — never Samsung Fold / Flip or any other phone (they need the iPhone in the user agent) */
-  const auto = standalone && iPhone && h > w && w < 600 && (sa.r >= 20 || (w / h >= 0.64 && w >= 420));
+  /* 8.5.2 her (inside screen split between two apps, ~565 x 807): that half matched the cover test (w < 600, w/h ≥ 0.64)
+     and got the cover layout. The cover is 466 wide, so only 440–500 wide counts; a split half gets the phone layout */
+  const auto = standalone && iPhone && h > w && w >= 440 && w <= 500 && (sa.r >= 20 || w / h >= 0.64);
   const duoSim = /[?&]duo=1(&|$)/.test(location.search);   /* 6.8.6: inside duo.html (the Duo cover-screen preview) */
   COVER = duoSim ? true : S.cover === 'on' ? true : S.cover === 'off' ? false : auto;
   /* 7.2.11 her: the Duo cover screen inside the Home Assistant notification's browser (not the Home Screen app): the page is
