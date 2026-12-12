@@ -3302,7 +3302,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.4.8 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.4.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -3423,6 +3423,11 @@ const Playback = {
     return null;
   },
   async load(id, t) {
+    /* 8.4.9 her log (Entry Room 18:14:09 loaded again every ~5 s for a minute, taps lost): the same second is loaded at
+       most 3 times in 30 s; after that it stays as it is (the next tap or drag loads normally) */
+    { const q = this.st[id] || {}, n = performance.now();
+      if (q.rep && Math.abs(q.rep.t - t) < 1500 && n - q.rep.at < 30000) { if (++q.rep.n > 3) { if (!q.rep.told) { q.rep.told = 1; Dbg.log('load loop stopped', id, hms(t)); } return; } }
+      else if (this.st[id]) this.st[id].rep = { t, at: n, n: 1 }; }
     const p = this.st[id], seq = p.seq = (p.seq || 0) + 1; p.loading = true; p.loadT = t; p.loadAt = performance.now(); p.on = false; p.win = null; this.paintVis(id);
     const gone = () => seq !== p.seq;          /* a newer tap started another load: drop this one */
     if (p.h) { p.h.destroy(); p.h = null; }    /* stop downloading the old spot at once, so the new tap gets the network */
@@ -8433,7 +8438,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.4.8 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.4.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8807,7 +8812,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.4.8');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.4.9');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8824,7 +8829,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.4.8\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.4.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9614,6 +9619,9 @@ const ACT = {
         if (r && r.start_time * 1000 > t) { F.t = Math.round(r.start_time * 1000 + 500); F.off = 0; Dbg.log('motion fix frame moved to recording', e.cam, hms(F.t)); render(); }
         else if (!r) Dbg.log('motion fix: no recording after', e.cam, hms(t)); }).catch(() => {}); } },
   mofixnow(d) { const t = camT(d.v); if (t == null) return;   /* 8.3.5: camera view, the second on screen (−0.3 s, as measured for the alert cards) */
+    /* 8.4.9 her log (Entry Room 18:14, "卡死了"): the video kept playing behind the Send To Frigate+ box, ran into the
+       end of its recording piece and was loaded again every 5 s, and the redraws swallowed her taps. Pause it first. */
+    S.playing = false; { const p = Playback.st && Playback.st[d.v]; if (p && p.v && !p.v.paused) { p.v._up = true; p.v.pause(); } }
     S.moFix = { k: null, cam: d.v, t: Math.round(t - 300), off: 0 }; Dbg.log('motion fix frame', d.v, hms(t), 'camera view'); S.modal = 'mofix'; render(); },
   mofixpick(d) { if (!S.moFix) return; S.moFix.off += +d.v; render(); },
   async mofixgo() { const F = S.moFix; if (!F || F.busy) return; F.busy = true; render(); let ok = false, msg = '';
@@ -10327,7 +10335,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.4.8';
+    const BUILD = '8.4.9';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

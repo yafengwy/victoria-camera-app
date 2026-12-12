@@ -3423,6 +3423,11 @@ const Playback = {
     return null;
   },
   async load(id, t) {
+    /* 8.4.9 her log (Entry Room 18:14:09 loaded again every ~5 s for a minute, taps lost): the same second is loaded at
+       most 3 times in 30 s; after that it stays as it is (the next tap or drag loads normally) */
+    { const q = this.st[id] || {}, n = performance.now();
+      if (q.rep && Math.abs(q.rep.t - t) < 1500 && n - q.rep.at < 30000) { if (++q.rep.n > 3) { if (!q.rep.told) { q.rep.told = 1; Dbg.log('load loop stopped', id, hms(t)); } return; } }
+      else if (this.st[id]) this.st[id].rep = { t, at: n, n: 1 }; }
     const p = this.st[id], seq = p.seq = (p.seq || 0) + 1; p.loading = true; p.loadT = t; p.loadAt = performance.now(); p.on = false; p.win = null; this.paintVis(id);
     const gone = () => seq !== p.seq;          /* a newer tap started another load: drop this one */
     if (p.h) { p.h.destroy(); p.h = null; }    /* stop downloading the old spot at once, so the new tap gets the network */
@@ -9614,6 +9619,9 @@ const ACT = {
         if (r && r.start_time * 1000 > t) { F.t = Math.round(r.start_time * 1000 + 500); F.off = 0; Dbg.log('motion fix frame moved to recording', e.cam, hms(F.t)); render(); }
         else if (!r) Dbg.log('motion fix: no recording after', e.cam, hms(t)); }).catch(() => {}); } },
   mofixnow(d) { const t = camT(d.v); if (t == null) return;   /* 8.3.5: camera view, the second on screen (−0.3 s, as measured for the alert cards) */
+    /* 8.4.9 her log (Entry Room 18:14, "卡死了"): the video kept playing behind the Send To Frigate+ box, ran into the
+       end of its recording piece and was loaded again every 5 s, and the redraws swallowed her taps. Pause it first. */
+    S.playing = false; { const p = Playback.st && Playback.st[d.v]; if (p && p.v && !p.v.paused) { p.v._up = true; p.v.pause(); } }
     S.moFix = { k: null, cam: d.v, t: Math.round(t - 300), off: 0 }; Dbg.log('motion fix frame', d.v, hms(t), 'camera view'); S.modal = 'mofix'; render(); },
   mofixpick(d) { if (!S.moFix) return; S.moFix.off += +d.v; render(); },
   async mofixgo() { const F = S.moFix; if (!F || F.busy) return; F.busy = true; render(); let ok = false, msg = '';
