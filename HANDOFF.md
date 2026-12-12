@@ -1242,3 +1242,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - Her log on a ship (4-8 Mbit/s): a 16 s HD piece of Upstairs Living is 7.2 MB (15.3 s / 6.9 s to load); the small copy never played because both loaded at once. Now (hls.js path, HD mode) the full picture is made with autoStartLoad off and starts loading only when the small copy plays, fails, stops, or after 6 s (p.hdGo; log "full picture starts loading <why> <ms>"). Small copy logs: "small copy part loaded", "small copy gave up", hls errors as "small copy <cam> hls error".
 - update-app.sh: Mini PC Log line "SmallCopy" = last 8 clipwait "low piece / low playlist" lines (get / make seconds per piece).
 - Overlap in the turned full screen (cover, 23:30): not reproduced here; the "full view fps" log line now lists the visible picture/video layers and their sizes when turned.
+
+## 8.6.4 — small copy keeps up; missed taps in Settings details
+- Her log 2026-12-12 09:05 (Riceball): the small copy had 26.7-46.7 ready at 29.3 but never played (it was paused once before its first picture, and only a shown copy was started again), while the full one stepped back (29.3 → 24.6 → 17 → 8). Now the tick starts a not-yet-shown copy whenever paused, and a jump on the full video (while it has no picture) moves the small copy to the same second (L.mt). Second try in the same log worked: small copy playing 2.8 s.
+- Missed-tap fallback skipped anything inside <details> (Copy Log in Settings → version details: "copylog no click came"). Now only input/select/textarea/video/label/summary/a[href] are skipped.
+- Removed the "small copy part loaded … 0 KB" line (hlsLog already logs each part).

@@ -3572,16 +3572,20 @@ const Playback = {
     const lv = document.createElement('video'); lv.className = 'pbv pblow'; lv.muted = true; lv.playsInline = true; lv.setAttribute('playsinline', ''); lv.disableRemotePlayback = true;
     hold.parentNode.insertBefore(lv, hold.nextSibling);
     const lh = new H({ startPosition: vt0, testBandwidth: false, maxBufferLength: 6, maxMaxBufferLength: 12, backBufferLength: 4, manifestLoadingTimeOut: 8000, fragLoadingTimeOut: 15000 });
-    const L = p.low = { v: lv, h: lh, t0: performance.now(), shown: false };
+    const L = p.low = { v: lv, h: lh, t0: performance.now(), shown: false, mt: vt0 };
     hlsLog(lh, H, 'small copy ' + id);
-    { let n = 0; lh.on(H.Events.FRAG_LOADED, (ev, d) => { if (n++ < 2 && p.low === L) Dbg.log('small copy part loaded', id, Math.round(performance.now() - L.t0) + 'ms', d && d.payload ? Math.round(d.payload.byteLength / 1024) + ' KB' : ''); }); }
     lh.on(H.Events.ERROR, (ev, d) => { if (d && d.fatal && p.low === L) { Dbg.log('small copy gave up', id, d.details || ''); this.lowStop(p); } });
     lh.loadSource(url.replace('/vod/', '/low/vod/')); lh.attachMedia(lv); lv.play().catch(() => {});
     lv.addEventListener('playing', () => { if (p.low === L && !p.on) { lv.classList.add('on'); L.shown = true; Dbg.log('small copy playing', id, Math.round(performance.now() - L.t0) + 'ms'); if (p.hdGo) p.hdGo('small copy playing'); } }, { once: true });
     const tick = setInterval(() => {
       if (p.low !== L) return clearInterval(tick);
       if (gone() || !lv.isConnected || performance.now() - L.t0 > 90000) { this.lowStop(p); return clearInterval(tick); }
-      if (!S.playing && !lv.paused) lv.pause(); else if (S.playing && lv.paused && L.shown) lv.play().catch(() => {});
+      /* 8.6.4 her log (Riceball 09:05): the small copy had 26.7-46.7 ready but never played - it was paused once
+         before its first picture and only a shown one was started again; and the full one moved (−10s, back over a
+         gap) while the small one stayed put. Now: a jump on the full one moves the small one too, and it is started
+         again whenever it should be playing */
+      { const mt = p.v.currentTime; if (p.v.readyState < 3 && Math.abs(mt - L.mt) > 0.5) { L.mt = mt; if (Math.abs(lv.currentTime - mt) > 0.5) try { lv.currentTime = mt; } catch (e) {} } else L.mt = mt; }
+      if (!S.playing && !lv.paused && L.shown) lv.pause(); else if (lv.paused && (S.playing || !L.shown)) lv.play().catch(() => {});
       if (!p.on || p.v.readyState < 3) return;
       /* the full picture can play: carry on from where the small one is, if the full one has that second */
       const want = lv.currentTime, bf = p.v.buffered; let has = !L.shown;
@@ -9886,7 +9890,7 @@ const TapLog = { draws: 0, d0: 0, ran: 0, why: '', sc: 0,
          tap on Settings' version line, which closed Settings 6 times); and the tap goes to the touched spot itself, so
          every rule of a normal tap still applies */
       const inWin = n && n.closest && n.closest('[data-stop]'), winBg = a && a.dataset.act === 'close' && inWin && !n.closest('button[data-act="close"]');
-      if (a && !winBg && a.dataset.act === TG.act && this.draws === d0 && !this.why && held < 450 && Date.now() - this.sc > 900 && !n.closest('input,select,textarea,video,label,summary,details,a[href]')) {
+      if (a && !winBg && a.dataset.act === TG.act && this.draws === d0 && !this.why && held < 450 && Date.now() - this.sc > 900 && !n.closest('input,select,textarea,video,label,summary,a[href]')) {   /* 8.6.4: not 'details' - Copy Log in Settings' version details sits inside one and missed taps there were never run */
         Dbg.log('tap no answer', this.name(n), 'no click came · run by the app', 'held ' + held + 'ms', S.view + (S.modal ? ' ' + S.modal : ''));
         TG.replay = Date.now(); TG.replayEl = a; n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); return;
       }
