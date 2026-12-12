@@ -1220,3 +1220,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.5.8 — inside screen: two-column alert list (upright), wider side panel in full screen (sideways)
 - Upright (data-foldup, not cover), camera view alert list: two columns; each alert is a picture in the camera shape (--R on #flist) with name and time under it. The list starts 40 px lower so the Today button no longer sits on the first Today heading.
 - Sideways (data-foldside, not cover), full screen: .fside padded by the iOS badge column (safe-area right ~85 px) but kept 92/150 px total, so alerts were slivers ("Cat…"). Now flex-basis = 92 px (timeline) / 210 px (alerts) plus the safe-area inset.
+
+## 8.5.9 — inside screen upright: alert list three columns
+- Her: two columns were too big; three columns, smaller text (12/11 px).
