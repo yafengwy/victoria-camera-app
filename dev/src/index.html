@@ -5599,6 +5599,10 @@ function coverFit() {
 }
 function render() {
   TapLog.draws++;
+  /* 8.6.5 her log (09:25-09:26): an alert clip (团团 Treat, 2048x1536) kept playing after she left Alerts - the page drew
+     home and the clip's video was dropped from the page but never let go - then Living Room's full screen (5 MP live +
+     the light stream) froze the page 12.5 s and the iPhone reloaded it. Leaving Alerts (or opening a camera) lets it go */
+  if (S.evPlay && (S.view !== 'events' || S.focus)) { Dbg.log('alert clip let go: left Alerts', S.evPlay); evStop(); }
   if (S.fullBack && !S.modal) { S.fullBack = false; if (S.focus) { S.full = true; } }   /* 6.5.8: back from Fix / Who? with the same buttons, list and place */
   if (fullLight()) { const _t1 = performance.now(); try { fullButtons(); paintFocus(); Playback.sync(); } catch (e) { Dbg.log('script error', 'full light', String(e && e.message || e)); } const ms = Math.round(performance.now() - _t1); if (ms > Jank.slow) Jank.slow = ms; if (ms > 300 && ms < 60000) Dbg.log('slow redraw', ms + 'ms', 'full'); return; }
   const _t0 = performance.now();

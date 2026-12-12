@@ -1253,3 +1253,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.6.5 — 团团 Treat shown whole (4:3)
 - Her: the 团团 Treat alert showed its picture cut to 16:9 (bottom missing). Its picture is 4:3 (Frigate detect 1024x768), like the Reolink doorbell. New is43(id) = doorbell or treat_feeder: trueAr gives its own 4:3, and every place that gave the doorbell .db43 (home tile, alert card, camera view, review) gives it to both - whole picture, dark at the sides. Only named cameras: others report 1.47 from their 704x480 low stream while being 16:9.
+
+## 8.6.6 — alert clip let go when leaving Alerts
+- Her log 09:25-09:26 ("全屏退不出来"): a 团团 Treat alert clip (2048x1536, hls.js) kept loading after she went home - render() dropped its video from the page but evStop never ran - then Living Room full screen (2960x1668 live + light stream) froze the page 12.5 s (our redraws 27 ms) and the iPhone reloaded the page ("start why open"). render() now runs evStop when S.evPlay is set and the view is not Alerts or a camera is open (log "alert clip let go: left Alerts").
+- The turned full screen layer log worked: fullimg, VIDEO, pbv all 381x678 - no overlap that time.
