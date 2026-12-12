@@ -90,6 +90,22 @@ PY
   echo "VhAuth $(docker logs vh-auth --since 24h 2>&1 | tail -6 | cut -c1-120 | tr '\n' ' ')"   # 2026-12-03 sign-in per device: new devices / sign-outs
   echo "Started $(docker inspect -f '{{.State.StartedAt}} restarts {{.RestartCount}}' frigate)"
   echo "FrigateErr $(docker logs frigate --since 30m 2>&1 | grep -iE 'error|exception|timeout|stuck|unable' | sed -E 's#[^ /@]+:[^ /@]+@#***@#g' | tail -6 | cut -c1-220 | tr '\n' ' ')"
+  # 2026-12-11 (she was away till Monday): HA push said "more than 500 notifications today" and Master Bedroom had no
+  # picture for 3 h. Alerts since the push service's day began (midnight UTC) per camera and objects, worked out at
+  # most every 10 min (one Frigate query), and the last Master Bedroom lines in Frigate's log.
+  A=$D/alerts-today.txt
+  if [ ! -f "$A" ] || [ $(( $(date +%s) - $(stat -c %Y "$A") )) -ge 600 ]; then
+    python3 - > "$A.tmp" 2>&1 <<'PY'
+import json, time, collections, urllib.request as u
+t0 = int(time.time()) // 86400 * 86400
+r = json.load(u.urlopen('http://127.0.0.1:5000/api/review?after=%d&severity=alert&limit=3000' % t0, timeout=15))
+c = collections.Counter('%s:%s' % (x['camera'], '+'.join(sorted(set((x.get('data') or {}).get('objects') or [])))) for x in r)
+print('%d since UTC midnight · ' % len(r) + ' '.join('%s=%d' % kv for kv in c.most_common(15)))
+PY
+    mv -f "$A.tmp" "$A"
+  fi
+  echo "AlertsToday $(cat "$A" 2>/dev/null | head -c 600)"
+  echo "MasterBedroom $(docker logs frigate --since 3h 2>&1 | grep -i nest_master_bedroom | sed -E 's#[^ /@]+:[^ /@]+@#***@#g' | tail -4 | cut -c1-200 | tr '\n' ' ')"
   echo "Watchdog $(tail -4 "$D/watchdog-log.txt" 2>/dev/null | tr '\n' ' ')"
   echo "Restarts $(grep -E 'restart|would restart|frozen|power cycle' "$D/watchdog-log.txt" 2>/dev/null | tail -4 | tr '\n' ' ')"
 } > "$D/app/diag.tmp" 2>&1 && mv -f "$D/app/diag.tmp" "$D/app/diag.txt"   # whole file at once: the app never reads a half-written one

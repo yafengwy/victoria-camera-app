@@ -1177,3 +1177,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.4.7
 - Camera order: 团团饭桶 (riceball_furbo) before 胖胖饭桶 (fishtofu_furbo), Master Bedroom (nest_master_bedroom) last.
+
+## 2026-12-11 — Mini PC Log: AlertsToday, MasterBedroom
+- HA push hit 500/day per phone; Master Bedroom (Nest) no picture 3 h while Google Home showed it online. Mini PC Log now has AlertsToday (alerts since UTC midnight per camera+objects, refreshed every 10 min) and MasterBedroom (last Frigate log lines), so she can copy them from the app while away.
