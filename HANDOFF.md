@@ -1223,3 +1223,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.5.9 — inside screen upright: alert list three columns
 - Her: two columns were too big; three columns, smaller text (12/11 px).
+
+## 8.5.10 — inside screen sideways: camera view top-right row 10 px lower
+- Her: Today / Filter / Alerts / Download sat too high to tap. Only that row moves (transform translateY 10px on .fctl children, data-foldside not cover); nothing else moves.
