@@ -1213,3 +1213,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - The alerts list below is a grid (3 per row) that scrolls up and down, like the other screens.
 - The timeline below runs down the left (times, alert marks, icons) with a picture of each alert beside its place on the line (Google Home style; one per 64 px). Tap a picture to jump there. fTrack adds `.fthb` only when fullUpTL().
 - CSS: block marked 8.5.6 near the end of the style sheet; .fvw gets padding-bottom 54px for the steps row, so the media layers keep filling the picture box.
+
+## 8.5.7 — inside screen upright: camera view top row moved onto the picture
+- Her report: the top row (Back, time, Fix, Filter, Alerts, Sound, Boxes, Download) did not answer taps - iOS takes taps in the status-bar strip where 7.8.4 had put it. The row now sits on the top of the picture (dark fade behind it so the icons stay readable); the picture and everything below keep their places. Only data-foldup, not the cover.
