@@ -1247,3 +1247,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - Her log 2026-12-12 09:05 (Riceball): the small copy had 26.7-46.7 ready at 29.3 but never played (it was paused once before its first picture, and only a shown copy was started again), while the full one stepped back (29.3 → 24.6 → 17 → 8). Now the tick starts a not-yet-shown copy whenever paused, and a jump on the full video (while it has no picture) moves the small copy to the same second (L.mt). Second try in the same log worked: small copy playing 2.8 s.
 - Missed-tap fallback skipped anything inside <details> (Copy Log in Settings → version details: "copylog no click came"). Now only input/select/textarea/video/label/summary/a[href] are skipped.
 - Removed the "small copy part loaded … 0 KB" line (hlsLog already logs each part).
+
+## HA 2026-12-12 — Vacation Mode: one push per animal alert on iPhones
+- 500 pushes/day/device (HA Companion, resets midnight UTC) ran out while away. Camera Notifications + Camera Cat Names: while input_boolean.vacation_mode is on, animal alerts send each iPhone (not a roaming phone off Wi-Fi) only the moving picture (no picture first; it rings like the picture did). Off: unchanged. She declined "one per camera per 30 min while away".
