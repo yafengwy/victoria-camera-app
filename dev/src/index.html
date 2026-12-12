@@ -5215,6 +5215,9 @@ function savePage() { if (!pageReady) return; try { sessionStorage.setItem('vhpa
    now only refreshes the buttons and the picture; the timeline is left alone. */
 function fullLight() {
   if (!S.full || !S.focus || S.watch || S.modal) return false;
+  /* 8.4.11 her (full screen, Send To Frigate+ stayed on "Sending…" after it was sent, nothing tappable): closing a box
+     in full screen took this quick path, which only repaints the buttons, so the closed box stayed drawn */
+  if (document.querySelector('.scrim')) return false;
   const fv = document.getElementById('fullv'); if (!fv || fv.dataset.cam !== S.focus.cam) return false;
   return fv.classList.contains('rot') === fullRot() && !!fv.querySelector(':scope > .fside') === !!S.fui && !!fv.querySelector('.fpl') === !!(S.fui && S.fpanel);
 }
@@ -9635,7 +9638,7 @@ const ACT = {
     Dbg.log('motion fix frigate+', F.cam, hms(F.t + F.off), ok ? 'sent' : 'failed ' + msg, Math.round(performance.now() - t0) + 'ms');
     if (F.cancel && !ok) return;
     if (S.moFix === F) { S.moFix = null; if (S.modal === 'mofix') S.modal = null; }
-    toast(ok ? 'Sent To Frigate+ · Draw The Box On The Frigate+ Site' : 'Not Sent To Frigate+ · Try Again'); if (S.full) fullUi(); else render(); },
+    toast(ok ? 'Sent To Frigate+ · Draw The Box On The Frigate+ Site' : 'Not Sent To Frigate+ · Try Again'); render(); },
   roamwho(d) { const back = S.modal === 'roamwho'; Roam.setWho(d.v); if (back) { S.modal = null; if (S.roamAfter != null) { const v = S.roamAfter; S.roamAfter = null; Roam.set(v); } } render(); },
   qmenu() { S.qOpen = !S.qOpen; if (S.full) fullUi(); else render(); },
   qset(d) { S.qOpen = false; const hd = d.v === 'hd';

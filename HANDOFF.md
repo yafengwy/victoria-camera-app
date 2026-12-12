@@ -1191,3 +1191,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.4.10
 - Send To Frigate+ (Motion Fix): gives up after 25 s; Cancel / X abort it and close at once (her: 'Sending…' stuck, nothing moved). Log line has the time it took.
+
+## 8.4.11
+- fullLight(): not taken while a box (.scrim) is still drawn. In full screen, closing a box (Send To Frigate+ after sending, Cancel, X) took the quick path that only repaints buttons, so the closed box stayed on screen, untappable (her: 'Sending…' stuck though the log said sent).
