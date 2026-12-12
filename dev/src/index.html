@@ -2151,7 +2151,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:is([data-cover],[data-coverweb]) .focus>.fctl.fnorm{height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:visible;align-items:flex-start;z-index:6}
 :root:is([data-cover],[data-coverweb]) .focus>.fctl.fnorm>:not(.dtwrap){display:none!important}
 :root:is([data-cover],[data-coverweb]) .focus>.fctl.fnorm>.dtwrap{position:absolute;left:25px;top:4px}
-:root:is([data-cover],[data-coverweb]) .focus:has(>.fseek:not([hidden]))>.fctl.fnorm>.dtwrap{top:28px}   /* below the alert bar's start / end times */
+:root:is([data-cover],[data-coverweb]) .focus:has(>.fseek:not([hidden]))>.fctl.fnorm>.dtwrap{top:20px}   /* below the alert bar's start / end times; 8.5.3 her: 8 px higher, it covered the blue line's circle */
 /* 7.7.9 her "B" (every foldable, inside screen upright): the top row sits over the picture's top (picture moves up), the
    picture at most 340 high (fitted, black sides), Download / Alert List in the top row, Today on the timeline's rail,
    the alert bar's room 38 instead of 64 (fixed, no jumping) */
@@ -2166,7 +2166,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root[data-foldup]:not([data-cover]) .focus>.fctl.fnorm{position:relative;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:visible;align-items:flex-start;z-index:6}
 :root:root[data-foldup]:not([data-cover]) .focus>.fctl.fnorm>:not(.dtwrap){display:none!important}
 :root:root[data-foldup]:not([data-cover]) .focus>.fctl.fnorm>.dtwrap{position:absolute;left:25px;top:4px}
-:root:root[data-foldup]:not([data-cover]) .focus:has(>.fseek:not([hidden]))>.fctl.fnorm>.dtwrap{top:28px}
+:root:root[data-foldup]:not([data-cover]) .focus:has(>.fseek:not([hidden]))>.fctl.fnorm>.dtwrap{top:20px}
 :root:root[data-foldup]:not([data-cover]) .focus .fday{height:28px!important;padding:0 10px!important;font-size:12px!important;gap:5px!important}:root:root[data-foldup]:not([data-cover]) .focus .fday svg{width:15px;height:15px}
 :root:root[data-foldup]:not([data-cover]) .focus>.fseek{height:38px!important;min-height:0!important;padding-top:0!important;overflow:visible;position:relative}
 :root:root[data-foldup]:not([data-cover]) .focus>.fseek .evseek{height:22px!important;min-height:0!important}:root:root[data-foldup]:not([data-cover]) .focus>.fseek .evmks{height:16px!important;min-height:0!important}

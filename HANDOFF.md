@@ -1197,3 +1197,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.5.2
 - detectCover: the cover test now needs 440–500 wide (was < 600). The Duo inside screen split between two apps (~565 x 807 half) matched the old test and got the cover layout; it now gets the phone layout.
+
+## 8.5.3
+- Camera view (cover + foldable upright, incl. the split-screen half): Today chip under the alert bar's times 8 px higher (top 28 → 20), it covered the blue line's circle.
