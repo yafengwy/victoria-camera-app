@@ -3355,7 +3355,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.6.8 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.6.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -3691,7 +3691,7 @@ const Playback = {
          loaded part 1 (14.5 MB, 3.3 s) only to jump to 59.6 s and load part 6; Driveway part 1 (9.5 MB) before part 2.
          The recorded-pieces list (needed to find the right second) is waited for at most 1.5 s. */
       else this.hls().then(H => Promise.race([segsP, new Promise(r => setTimeout(r, 1500))]).then(() => { const sp = (v._jumpAt || at) ? vodAt(v, v._jumpAt || at) : 0;
-        const h = new H(sp > 0.5 ? { startPosition: sp, testBandwidth: false } : {}); v._hls = h; v.disableRemotePlayback = true; hlsLog(h, H, 'alert clip ' + tag); if (sp > 0.5) Dbg.log('alert clip', tag, 'starts loading at ' + sp.toFixed(1)); h.loadSource(u); h.attachMedia(v); v.play().catch(() => {});
+        const h = new H(sp > 0.5 ? { startPosition: sp, testBandwidth: false } : {}); v._hls = h; EvVids.add(v); v._tag = tag; v.disableRemotePlayback = true; hlsLog(h, H, 'alert clip ' + tag); if (sp > 0.5) Dbg.log('alert clip', tag, 'starts loading at ' + sp.toFixed(1)); h.loadSource(u); h.attachMedia(v); v.play().catch(() => {});
         Playback.guard(v, h, () => { v._hls = null; v.src = u; v.play().catch(() => {}); }, 'alert clip ' + tag); })).catch(() => { v.src = u; });
     });
     { const on = [...document.querySelectorAll('video[data-hls][data-on]')];
@@ -8579,7 +8579,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.6.8 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.6.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8953,7 +8953,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.6.8');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.6.9');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8970,7 +8970,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.6.8\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.6.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10260,6 +10260,11 @@ function setCur(hr) {
 }
 /* Alerts page: on a computer the chosen alert plays by itself; on a phone only a tap plays one (6.9.7) */
 let evAutoT = 0;
+/* 8.6.9 her log (15:29-15:31): three alert clips of 团团 Treat (2048x1536) kept loading at once, two of them twice, long
+   after she went on to Review - each tap / redraw made a new player and the old video, taken off the page, was never
+   let go. Every 2 s any alert clip player whose video is no longer on the page is let go */
+const EvVids = new Set();
+setInterval(() => { EvVids.forEach(v => { if (!v._hls) { EvVids.delete(v); return; } if (!v.isConnected) { Dbg.log('alert clip let go: off the page', v._tag || ''); relVideo(v); EvVids.delete(v); } }); }, 2000);
 function relVideo(v) { try { v.pause(); if (v._hls) { v._hls.destroy(); v._hls = null; } v.removeAttribute('src'); v.load(); } catch (e) {} }
 function relIn(n) { if (n) n.querySelectorAll('video').forEach(relVideo); }
 function evAutoPlay() {
@@ -10484,7 +10489,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.6.8';
+    const BUILD = '8.6.9';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

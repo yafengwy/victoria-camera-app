@@ -3691,7 +3691,7 @@ const Playback = {
          loaded part 1 (14.5 MB, 3.3 s) only to jump to 59.6 s and load part 6; Driveway part 1 (9.5 MB) before part 2.
          The recorded-pieces list (needed to find the right second) is waited for at most 1.5 s. */
       else this.hls().then(H => Promise.race([segsP, new Promise(r => setTimeout(r, 1500))]).then(() => { const sp = (v._jumpAt || at) ? vodAt(v, v._jumpAt || at) : 0;
-        const h = new H(sp > 0.5 ? { startPosition: sp, testBandwidth: false } : {}); v._hls = h; v.disableRemotePlayback = true; hlsLog(h, H, 'alert clip ' + tag); if (sp > 0.5) Dbg.log('alert clip', tag, 'starts loading at ' + sp.toFixed(1)); h.loadSource(u); h.attachMedia(v); v.play().catch(() => {});
+        const h = new H(sp > 0.5 ? { startPosition: sp, testBandwidth: false } : {}); v._hls = h; EvVids.add(v); v._tag = tag; v.disableRemotePlayback = true; hlsLog(h, H, 'alert clip ' + tag); if (sp > 0.5) Dbg.log('alert clip', tag, 'starts loading at ' + sp.toFixed(1)); h.loadSource(u); h.attachMedia(v); v.play().catch(() => {});
         Playback.guard(v, h, () => { v._hls = null; v.src = u; v.play().catch(() => {}); }, 'alert clip ' + tag); })).catch(() => { v.src = u; });
     });
     { const on = [...document.querySelectorAll('video[data-hls][data-on]')];
@@ -10260,6 +10260,11 @@ function setCur(hr) {
 }
 /* Alerts page: on a computer the chosen alert plays by itself; on a phone only a tap plays one (6.9.7) */
 let evAutoT = 0;
+/* 8.6.9 her log (15:29-15:31): three alert clips of 团团 Treat (2048x1536) kept loading at once, two of them twice, long
+   after she went on to Review - each tap / redraw made a new player and the old video, taken off the page, was never
+   let go. Every 2 s any alert clip player whose video is no longer on the page is let go */
+const EvVids = new Set();
+setInterval(() => { EvVids.forEach(v => { if (!v._hls) { EvVids.delete(v); return; } if (!v.isConnected) { Dbg.log('alert clip let go: off the page', v._tag || ''); relVideo(v); EvVids.delete(v); } }); }, 2000);
 function relVideo(v) { try { v.pause(); if (v._hls) { v._hls.destroy(); v._hls = null; } v.removeAttribute('src'); v.load(); } catch (e) {} }
 function relIn(n) { if (n) n.querySelectorAll('video').forEach(relVideo); }
 function evAutoPlay() {

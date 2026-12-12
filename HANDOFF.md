@@ -1264,3 +1264,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.6.8 — turned full screen: videos drawn again when they change
 - Her ("还是有重影", 12:22, 469x669 turned): the layer log showed fullimg, VIDEO, pbv all in the same 322x573 box, yet a smaller copy sat over the big picture - iOS keeps drawing a playing video at its size from before the turn. A 1 s check: while #fullv.rot is up, when the screen size or any video (class, size, playing) changes, each video gets display none for one layout and back (log "turned full screen videos drawn again").
 - Same log: opening Upstairs Living full screen froze the page 6.6 s (12:23:35-42) while its 2688x1520 live started; not changed yet.
+
+## 8.6.9 — alert clip players off the page are let go
+- Her log 15:29-15:31: three 团团 Treat alert clips (2048x1536) loaded at once, two of them twice ("part 6 loaded" logged in pairs), and kept loading after she went to Review (to 15:31:49). Redraws replaced the alert video while its hls.js player lived on. EvVids (Set of alert clip videos with _hls): every 2 s, one no longer on the page is let go (log "alert clip let go: off the page <tag>").
+- Review tile times differ (her 15:32): by design small tiles are still pictures refreshed every 3 s, 2 requests at a time (5.5.8, to spare the mini PC); each shows the second it really holds. Asked her which way to go.
