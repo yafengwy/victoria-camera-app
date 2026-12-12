@@ -1229,3 +1229,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## Declined (2026-12-11)
 - Boxes drawn on alert thumbnails (Frigate snapshot.jpg?bbox=1): she declined - about 3-4x the data per picture. Do not add.
+
+## 8.6.1 — upright alert list without day headings; picture refresh paused in the camera view
+- Her: the big "Today" heading in the inside-screen upright list was a waste - the Today button above already names the day and follows the scroll (fListDay). Headings stay as zero-height markers; the grid moves up (40 px under the button, 52 px when the time bar shows).
+- Her OK (slowness 2026-12-11 log: 4 pictures gave up after 25 s while a 4MP live loaded): while a camera view / full screen is open, home pictures still refreshing are put back in the queue (their streams stop); they carry on back home. Log "refresh paused for camera view".
+- She declined defaulting full screen to the small stream: full screen stays HD.

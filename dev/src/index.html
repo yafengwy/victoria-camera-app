@@ -2224,6 +2224,10 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
    Today button above the list */
 :root[data-foldup]:not([data-cover]) .focus .flist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:6px;padding-top:40px}   /* 8.5.9 her: two was too big, three columns */
 :root[data-foldup]:not([data-cover]) .focus .flist > :not(.fitem){grid-column:1/-1}
+/* 8.5.11 her: no big day heading here - the Today button above already names the day of the alerts at the top and
+   changes while scrolling; the headings stay as zero-height markers so that still works */
+:root[data-foldup]:not([data-cover]) .focus .flist > .fday-h[data-day]{height:0;padding:0;margin:0 0 -6px;overflow:hidden;visibility:hidden}
+:root[data-foldup]:not([data-cover]) .focus:has(>.fseek:not([hidden])) .flist{padding-top:52px}   /* the Today button sits 16 px lower when the time bar shows */
 :root[data-foldup]:not([data-cover]) .focus .fitem{flex-direction:column;align-items:stretch;gap:3px;padding:4px 4px 5px;border-radius:10px;min-width:0}
 :root[data-foldup]:not([data-cover]) .focus .fitem img{width:100%;height:auto;aspect-ratio:var(--R,1.7778);border-radius:7px}
 :root[data-foldup]:not([data-cover]) .focus .fitem > span{min-width:0;padding:0 3px}
@@ -2956,6 +2960,9 @@ const Live = {
     for (const id in sw.act) { const e = this.els[this.cardSrc(id)];
       if ((Snap.on(id) && Snap.at[id] > sw.act[id]) || (e && e.okSince && t - e.okSince > 6500)) { Dbg.log('refreshed', id, ((t - sw.act[id]) / 1000).toFixed(1) + 's'); delete sw.act[id]; }
       else if (t - sw.act[id] > 25000) { Dbg.log('refresh gave up', id, 'no picture in 25 s'); delete sw.act[id]; } }
+    /* 8.5.11 her: while a camera view / full screen is open, the pictures being refreshed are put back in the queue (their
+       streams stop), so the video she opened gets the whole connection; they carry on when she is back home */
+    if (S.focus) { const ids = Object.keys(sw.act).filter(id => id !== S.focus.cam); if (ids.length) { ids.forEach(id => { delete sw.act[id]; sw.pend.add(id); }); Dbg.log('refresh paused for camera view', ids.join(', ')); } }
     if (S.view !== 'home' || document.hidden || S.focus) { this.policy(); return; }
     const top = id => { const n = document.getElementById('cam-' + id); if (!n) return null; const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0 ? r.top : null; };
     const cand = [];
