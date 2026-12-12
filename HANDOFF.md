@@ -1200,3 +1200,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.5.3
 - Camera view (cover + foldable upright, incl. the split-screen half): Today chip under the alert bar's times 8 px higher (top 28 → 20), it covered the blue line's circle.
+
+## 8.5.4
+- placeSteps: the picture's size watcher (and one on the alert bar) is set before the alert-bar branch returns. Duo inside sideways with an alert open: the −10s … +10s row stayed where it was placed before the picture grew, over the picture's bottom.

@@ -5242,13 +5242,16 @@ function placeSteps() {
   if (!f || !v) return;
   const wide = getComputedStyle(document.querySelector('.focus')).display === 'grid';
   if (!wide) { if (f.style.top) { f.style.top = ''; f.style.bottom = ''; } return; }
+  /* 8.5.4 her (Duo inside sideways, Upstairs Living with an alert open): the buttons sat over the picture's bottom. With the
+     alert bar showing, this returned before the size watcher was set, so when the picture grew afterwards nothing moved them */
+  if (!v._ro && window.ResizeObserver) { v._ro = new ResizeObserver(() => placeSteps()); v._ro.observe(v); }
+  { const sk0 = document.getElementById('fseek'); if (sk0 && !sk0._ro && window.ResizeObserver) { sk0._ro = new ResizeObserver(() => placeSteps()); sk0._ro.observe(sk0); } }
   const vr = v.getBoundingClientRect(), vb = vr.bottom, fh = f.offsetHeight || 44, H = window.innerHeight, sk = document.getElementById('fseek');
   /* 5.9.7: with the alert bar showing, the bar sits 2 px under the picture and the buttons 4 px under the bar */
   if (sk && !sk.hidden) { const fr = document.querySelector('.focus').getBoundingClientRect(); Object.assign(sk.style, { top: Math.round(vb - fr.top + 2) + 'px', left: Math.round(vr.left - fr.left) + 'px', width: Math.round(vr.width) + 'px' });
     const top2 = Math.round(vb + 2 + sk.offsetHeight + 4); if (f.style.top !== top2 + 'px') { f.style.top = top2 + 'px'; f.style.bottom = 'auto'; } return; }
   const top = Math.round(Math.max(vb + 6, (vb + H) / 2 - fh / 2));
   if (f.style.top !== top + 'px') { f.style.top = top + 'px'; f.style.bottom = 'auto'; }
-  if (!v._ro && window.ResizeObserver) { v._ro = new ResizeObserver(() => placeSteps()); v._ro.observe(v); }
 }
 window.addEventListener('resize', () => placeSteps());
 /* 6.7.11: folding / unfolding switches to that screen's own List / Per Row */
