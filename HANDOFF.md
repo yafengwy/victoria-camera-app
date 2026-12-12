@@ -1280,3 +1280,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - Camera view top row: Back, time, Fix, Objects, All Cameras, List / Timeline, Boxes, Download, Sound (phones keep Objects / List / Download in the row under the picture).
 - Full screen top row: Exit, time, Fix, Objects (alerts open), Alerts / Timeline, Boxes, Sound (was Fix, Sound, Boxes, Objects, Alerts).
 - Alerts card (Fix, All Cameras, Download, Delete, Sound, Play) and Alerts page (Filter, Date, Boxes) already follow it.
+
+## 8.7.2 — ghost found: light stream left under HD
+- Her screenshot + log (15:48, cover turned full screen, zoom 2.6): layers "VIDEO 1004x1786, VIDEO 1004x1786" - the HD stream and the light stream (704x480, taller than 16:9) both on screen; once HD came, policy() disconnected the light stream but its holder kept the last picture, which showed above/below the letterboxed HD picture (blurry copy). Snap.focusTick sets :root[data-hdup] while the opened camera HD stream plays (log "light stream hidden, HD playing"); CSS hides .lvh[data-live$="_sub"] in .fvw / .fvid then. Removed when the camera view closes.
+- 8.6.8 redraw nudge stays (harmless).
