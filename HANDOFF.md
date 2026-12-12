@@ -1268,3 +1268,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.6.9 — alert clip players off the page are let go
 - Her log 15:29-15:31: three 团团 Treat alert clips (2048x1536) loaded at once, two of them twice ("part 6 loaded" logged in pairs), and kept loading after she went to Review (to 15:31:49). Redraws replaced the alert video while its hls.js player lived on. EvVids (Set of alert clip videos with _hls): every 2 s, one no longer on the page is let go (log "alert clip let go: off the page <tag>").
 - Review tile times differ (her 15:32): by design small tiles are still pictures refreshed every 3 s, 2 requests at a time (5.5.8, to spare the mini PC); each shows the second it really holds. Asked her which way to go.
+
+## 8.6.10 — Review: ±5/10 s from the first picture, then every camera lined up
+- Her (cover Review, 15:37): she taps an alert in the list and wants every camera at that second (1-3 s off is fine); and ±5/10 s should count from the first picture - Big: the big picture, Grid: the top-left tile - and then put every other camera on that same new second ("a lock").
+- rvstep: base = RVid wall time (S.rv.t) when the big video plays, else the second in the lead tile picture src (/recordings/<t>/snapshot), else the clock; log "review step <n>s from <cam> video|picture|clock <base> → <new>".
+- rvBurst(): for 2 s after a jump (rvstep, rvlpick, rvsync, rvjump, alert to review) every tile is asked at once (cap 24 instead of 2, a busy tile gets the new second too, 3 s refresh wait reset). Afterwards back to 2 at a time / every 3 s while playing.
