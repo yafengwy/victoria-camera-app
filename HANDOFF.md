@@ -1234,3 +1234,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - Her: the big "Today" heading in the inside-screen upright list was a waste - the Today button above already names the day and follows the scroll (fListDay). Headings stay as zero-height markers; the grid moves up (40 px under the button, 52 px when the time bar shows).
 - Her OK (slowness 2026-12-11 log: 4 pictures gave up after 25 s while a 4MP live loaded): while a camera view / full screen is open, home pictures still refreshing are put back in the queue (their streams stop); they carry on back home. Log "refresh paused for camera view".
 - She declined defaulting full screen to the small stream: full screen stays HD.
+
+## 8.6.2 — cover: group thumbnail time one size smaller, flush in the corner
+- Her (cover screen, opened group of alerts): the time on each thumbnail is 11 px (was 12) and sits right in the picture bottom-left corner (left 3, bottom = picture bottom; corner radius 0 7 0 9).
