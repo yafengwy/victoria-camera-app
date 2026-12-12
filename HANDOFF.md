@@ -1273,3 +1273,10 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - Her (cover Review, 15:37): she taps an alert in the list and wants every camera at that second (1-3 s off is fine); and ±5/10 s should count from the first picture - Big: the big picture, Grid: the top-left tile - and then put every other camera on that same new second ("a lock").
 - rvstep: base = RVid wall time (S.rv.t) when the big video plays, else the second in the lead tile picture src (/recordings/<t>/snapshot), else the clock; log "review step <n>s from <cam> video|picture|clock <base> → <new>".
 - rvBurst(): for 2 s after a jump (rvstep, rvlpick, rvsync, rvjump, alert to review) every tile is asked at once (cap 24 instead of 2, a busy tile gets the new second too, 3 s refresh wait reset). Afterwards back to 2 at a time / every 3 s while playing.
+
+## 8.7.1 — one button order: Review (List before Layout), camera view (All Cameras before List), full screen
+- Her (15:42, every device and screen): Review - swap Layout and List / Timeline; camera view - swap All Cameras At This Time (I.review) and List / Timeline; and keep every page in this new order.
+- Review, every bar (main / cover pill CSS orders / one-row / one-row FS / compact): Back, Reset, Cameras, Alert Types, List / Timeline, Layout, Date, Boxes (cover CSS: rvlist 5, rvcolsopen 6, date 7, boxes 8; inside-screen Boxes moved from third to last).
+- Camera view top row: Back, time, Fix, Objects, All Cameras, List / Timeline, Boxes, Download, Sound (phones keep Objects / List / Download in the row under the picture).
+- Full screen top row: Exit, time, Fix, Objects (alerts open), Alerts / Timeline, Boxes, Sound (was Fix, Sound, Boxes, Objects, Alerts).
+- Alerts card (Fix, All Cameras, Download, Delete, Sound, Play) and Alerts page (Filter, Date, Boxes) already follow it.
