@@ -1237,3 +1237,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.6.2 — cover: group thumbnail time one size smaller, flush in the corner
 - Her (cover screen, opened group of alerts): the time on each thumbnail is 11 px (was 12) and sits right in the picture bottom-left corner (left 3, bottom = picture bottom; corner radius 0 7 0 9).
+
+## 8.6.3 — small copy first, full picture waits; overlap log
+- Her log on a ship (4-8 Mbit/s): a 16 s HD piece of Upstairs Living is 7.2 MB (15.3 s / 6.9 s to load); the small copy never played because both loaded at once. Now (hls.js path, HD mode) the full picture is made with autoStartLoad off and starts loading only when the small copy plays, fails, stops, or after 6 s (p.hdGo; log "full picture starts loading <why> <ms>"). Small copy logs: "small copy part loaded", "small copy gave up", hls errors as "small copy <cam> hls error".
+- update-app.sh: Mini PC Log line "SmallCopy" = last 8 clipwait "low piece / low playlist" lines (get / make seconds per piece).
+- Overlap in the turned full screen (cover, 23:30): not reproduced here; the "full view fps" log line now lists the visible picture/video layers and their sizes when turned.

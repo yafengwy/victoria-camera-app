@@ -3354,7 +3354,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.6.2 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.6.3 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -3375,7 +3375,7 @@ const FullFps = { n: 0, worst: 0, last: 0, at: 0,
     if (S.full && document.visibilityState === 'visible') {
       if (this.last) { const d = t - this.last; this.n++; if (d > this.worst) this.worst = d; }
       this.last = t; if (!this.at) this.at = t;
-      if (t - this.at >= 5000) { const fv = document.getElementById('fullv'); Dbg.log('full view fps', Math.round(this.n * 1000 / (t - this.at)), 'longest frame ' + Math.round(this.worst) + 'ms', fv && fv.classList.contains('rot') ? 'turned (phone upright)' : 'sideways', 'zoom ' + FZ.s.toFixed(1), 'timeline ' + (S.fui ? 'shown' : 'hidden'), camT(S.focus.cam) == null ? 'live' : 'recording'); this.n = 0; this.worst = 0; this.at = t; }
+      if (t - this.at >= 5000) { const fv = document.getElementById('fullv'); Dbg.log('full view fps', Math.round(this.n * 1000 / (t - this.at)), 'longest frame ' + Math.round(this.worst) + 'ms', fv && fv.classList.contains('rot') ? 'turned (phone upright)' : 'sideways', 'zoom ' + FZ.s.toFixed(1), 'timeline ' + (S.fui ? 'shown' : 'hidden'), camT(S.focus.cam) == null ? 'live' : 'recording', fv && fv.classList.contains('rot') ? 'layers ' + [...fv.querySelectorAll('.fvw img, .fvw video')].filter(n => { const r = n.getBoundingClientRect(), cs = getComputedStyle(n); return r.width > 2 && cs.opacity !== '0' && cs.visibility !== 'hidden' && !n.closest('[hidden]'); }).map(n => (n.id || n.className || n.tagName).toString().slice(0, 14) + ' ' + Math.round(n.getBoundingClientRect().width) + 'x' + Math.round(n.getBoundingClientRect().height)).join(', ') : '');   /* 8.6.3: her overlap in the turned full screen - which layers show, how big */ this.n = 0; this.worst = 0; this.at = t; }
     } else { this.last = 0; this.at = 0; this.n = 0; this.worst = 0; }
     requestAnimationFrame(x => this.tick(x));
   } };
@@ -3483,7 +3483,7 @@ const Playback = {
     const p = this.st[id], seq = p.seq = (p.seq || 0) + 1; p.loading = true; p.loadT = t; p.loadAt = performance.now(); p.on = false; p.win = null; this.paintVis(id);
     const gone = () => seq !== p.seq;          /* a newer tap started another load: drop this one */
     if (p.h) { p.h.destroy(); p.h = null; }    /* stop downloading the old spot at once, so the new tap gets the network */
-    this.lowStop(p);
+    p.hdGo = null; this.lowStop(p);
     /* the window starts 30 s before the asked time, so −10 s, pause/play and small drags back stay inside it
        (a new load on the iPhone takes a few seconds before it plays); still short enough for Frigate to build fast */
     let a = Math.floor(t / 1000) - 31, b = Math.min(Math.floor(now() / 1000), a + 180);
@@ -3529,12 +3529,19 @@ const Playback = {
         /* start loading right at the wanted spot (not from the beginning and then jump), small buffer, play at once */
         const H = await this.hls(); if (gone()) return; if (!H.isSupported()) throw 0;
         const vt0 = this.vtime(p, camT(id) == null ? t : camT(id));
-        p.h = new H({ startPosition: vt0 != null ? vt0 : -1, testBandwidth: false, maxBufferLength: 8, maxMaxBufferLength: 20, backBufferLength: 10, startFragPrefetch: true, manifestLoadingTimeOut: 8000, fragLoadingTimeOut: 8000 });
+        /* 8.6.3 her log (on a ship, ~4-8 Mbit/s): the full picture's 7 MB piece and the small copy loaded at the same time,
+           so the small copy never got through. Now the full picture waits until the small copy plays (or fails, or 6 s) */
+        const wantLow = !Roam.low() && vt0 != null && /\/vod\//.test(url);
+        p.h = new H({ startPosition: vt0 != null ? vt0 : -1, autoStartLoad: !wantLow, testBandwidth: false, maxBufferLength: 8, maxMaxBufferLength: 20, backBufferLength: 10, startFragPrefetch: true, manifestLoadingTimeOut: 8000, fragLoadingTimeOut: 8000 });
         v.disableRemotePlayback = true;   /* ManagedMediaSource on iPhone needs this (no AirPlay of recordings) */
         hlsLog(p.h, H, 'video ' + id);
         this.guard(v, p.h, () => { p.h = null; this.load(id, t); }, 'video ' + id);
         p.h.loadSource(url); p.h.attachMedia(v); if (vt0 != null) v.play().catch(() => {}); else { p.h.stopLoad(); Dbg.log('nothing recorded after', id, hms(camT(id) == null ? t : camT(id))); }
+        if (wantLow) { const hh = p.h, t0 = performance.now(); let go = false;
+          p.hdGo = why => { if (go) return; go = true; if (p.hdGo) p.hdGo = null; if (p.h !== hh) return; try { hh.startLoad(vt0); } catch (e) {} Dbg.log('full picture starts loading', id, why, Math.round(performance.now() - t0) + 'ms'); };
+          setTimeout(() => p.hdGo && p.hdGo('small copy not playing after 6 s'), 6000); }
         this.lowFirst(id, p, url, vt0, H, gone);
+        if (wantLow && !p.low && p.hdGo) p.hdGo('no small copy');
         await new Promise(ok => { const f = () => { v.removeEventListener('loadedmetadata', f); ok(); }; v.addEventListener('loadedmetadata', f); setTimeout(ok, 4000); });
         if (gone()) return;
         const vt = this.vtime(p, camT(id) == null ? t : camT(id)); if (vt != null && Math.abs(v.currentTime - vt) > 1) v.currentTime = vt;
@@ -3559,15 +3566,18 @@ const Playback = {
     return (rows || []).filter(x => x.end_time > from && x.start_time < to);
   },
   lowFirst(id, p, url, vt0, H, gone) {
-    this.lowStop(p);
+    this.lowStop(p, true);
     if (Roam.low() || vt0 == null || !/\/vod\//.test(url)) return;
     const hold = p.v.parentNode; if (!hold || !hold.parentNode) return;
     const lv = document.createElement('video'); lv.className = 'pbv pblow'; lv.muted = true; lv.playsInline = true; lv.setAttribute('playsinline', ''); lv.disableRemotePlayback = true;
     hold.parentNode.insertBefore(lv, hold.nextSibling);
     const lh = new H({ startPosition: vt0, testBandwidth: false, maxBufferLength: 6, maxMaxBufferLength: 12, backBufferLength: 4, manifestLoadingTimeOut: 8000, fragLoadingTimeOut: 15000 });
     const L = p.low = { v: lv, h: lh, t0: performance.now(), shown: false };
+    hlsLog(lh, H, 'small copy ' + id);
+    { let n = 0; lh.on(H.Events.FRAG_LOADED, (ev, d) => { if (n++ < 2 && p.low === L) Dbg.log('small copy part loaded', id, Math.round(performance.now() - L.t0) + 'ms', d && d.payload ? Math.round(d.payload.byteLength / 1024) + ' KB' : ''); }); }
+    lh.on(H.Events.ERROR, (ev, d) => { if (d && d.fatal && p.low === L) { Dbg.log('small copy gave up', id, d.details || ''); this.lowStop(p); } });
     lh.loadSource(url.replace('/vod/', '/low/vod/')); lh.attachMedia(lv); lv.play().catch(() => {});
-    lv.addEventListener('playing', () => { if (p.low === L && !p.on) { lv.classList.add('on'); L.shown = true; Dbg.log('small copy playing', id, Math.round(performance.now() - L.t0) + 'ms'); } }, { once: true });
+    lv.addEventListener('playing', () => { if (p.low === L && !p.on) { lv.classList.add('on'); L.shown = true; Dbg.log('small copy playing', id, Math.round(performance.now() - L.t0) + 'ms'); if (p.hdGo) p.hdGo('small copy playing'); } }, { once: true });
     const tick = setInterval(() => {
       if (p.low !== L) return clearInterval(tick);
       if (gone() || !lv.isConnected || performance.now() - L.t0 > 90000) { this.lowStop(p); return clearInterval(tick); }
@@ -3582,7 +3592,7 @@ const Playback = {
       this.lowStop(p); clearInterval(tick);
     }, 250);
   },
-  lowStop(p) { const L = p && p.low; if (!L) return; p.low = null; try { L.h.destroy(); } catch (e) {} try { L.v.pause(); L.v.removeAttribute('src'); L.v.load(); } catch (e) {} L.v.remove(); },
+  lowStop(p, keep) { if (!keep && p && p.hdGo) p.hdGo('small copy stopped'); const L = p && p.low; if (!L) return; p.low = null; try { L.h.destroy(); } catch (e) {} try { L.v.pause(); L.v.removeAttribute('src'); L.v.load(); } catch (e) {} L.v.remove(); },
   el(id) {
     let p = this.st[id];
     if (!p) {
@@ -3632,7 +3642,7 @@ const Playback = {
     }
     return p;
   },
-  stop(id, why) { const p = this.st[id]; if (!p) return; if (why !== 'paused') this.lowStop(p); if (!p.v.paused && (p.win || p.loading)) Dbg.log('stop', id, why || ''); p.on = false; p.v.pause(); this.paintVis(id); },
+  stop(id, why) { const p = this.st[id]; if (!p) return; if (why !== 'paused') { p.hdGo = null; this.lowStop(p); } if (!p.v.paused && (p.win || p.loading)) Dbg.log('stop', id, why || ''); p.on = false; p.v.pause(); this.paintVis(id); },
   paintVis(id) { const p = this.st[id]; document.querySelectorAll('[data-pb="' + id + '"]').forEach(h => { h.classList.toggle('wait', !(p && p.on)); }); },
   mount() {
     if (Data.source !== 'frigate') return;
@@ -8543,7 +8553,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.6.2 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.6.3 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8917,7 +8927,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.6.2');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.6.3');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8934,7 +8944,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.6.2\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.6.3\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10448,7 +10458,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.6.2';
+    const BUILD = '8.6.3';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

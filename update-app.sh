@@ -87,6 +87,7 @@ PY
   # browsers excluded; paths only, no key)
   echo "NotifyPics $(docker logs vh-app --since 6h 2>&1 | grep -E 'GET /api/[^ ]+(latest|snapshot|thumbnail)\.jpg' | grep -v 'Mozilla' | tail -6 | sed -E 's/^([0-9.]+) - - \[([^]]+)\] "GET ([^ ]+) [^"]*" ([0-9]+) ([0-9]+) "[^"]*" "([^"]{0,40})[^"]*".*/\2 \4 \5B \3 \6 ;/' | tr '\n' ' ')"
   echo "NotifyVideos $(docker logs clipwait --since 6h 2>&1 | grep -iE 'wait|sound|gif' | tail -6 | cut -c1-160 | tr '\n' ' ')"
+  echo "SmallCopy $(docker logs clipwait --since 2h 2>&1 | grep -E '^low (piece|playlist)' | tail -8 | cut -c1-120 | tr '\n' ' ')"
   echo "VhAuth $(docker logs vh-auth --since 24h 2>&1 | tail -6 | cut -c1-120 | tr '\n' ' ')"   # 2026-12-03 sign-in per device: new devices / sign-outs
   echo "Started $(docker inspect -f '{{.State.StartedAt}} restarts {{.RestartCount}}' frigate)"
   echo "FrigateErr $(docker logs frigate --since 30m 2>&1 | grep -iE 'error|exception|timeout|stuck|unable' | sed -E 's#[^ /@]+:[^ /@]+@#***@#g' | tail -6 | cut -c1-220 | tr '\n' ' ')"
