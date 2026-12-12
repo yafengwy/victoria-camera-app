@@ -9104,7 +9104,8 @@ const ACT = {
      showed upright over it and her iPhone stopped taking taps (the first tap on × gave no click, later taps reached no
      button). A window opened there now steps out of full screen first and goes back into it once the window closes. */
   modal(d) { fullStep(d.v); S.modal = d.v; render(); },
-  close() { S.modal = null; render(); },
+  close() { if (S.modal === 'mofix' && S.moFix && S.moFix.busy && S.moFix.ac) { S.moFix.cancel = true; S.moFix.ac.abort(); S.moFix = null; }   /* 8.4.10: Cancel while sending */
+    S.modal = null; render(); },
   /* 6.8.2 her rule: one tap signs out, nothing asked. 6.7.10: the mini PC's /signout forgets the 1-year sign-in cookie; a request with a wrong password replaces the
      password the browser keeps for this site; this site's saved data on the phone is cleared; then the Signed Out page.
      The next visit asks for the username and password again. */
@@ -9625,10 +9626,16 @@ const ACT = {
     S.moFix = { k: null, cam: d.v, t: Math.round(t - 300), off: 0 }; Dbg.log('motion fix frame', d.v, hms(t), 'camera view'); S.modal = 'mofix'; render(); },
   mofixpick(d) { if (!S.moFix) return; S.moFix.off += +d.v; render(); },
   async mofixgo() { const F = S.moFix; if (!F || F.busy) return; F.busy = true; render(); let ok = false, msg = '';
-    try { const r = await fetch(Frigate.base() + '/api/' + F.cam + '/plus/' + ((F.t + F.off) / 1000).toFixed(2), { method: 'POST', credentials: 'include', headers: { 'X-CSRF-TOKEN': '1' } });
-      let j = {}; try { j = await r.json(); } catch (x) {} ok = r.ok && j.success !== false; msg = j.message || String(r.status); } catch (x) { msg = x && x.message; }
-    Dbg.log('motion fix frigate+', F.cam, hms(F.t + F.off), ok ? 'sent' : 'failed ' + msg);
-    S.moFix = null; S.modal = null; toast(ok ? 'Sent To Frigate+ · Draw The Box On The Frigate+ Site' : 'Not Sent To Frigate+ · Try Again'); render(); },
+    /* 8.4.10 her (Entry Room, "Sending…" for minutes, nothing moved): the send now gives up after 25 s, and Cancel / ✕
+       work while it sends (the box closes at once; a late answer only shows its toast) */
+    const ac = F.ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000), t0 = performance.now();
+    try { const r = await fetch(Frigate.base() + '/api/' + F.cam + '/plus/' + ((F.t + F.off) / 1000).toFixed(2), { method: 'POST', credentials: 'include', headers: { 'X-CSRF-TOKEN': '1' }, signal: ac.signal });
+      let j = {}; try { j = await r.json(); } catch (x) {} ok = r.ok && j.success !== false; msg = j.message || String(r.status); } catch (x) { msg = ac.signal.aborted ? (F.cancel ? 'cancelled' : 'no answer in 25 s') : (x && x.message); }
+    clearTimeout(to);
+    Dbg.log('motion fix frigate+', F.cam, hms(F.t + F.off), ok ? 'sent' : 'failed ' + msg, Math.round(performance.now() - t0) + 'ms');
+    if (F.cancel && !ok) return;
+    if (S.moFix === F) { S.moFix = null; if (S.modal === 'mofix') S.modal = null; }
+    toast(ok ? 'Sent To Frigate+ · Draw The Box On The Frigate+ Site' : 'Not Sent To Frigate+ · Try Again'); if (S.full) fullUi(); else render(); },
   roamwho(d) { const back = S.modal === 'roamwho'; Roam.setWho(d.v); if (back) { S.modal = null; if (S.roamAfter != null) { const v = S.roamAfter; S.roamAfter = null; Roam.set(v); } } render(); },
   qmenu() { S.qOpen = !S.qOpen; if (S.full) fullUi(); else render(); },
   qset(d) { S.qOpen = false; const hd = d.v === 'hd';

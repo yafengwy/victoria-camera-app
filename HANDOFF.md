@@ -1188,3 +1188,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.4.9
 - Camera view Fix (mofixnow) pauses the video first: it kept playing behind the Send To Frigate+ box, hit the end of a recording piece and was reloaded every ~5 s, and the redraws swallowed taps (her log, Entry Room 18:14).
 - Playback.load: the same second is loaded at most 3 times in 30 s ('load loop stopped' in the log).
+
+## 8.4.10
+- Send To Frigate+ (Motion Fix): gives up after 25 s; Cancel / X abort it and close at once (her: 'Sending…' stuck, nothing moved). Log line has the time it took.
