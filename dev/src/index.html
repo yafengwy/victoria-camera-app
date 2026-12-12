@@ -2226,8 +2226,9 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root[data-foldup]:not([data-cover]) .focus .flist > :not(.fitem){grid-column:1/-1}
 /* 8.5.11 her: no big day heading here - the Today button above already names the day of the alerts at the top and
    changes while scrolling; the headings stay as zero-height markers so that still works */
-:root[data-foldup]:not([data-cover]) .focus .flist > .fday-h[data-day]{height:0;padding:0;margin:0 0 -6px;overflow:hidden;visibility:hidden}
-:root[data-foldup]:not([data-cover]) .focus:has(>.fseek:not([hidden])) .flist{padding-top:52px}   /* the Today button sits 16 px lower when the time bar shows */
+:root:root .focus .flist > .fday-h[data-day]{height:0;padding:0;margin:0 0 -6px;overflow:hidden;visibility:hidden}   /* 8.6.7 her: no big day heading on any screen - the Today button already names the day and follows the scroll */
+:root:root:is([data-cover],[data-coverweb],[data-foldup]) .focus .flist{padding-top:40px}   /* there the Today button sits over the list's top */
+:root:root:is([data-cover],[data-coverweb],[data-foldup]) .focus:has(>.fseek:not([hidden])) .flist{padding-top:52px}   /* the Today button sits 16 px lower when the time bar shows */
 :root[data-foldup]:not([data-cover]) .focus .fitem{flex-direction:column;align-items:stretch;gap:3px;padding:4px 4px 5px;border-radius:10px;min-width:0}
 :root[data-foldup]:not([data-cover]) .focus .fitem img{width:100%;height:auto;aspect-ratio:var(--R,1.7778);border-radius:7px}
 :root[data-foldup]:not([data-cover]) .focus .fitem > span{min-width:0;padding:0 3px}

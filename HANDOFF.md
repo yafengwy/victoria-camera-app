@@ -1257,3 +1257,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.6.6 — alert clip let go when leaving Alerts
 - Her log 09:25-09:26 ("全屏退不出来"): a 团团 Treat alert clip (2048x1536, hls.js) kept loading after she went home - render() dropped its video from the page but evStop never ran - then Living Room full screen (2960x1668 live + light stream) froze the page 12.5 s (our redraws 27 ms) and the iPhone reloaded the page ("start why open"). render() now runs evStop when S.evPlay is set and the view is not Alerts or a camera is open (log "alert clip let go: left Alerts").
 - The turned full screen layer log worked: fullimg, VIDEO, pbv all 381x678 - no overlap that time.
+
+## 8.6.7 — no big day heading in the camera view list on any screen
+- Her (cover, 12:12): the big "Today" / "Yesterday" under the Today button means nothing - remove it everywhere (8.6.1 did it only on the inside screen upright). The headings stay as zero-height markers (fListDay still names the day on the button as you scroll). Top room 40 px (52 with the time bar) only where the button sits over the list (cover, inside upright); phone and sideways keep their own.
