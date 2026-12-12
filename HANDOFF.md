@@ -1207,3 +1207,9 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.5.5
 - Playback.recs(): recordings list asked for ±30 min around the spot and kept per camera (30 min; a window reaching the last 90 s is asked fresh). Log 'recordings answered … kept'.
 - Playback.lowFirst(): hls.js, HD mode only. While the full picture downloads, the same seconds play from clipwait's 640-wide copy (/low/vod/) in a video laid over the holder; when the full one can play and has that second, it seeks there and the small one is removed ('small copy playing', 'full picture takes over' in the log). Stopped on a new load, live, close, drag (not on pause).
+
+## 8.5.6 — inside screen upright, full screen: picture on top, list / timeline below
+- Her request (Duo inside screen upright, applies to every unfolded foldable upright; not the cover, not normal phones): in full screen the picture spans the whole width at the top in its own shape (at most half the screen tall), the top buttons stay on the picture, and −10s … +10s sit in their own row just under it.
+- The alerts list below is a grid (3 per row) that scrolls up and down, like the other screens.
+- The timeline below runs down the left (times, alert marks, icons) with a picture of each alert beside its place on the line (Google Home style; one per 64 px). Tap a picture to jump there. fTrack adds `.fthb` only when fullUpTL().
+- CSS: block marked 8.5.6 near the end of the style sheet; .fvw gets padding-bottom 54px for the steps row, so the media layers keep filling the picture box.
