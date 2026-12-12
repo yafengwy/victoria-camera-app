@@ -1284,3 +1284,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.7.2 — ghost found: light stream left under HD
 - Her screenshot + log (15:48, cover turned full screen, zoom 2.6): layers "VIDEO 1004x1786, VIDEO 1004x1786" - the HD stream and the light stream (704x480, taller than 16:9) both on screen; once HD came, policy() disconnected the light stream but its holder kept the last picture, which showed above/below the letterboxed HD picture (blurry copy). Snap.focusTick sets :root[data-hdup] while the opened camera HD stream plays (log "light stream hidden, HD playing"); CSS hides .lvh[data-live$="_sub"] in .fvw / .fvid then. Removed when the camera view closes.
 - 8.6.8 redraw nudge stays (harmless).
+
+## 8.7.3 — tighter camera view icons, cover Review pill on the bottom bar, freeze details
+- Her (cover camera view): the top row icons were too far apart - the space between them about 30% of before. Duo / foldable screens (no round backgrounds): 22 px buttons (17 px icons), no gap (was 28 px, 6 px gap); phones (round dark buttons): gap 2 px (was 6).
+- Her (cover Review): the right-hand pill moves down so its bottom touches the top of the grey −10s … Live bar, list or timeline: fitDock sets --rvctlb = innerHeight − .rvctl top.
+- Her OK to look into the 4-12 s freezes when an HD live starts: WebSocket is wrapped to count incoming bytes / messages per second per stream (WSStat, last 30 s); each "freeze" line is followed by "freeze detail": per stream KB in the 3 s before and during the freeze, messages, ms since its last message; per live video size, readyState, decoded / dropped frames, seconds buffered ahead.
