@@ -1203,3 +1203,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.5.4
 - placeSteps: the picture's size watcher (and one on the alert bar) is set before the alert-bar branch returns. Duo inside sideways with an alert open: the −10s … +10s row stayed where it was placed before the picture grew, over the picture's bottom.
+
+## 8.5.5
+- Playback.recs(): recordings list asked for ±30 min around the spot and kept per camera (30 min; a window reaching the last 90 s is asked fresh). Log 'recordings answered … kept'.
+- Playback.lowFirst(): hls.js, HD mode only. While the full picture downloads, the same seconds play from clipwait's 640-wide copy (/low/vod/) in a video laid over the holder; when the full one can play and has that second, it seeks there and the small one is removed ('small copy playing', 'full picture takes over' in the log). Stopped on a new load, live, close, drag (not on pause).

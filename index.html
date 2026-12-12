@@ -1500,6 +1500,7 @@ html.ios .evmedia .skip5.b10,html.ios .evmedia .skip5.f10{display:none}html.ios 
 .evplayi svg{width:20px;height:20px}
 .pbh{position:absolute;inset:0;pointer-events:none}
 .pbh.wait{opacity:.01}
+.pblow{position:absolute;inset:0;pointer-events:none;opacity:0;background:transparent}.pblow.on{opacity:1}   /* 8.5.5: the small copy while the full picture loads */
 /* iPhone in Low Power Mode does not start videos by itself and paints a big play button on each; hide that button,
    the first tap anywhere starts them (see wakeVideos) */
 video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
@@ -3302,7 +3303,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.5.4 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.5.5 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -3431,6 +3432,7 @@ const Playback = {
     const p = this.st[id], seq = p.seq = (p.seq || 0) + 1; p.loading = true; p.loadT = t; p.loadAt = performance.now(); p.on = false; p.win = null; this.paintVis(id);
     const gone = () => seq !== p.seq;          /* a newer tap started another load: drop this one */
     if (p.h) { p.h.destroy(); p.h = null; }    /* stop downloading the old spot at once, so the new tap gets the network */
+    this.lowStop(p);
     /* the window starts 30 s before the asked time, so −10 s, pause/play and small drags back stay inside it
        (a new load on the iPhone takes a few seconds before it plays); still short enough for Frigate to build fast */
     let a = Math.floor(t / 1000) - 31, b = Math.min(Math.floor(now() / 1000), a + 180);
@@ -3439,13 +3441,13 @@ const Playback = {
       /* Start the video exactly at the beginning of the recording piece that holds t (pieces start on a key frame).
          Cutting in the middle of a piece made the player start at the key frame before, up to ~20 s too early. */
       /* one question to Frigate instead of two (each round trip cost ~0.5 s) */
-      const t0 = performance.now(), all = await Promise.race([Frigate.get('/api/' + id + '/recordings?after=' + (a - 60) + '&before=' + b), new Promise((ok, no) => setTimeout(() => no(new Error('no answer in 8 s')), 8000))]);
+      const t0 = performance.now(), all = await Promise.race([this.recs(id, a - 60, b), new Promise((ok, no) => setTimeout(() => no(new Error('no answer in 8 s')), 8000))]);
       if (gone()) return;
       const hold = all.filter(r => r.start_time <= a + 1 && r.end_time > a).sort((x, y) => y.start_time - x.start_time)[0];
       if (hold) a = Math.floor(hold.start_time);
       const url = Roam.url(Frigate.base() + '/vod/' + id + '/start/' + a + '/end/' + b + '/index.m3u8');
       const rows = all.filter(r => r.end_time > a);
-      Dbg.log('recordings answered', id, Math.round(performance.now() - t0) + 'ms');
+      Dbg.log('recordings answered', id, Math.round(performance.now() - t0) + 'ms', all.cached ? 'kept' : '');
       const segs = rows.map(r => [Math.max(a, r.start_time), Math.min(b, r.end_time)]).filter(g => g[1] > g[0]).sort((x, y) => x[0] - y[0]);
       Dbg.log('segs', id, segs.length, segs.length ? 'first ' + hms(segs[0][0] * 1000) : 'none', 'start ' + hms(a * 1000));
       if (!segs.length) { p.win = { a, b, segs: [], at: performance.now() }; p.loading = false; return; }
@@ -3481,6 +3483,7 @@ const Playback = {
         hlsLog(p.h, H, 'video ' + id);
         this.guard(v, p.h, () => { p.h = null; this.load(id, t); }, 'video ' + id);
         p.h.loadSource(url); p.h.attachMedia(v); if (vt0 != null) v.play().catch(() => {}); else { p.h.stopLoad(); Dbg.log('nothing recorded after', id, hms(camT(id) == null ? t : camT(id))); }
+        this.lowFirst(id, p, url, vt0, H, gone);
         await new Promise(ok => { const f = () => { v.removeEventListener('loadedmetadata', f); ok(); }; v.addEventListener('loadedmetadata', f); setTimeout(ok, 4000); });
         if (gone()) return;
         const vt = this.vtime(p, camT(id) == null ? t : camT(id)); if (vt != null && Math.abs(v.currentTime - vt) > 1) v.currentTime = vt;
@@ -3490,6 +3493,45 @@ const Playback = {
     } catch (e) { Dbg.log('load error', id, String(e && e.message || e)); if (gone()) return; p.win = { a, b, segs: [], at: performance.now(), err: 1 }; }   /* err: Frigate didn't answer — ask again soon, whatever the time */
     p.loading = false;
   },
+  /* 8.5.5 her (away from home, every alert took 8-12 s to move: ~2-5 s asking which recordings exist, then 4-7 s for
+     the first 4 MB full-size piece): (1) the recordings list is asked for half an hour around the spot and kept, so the
+     next alerts nearby start at once (a window that reaches the last 90 s is always asked fresh); (2) while the full
+     picture downloads, the same seconds play from the mini PC's small 640-wide copy (/low/vod/, Roaming's), on top of it,
+     and hand over to the full picture where it is when that can play (HD mode only; Low mode plays small anyway). */
+  rc: {},
+  async recs(id, from, to) {
+    const c = this.rc[id], nowS = Date.now() / 1000;
+    if (c && from >= c.a && to <= c.b && to < c.at - 90 && nowS - c.at < 1800) { const r = c.rows.filter(x => x.end_time > from && x.start_time < to); r.cached = true; return r; }
+    const a = from - 1800, b = Math.min(Math.floor(nowS), to + 1800);
+    const rows = await Frigate.get('/api/' + id + '/recordings?after=' + a + '&before=' + b);
+    this.rc[id] = { a, b, rows: rows || [], at: nowS };
+    return (rows || []).filter(x => x.end_time > from && x.start_time < to);
+  },
+  lowFirst(id, p, url, vt0, H, gone) {
+    this.lowStop(p);
+    if (Roam.low() || vt0 == null || !/\/vod\//.test(url)) return;
+    const hold = p.v.parentNode; if (!hold || !hold.parentNode) return;
+    const lv = document.createElement('video'); lv.className = 'pbv pblow'; lv.muted = true; lv.playsInline = true; lv.setAttribute('playsinline', ''); lv.disableRemotePlayback = true;
+    hold.parentNode.insertBefore(lv, hold.nextSibling);
+    const lh = new H({ startPosition: vt0, testBandwidth: false, maxBufferLength: 6, maxMaxBufferLength: 12, backBufferLength: 4, manifestLoadingTimeOut: 8000, fragLoadingTimeOut: 15000 });
+    const L = p.low = { v: lv, h: lh, t0: performance.now(), shown: false };
+    lh.loadSource(url.replace('/vod/', '/low/vod/')); lh.attachMedia(lv); lv.play().catch(() => {});
+    lv.addEventListener('playing', () => { if (p.low === L && !p.on) { lv.classList.add('on'); L.shown = true; Dbg.log('small copy playing', id, Math.round(performance.now() - L.t0) + 'ms'); } }, { once: true });
+    const tick = setInterval(() => {
+      if (p.low !== L) return clearInterval(tick);
+      if (gone() || !lv.isConnected || performance.now() - L.t0 > 90000) { this.lowStop(p); return clearInterval(tick); }
+      if (!S.playing && !lv.paused) lv.pause(); else if (S.playing && lv.paused && L.shown) lv.play().catch(() => {});
+      if (!p.on || p.v.readyState < 3) return;
+      /* the full picture can play: carry on from where the small one is, if the full one has that second */
+      const want = lv.currentTime, bf = p.v.buffered; let has = !L.shown;
+      for (let i = 0; i < bf.length; i++) if (want >= bf.start(i) && want < bf.end(i) - 0.3) has = true;
+      if (!has && performance.now() - L.t0 < 30000) return;
+      if (L.shown && has && Math.abs(p.v.currentTime - want) > 0.4) try { p.v.currentTime = want; } catch (e) {}
+      Dbg.log('full picture takes over', id, Math.round(performance.now() - L.t0) + 'ms', L.shown ? 'at ' + want.toFixed(1) : 'small one never played');
+      this.lowStop(p); clearInterval(tick);
+    }, 250);
+  },
+  lowStop(p) { const L = p && p.low; if (!L) return; p.low = null; try { L.h.destroy(); } catch (e) {} try { L.v.pause(); L.v.removeAttribute('src'); L.v.load(); } catch (e) {} L.v.remove(); },
   el(id) {
     let p = this.st[id];
     if (!p) {
@@ -3539,7 +3581,7 @@ const Playback = {
     }
     return p;
   },
-  stop(id, why) { const p = this.st[id]; if (!p) return; if (!p.v.paused && (p.win || p.loading)) Dbg.log('stop', id, why || ''); p.on = false; p.v.pause(); this.paintVis(id); },
+  stop(id, why) { const p = this.st[id]; if (!p) return; if (why !== 'paused') this.lowStop(p); if (!p.v.paused && (p.win || p.loading)) Dbg.log('stop', id, why || ''); p.on = false; p.v.pause(); this.paintVis(id); },
   paintVis(id) { const p = this.st[id]; document.querySelectorAll('[data-pb="' + id + '"]').forEach(h => { h.classList.toggle('wait', !(p && p.on)); }); },
   mount() {
     if (Data.source !== 'frigate') return;
@@ -8446,7 +8488,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.5.4 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.5.5 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -8820,7 +8862,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.5.4');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.5.5');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -8837,7 +8879,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.5.4\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.5.5\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10350,7 +10392,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.5.4';
+    const BUILD = '8.5.5';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
