@@ -3445,6 +3445,15 @@ const Playback = {
       Dbg.log('segs', id, segs.length, segs.length ? 'first ' + hms(segs[0][0] * 1000) : 'none', 'start ' + hms(a * 1000));
       if (!segs.length) { p.win = { a, b, segs: [], at: performance.now() }; p.loading = false; return; }
       p.win = { a, b, segs, at: performance.now() };
+      /* 8.4.8 her (Living Room, Motion 17:29 showed "No Recording At This Time"): a Motion card starts on the whole
+         minute, the recording a little later. Landing in that gap inside a Motion goes to its first recorded second,
+         however it got there (tap, or the list stopping there), not only for a tapped card (8.3.6) */
+      { const tt = camT(id);
+        if (tt != null && !segs.some(g => tt / 1000 >= g[0] && tt / 1000 <= g[1])) {
+          const nx = segs.find(g => g[0] * 1000 > tt);
+          const inMo = Data.events.some(e => e.cam === id && e.motion && tt >= e.t - 3000 && tt <= (e.end || e.t + 60000) + 3000);
+          if (nx && inMo && nx[0] * 1000 - tt <= 60000) { const t2 = Math.round(nx[0] * 1000 + 200); Dbg.log('motion gap moved to recording', id, hms(tt), '→', hms(t2)); S.camTime[id] = t2; if (S.focus) paintFocus(); }
+        } }
       const v = p.v;
       if (p.h) { p.h.destroy(); p.h = null; }
       if (this.native(id)) {
@@ -7746,9 +7755,9 @@ function focusFix(cid, cls) {
   cls = cls || 'dk ffix';
   const t = camT(cid); if (t == null || Data.source !== 'frigate') return '';
   const evs = Data.events.filter(e => e.cam === cid && !e.motion && t >= e.t - 3000 && t <= (e.end || e.t + 20000) + 3000);
-  /* 8.3.5 her: a Motion on screen (a cat Frigate missed) gets Fix too: this frame → Frigate+ */
-  if (!evs.length) return Data.events.some(e => e.cam === cid && e.motion && t >= e.t - 3000 && t <= (e.end || e.t + 20000) + 3000) ?
-    '<button class="' + cls + '" data-act="mofixnow" data-v="' + esc(cid) + '">Fix</button>' : '';
+  /* 8.3.5 her: a Motion on screen (a cat Frigate missed) gets Fix too: this frame → Frigate+.
+     8.4.8 her (Living Room 16:57, a Motion card with no Fix): any recorded second with no alert on it has Fix */
+  if (!evs.length) return '<button class="' + cls + '" data-act="mofixnow" data-v="' + esc(cid) + '">Fix</button>';
   const e = evs.sort((a, b) => (b.interesting ? 1 : 0) - (a.interesting ? 1 : 0) || Math.abs(t - a.t) - Math.abs(t - b.t))[0];
   /* 3.6.8: a person alert gets Who? here too (name it, or Not Person), like on the alert cards */
   return (isPet(e, e.id) ? '<button class="' + cls + '" data-act="fixopen" data-v="' + esc(e.id) + '">Fix</button>' : coOf(e) || hasPkg(e) ? '<button class="' + cls + '" data-act="cofixopen" data-v="' + esc(e.id) + '">Fix</button>' : '') +

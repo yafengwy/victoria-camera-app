@@ -1180,3 +1180,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 2026-12-11 — Mini PC Log: AlertsToday, MasterBedroom
 - HA push hit 500/day per phone; Master Bedroom (Nest) no picture 3 h while Google Home showed it online. Mini PC Log now has AlertsToday (alerts since UTC midnight per camera+objects, refreshed every 10 min) and MasterBedroom (last Frigate log lines), so she can copy them from the app while away.
+
+## 8.4.8
+- Camera view: Fix (→ Frigate+ frame picker) on any recorded second with no alert on screen, not only inside Motion events.
+- Playback.load: landing in the gap at the start of a Motion (card starts on the whole minute, recording later) moves to its first recorded second however it got there (list stopping there too), within 60 s.
