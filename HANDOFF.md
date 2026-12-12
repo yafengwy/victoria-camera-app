@@ -1250,3 +1250,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## HA 2026-12-12 — Vacation Mode: one push per animal alert on iPhones
 - 500 pushes/day/device (HA Companion, resets midnight UTC) ran out while away. Camera Notifications + Camera Cat Names: while input_boolean.vacation_mode is on, animal alerts send each iPhone (not a roaming phone off Wi-Fi) only the moving picture (no picture first; it rings like the picture did). Off: unchanged. She declined "one per camera per 30 min while away".
+
+## 8.6.5 — 团团 Treat shown whole (4:3)
+- Her: the 团团 Treat alert showed its picture cut to 16:9 (bottom missing). Its picture is 4:3 (Frigate detect 1024x768), like the Reolink doorbell. New is43(id) = doorbell or treat_feeder: trueAr gives its own 4:3, and every place that gave the doorbell .db43 (home tile, alert card, camera view, review) gives it to both - whole picture, dark at the sides. Only named cameras: others report 1.47 from their 704x480 low stream while being 16:9.
