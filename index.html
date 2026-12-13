@@ -2262,7 +2262,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov > .pillk{margin-left:6px}
 
 :root:root .focus>.fvid>.fov > .pillk + .fl{margin-left:6px}   /* 8.7.9 a little room after the time */
-.fuitop > .pillk + .fl{margin-left:6px}
+.fuitop > .dk + .fl{margin-left:2px}
 
 /* 8.7.11 the speed button made the camera view's bottom row wider than a phone - narrow screens get slimmer buttons */
 @media (max-width:430px){.focus>.fsteps{gap:4px}.focus>.fsteps .fstep{min-width:44px;padding:0 5px;font-size:13px}.focus>.fsteps .livepill{padding:0 10px}}
@@ -3388,7 +3388,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.8.3 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.8.4 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -7271,7 +7271,7 @@ function viewFull(c, t, f) {
       /* 8.7.10 her: speed right of +10s - each tap the next of 1x, 2x, 4x, 8x (the same speed as Review) */
       '<button class="dk sm wide" id="fullspeed" data-act="fspeed" aria-label="Playback Speed"' + (t == null ? ' disabled' : '') + '>' + (S.speed || 1) + 'x</button></div>' : '') +
     /* 6.5.4 her order: Exit, Live / time right of it; 8.6.11 on the right Fix, Alert Settings, Alerts / Timeline, Boxes, Sound */
-    (S.fui ? '<div class="fuitop"><button class="dk" data-act="unfull" aria-label="Exit Full Screen">' + I.shrink + '</button><div class="pillk" id="fullbadge">' + (t == null ? '<span class="dot busy"></span>Live' : hms(t)) + '</div>' +
+    (S.fui ? '<div class="fuitop"><button class="dk" data-act="unfull" aria-label="Exit Full Screen">' + I.shrink + '</button>' +   /* 8.8.4 her: no time at the top left in full screen (every device) - the bottom-right corner already shows it */
       /* 8.7.9 her: Alert Types and Alerts / Timeline right of the time, as in the camera view */
       (S.fpanel ? '<button class="dk fl" data-act="modal" data-v="filter" aria-label="Alert Settings">' + I.filter + '</button>' : '') +
       '<button class="dk fl' + (S.fpanel ? ' on' : '') + '" data-act="fpanel" aria-label="' + (S.fpanel ? 'Show Timeline' : 'Show Alerts') + '">' + (S.fpanel ? I.tline : I.bellO) + '</button>' +
@@ -8668,7 +8668,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.8.3 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.8.4 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9042,7 +9042,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.8.3');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.8.4');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9059,7 +9059,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.8.3\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.8.4\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10593,7 +10593,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.8.3';
+    const BUILD = '8.8.4';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

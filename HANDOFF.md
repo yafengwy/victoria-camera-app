@@ -1322,3 +1322,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.8.3 — home order: 胖胖饭桶 before 团团饭桶
 - Her: swap the two bowls on the home page (every screen; the order is shared by Review). ORDER: ... bedroom_furbo, fishtofu_furbo, riceball_furbo, litter_box, nest_master_bedroom.
+
+## 8.8.4 — full screen: no time at the top left
+- Her: full screen showed the time twice (top-left pill and bottom-right corner); the top-left #fullbadge is gone on every device. set(fullbadge) is null-safe.

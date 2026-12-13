@@ -2262,7 +2262,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov > .pillk{margin-left:6px}
 
 :root:root .focus>.fvid>.fov > .pillk + .fl{margin-left:6px}   /* 8.7.9 a little room after the time */
-.fuitop > .pillk + .fl{margin-left:6px}
+.fuitop > .dk + .fl{margin-left:2px}
 
 /* 8.7.11 the speed button made the camera view's bottom row wider than a phone - narrow screens get slimmer buttons */
 @media (max-width:430px){.focus>.fsteps{gap:4px}.focus>.fsteps .fstep{min-width:44px;padding:0 5px;font-size:13px}.focus>.fsteps .livepill{padding:0 10px}}
@@ -7271,7 +7271,7 @@ function viewFull(c, t, f) {
       /* 8.7.10 her: speed right of +10s - each tap the next of 1x, 2x, 4x, 8x (the same speed as Review) */
       '<button class="dk sm wide" id="fullspeed" data-act="fspeed" aria-label="Playback Speed"' + (t == null ? ' disabled' : '') + '>' + (S.speed || 1) + 'x</button></div>' : '') +
     /* 6.5.4 her order: Exit, Live / time right of it; 8.6.11 on the right Fix, Alert Settings, Alerts / Timeline, Boxes, Sound */
-    (S.fui ? '<div class="fuitop"><button class="dk" data-act="unfull" aria-label="Exit Full Screen">' + I.shrink + '</button><div class="pillk" id="fullbadge">' + (t == null ? '<span class="dot busy"></span>Live' : hms(t)) + '</div>' +
+    (S.fui ? '<div class="fuitop"><button class="dk" data-act="unfull" aria-label="Exit Full Screen">' + I.shrink + '</button>' +   /* 8.8.4 her: no time at the top left in full screen (every device) - the bottom-right corner already shows it */
       /* 8.7.9 her: Alert Types and Alerts / Timeline right of the time, as in the camera view */
       (S.fpanel ? '<button class="dk fl" data-act="modal" data-v="filter" aria-label="Alert Settings">' + I.filter + '</button>' : '') +
       '<button class="dk fl' + (S.fpanel ? ' on' : '') + '" data-act="fpanel" aria-label="' + (S.fpanel ? 'Show Timeline' : 'Show Alerts') + '">' + (S.fpanel ? I.tline : I.bellO) + '</button>' +
