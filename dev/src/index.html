@@ -2328,7 +2328,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk svg{width:15px;height:15px}
 /* 8.8.8 her: foldable opened upright - the same: the row sits in the black band above the picture, its bottom on the picture's top edge
    (the strip above it is iOS's), every icon packed to the left so the row stays clear of iOS's clock bubble on the right */
-:root:root[data-foldup]:not([data-cover]) .focus>.fvid{margin-top:24px!important}   /* 8.9.2 her: 36 left too big a gap - the row now starts just below iOS's Wi-Fi bubble */   /* 8.8.9 her: iOS keeps the whole band above for itself (no taps in a home-screen web app), so the picture moves down 36 px and the row sits in that room, just below the band */
+:root:root[data-foldup]:not([data-cover]) .focus>.fvid{margin-top:30px!important}   /* 8.9.3 her: 6 px lower so a lit button (yellow Boxes) clears iOS's Wi-Fi bubble. 8.9.2 her: 36 left too big a gap - the row now starts just below iOS's Wi-Fi bubble */   /* 8.8.9 her: iOS keeps the whole band above for itself (no taps in a home-screen web app), so the picture moves down 36 px and the row sits in that room, just below the band */
 :root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov{top:auto!important;bottom:calc(100% + 2px);padding:0 10px!important;background:none!important}
 :root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov .dk:not(.bxbtn[aria-pressed="true"]),:root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov .pillk{background:none!important}
 /* 8.8.9 her: like the cover - Alert Types / List left, Fix … Sound pushed right (the row is below iOS's band now, so the right side is free) */

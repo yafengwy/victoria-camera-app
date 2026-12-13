@@ -1353,3 +1353,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.2 — upright: everything 12 px higher, bigger icons
 - Foldable inside upright: picture margin-top 36 -> 24, so the row, picture and timeline all move up 12 px; the row starts just below iOS Wi-Fi bubble. Row icons 17 -> 20 px, buttons 26 wide.
+
+## 8.9.3 — upright row 6 px lower
+- Foldable inside upright: picture margin-top 24 -> 30 (row 78-110 with a 82 px band), so a lit button background is not cut by the Wi-Fi bubble.
