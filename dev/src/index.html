@@ -2251,8 +2251,9 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root[data-cover][data-cover] body .rvtop .rvbar,:root:root[data-cover][data-cover] body:has(.rvdock.l) .rvtop .rvbar,:root:root[data-cover][data-cover] body:has(.rvdock) .rvtop .rvbar{top:auto!important;bottom:var(--rvctlb,46px)!important}
 /* 8.7.3 her (camera view top row): the icons were too far apart - the space between them is about a third of before
    (icon 17 px in a 22 px button, no gap; was 28 px buttons 6 px apart) */
-:root:root .focus>.fvid>.fov{gap:2px}   /* phones: round dark buttons, 2 px apart (was 6) */
-:root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov{gap:0}
+:root:root .focus>.fvid>.fov{gap:4px}   /* phones: round dark buttons; 8.7.7 her: 30% less than the old 6 px, not down to a third */
+:root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov{gap:7px}   /* 8.7.7 her: 8.7.3 was too tight - the space between icons is now 70% of the old one (about 12 px between 17 px icons) */
+:root:root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov{transform:translateY(8px)}   /* 8.7.7 her: hard to tap - the row sits lower, its icons almost on the picture's top edge */
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk:not([data-act="unfocus"]){width:22px!important;min-width:22px!important}
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk + .dk{margin-left:0}
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk.ffix{width:auto!important;min-width:0!important;padding:0 5px}

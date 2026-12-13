@@ -1298,3 +1298,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.7.6 — Review big picture stays put until its video plays
 - Her log 16:00 (ship, 4-8 s per video): the big picture changed camera every 2-4 s (Riceball, Upstairs Living, Driveway, Doorbell, Front Door), each "review video load" started over and none played. While playing, an automatic change now waits until the current big camera video has loaded (or 15 s), and while that camera still has an alert at this second, until it has played ~10 s (log "review big picture kept <cam> still loading | its alert still on (not <other>)"). Dragging / not playing / picking an alert still change at once.
+
+## 8.7.7 — camera view icons: 70% spacing; cover row lower
+- Her: 8.7.3 (a third of the space) was too tight - she meant 30% less. Duo / foldable screens: 22 px buttons 7 px apart (pitch 29, ~12 px between 17 px icons); phones: 4 px (was 6, 8.7.3 had 2).
+- Her (cover): still hard to tap - the whole top row moves 8 px down, icons almost on the picture top edge.
