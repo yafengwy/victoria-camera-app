@@ -1309,3 +1309,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.7.9 — Alert Types and List / Timeline right of the time (camera view, full screen)
 - Her: the two "settings" buttons go next to the time; actions (Fix, All Cameras, Boxes, Download, Sound) stay on the right. Camera view (Duo / foldable rows, .fcv.fl) and full screen top row (.fl). Phones keep Alert Types / List in the row under the picture. Review not changed yet - she wants to look first.
 - Cover: the 8 px lower placement now reaches the buttons inside the display:contents spans too (Fix, Download did not move in 8.7.7); the left group (Back, time, Alert Types, List) stays up.
+
+## 8.7.10 — cover top row on one line; speed button in full screen
+- Her (cover camera view): left and right were not on one line - the whole row (Back, time, Alert Types, List, and the right-hand icons) is 8 px lower, and the time pill is 24 px tall (was 30) so its background stays off the picture.
+- Her: full screen bottom row gets a speed button right of +10s - each tap the next of 1x, 2x, 4x, 8x (S.speed, shared with Review); disabled on Live; sets playbackRate on the playing recording at once (log "speed").

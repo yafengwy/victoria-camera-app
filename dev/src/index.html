@@ -2253,7 +2253,9 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
    (icon 17 px in a 22 px button, no gap; was 28 px buttons 6 px apart) */
 :root:root .focus>.fvid>.fov{gap:4px}   /* phones: round dark buttons; 8.7.7 her: 30% less than the old 6 px, not down to a third */
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov{gap:7px}   /* 8.7.7 her: 8.7.3 was too tight - the space between icons is now 70% of the old one (about 12 px between 17 px icons) */
-:root:root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov > .dk:not([data-act="unfocus"]),:root:root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov > :not(.pillk):not(.fl) .dk{transform:translateY(8px)}   /* 8.7.7 her: hard to tap - the icons sit lower, almost on the picture's top edge; 8.7.8 Back and the time pill stay up (the pill's background ran into the picture) */
+:root:root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov .dk,:root:root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov > .pillk{transform:translateY(8px)}
+/* 8.7.10 her: one line again - everything 8 px lower, and the time's background a little less tall so it stays off the picture */
+:root:root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov > .pillk{height:24px;min-height:0;padding-top:0;padding-bottom:0;line-height:24px;display:flex;align-items:center}   /* 8.7.7 her: hard to tap - the icons sit lower, almost on the picture's top edge; 8.7.8 Back and the time pill stay up (the pill's background ran into the picture) */
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk:not([data-act="unfocus"]){width:22px!important;min-width:22px!important}
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk + .dk{margin-left:0}
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk.ffix{width:auto!important;min-width:0!important;padding:0 5px}
@@ -7254,7 +7256,9 @@ function viewFull(c, t, f) {
   return '<div class="full' + (c.id === 'nest_doorbell' ? ' door' : '') + (S.fui ? ' ui' : '') + (fullRot() ? ' rot' : '') + '" id="fullv" data-cam="' + esc(c.id) + '"><div class="fvw vfit vcon" style="--R:' + trueAr(c).toFixed(4) + '" data-act="fuitap"><img id="fullimg" src="' + f.img + '" alt="' + esc(c.name) + '">' + '<div class="tag' + (f.tags ? ' multi' : f.tag && !f.hot ? ' un' : '') + '" id="fulltag"' + (f.tag ? '' : ' hidden') + '>' + (f.tag ? tagInner(f) : '') + '</div>' + Live.quick(c.id, t != null, 'fullquick') + Live.holder(c.id, t != null, 'fulllive') + Playback.holder(c.id) +
     '<div class="fulltm" id="fulltm">' + dtShort(shownT(c.id, c.id)) + '</div>' +
     (S.fui ? '<div class="fullsteps"><button class="dk sm wide" data-act="fstep" data-v="-10" aria-label="Back 10 Seconds">−10s</button><button class="dk sm wide" data-act="fstep" data-v="-5" aria-label="Back 5 Seconds">−5s</button><button class="dk sm wide fullpp" data-act="playpause" aria-label="' + (S.playing ? 'Pause' : 'Play') + '">' + (S.playing ? I.pause : I.play) + '</button><button class="fstep" data-act="flive" aria-label="Go Live">Live</button>' +
-      '<button class="dk sm wide" id="fullstepf5" data-act="fstep" data-v="5" aria-label="Forward 5 Seconds"' + (t == null ? ' disabled' : '') + '>+5s</button><button class="dk sm wide" id="fullstepf" data-act="fstep" data-v="10" aria-label="Forward 10 Seconds"' + (t == null ? ' disabled' : '') + '>+10s</button></div>' : '') +
+      '<button class="dk sm wide" id="fullstepf5" data-act="fstep" data-v="5" aria-label="Forward 5 Seconds"' + (t == null ? ' disabled' : '') + '>+5s</button><button class="dk sm wide" id="fullstepf" data-act="fstep" data-v="10" aria-label="Forward 10 Seconds"' + (t == null ? ' disabled' : '') + '>+10s</button>' +
+      /* 8.7.10 her: speed right of +10s - each tap the next of 1x, 2x, 4x, 8x (the same speed as Review) */
+      '<button class="dk sm wide" id="fullspeed" data-act="fspeed" aria-label="Playback Speed"' + (t == null ? ' disabled' : '') + '>' + (S.speed || 1) + 'x</button></div>' : '') +
     /* 6.5.4 her order: Exit, Live / time right of it; 8.6.11 on the right Fix, Alert Settings, Alerts / Timeline, Boxes, Sound */
     (S.fui ? '<div class="fuitop"><button class="dk" data-act="unfull" aria-label="Exit Full Screen">' + I.shrink + '</button><div class="pillk" id="fullbadge">' + (t == null ? '<span class="dot busy"></span>Live' : hms(t)) + '</div>' +
       /* 8.7.9 her: Alert Types and Alerts / Timeline right of the time, as in the camera view */
@@ -9775,6 +9779,10 @@ const ACT = {
     Dbg.log('review step', d.v + 's from', lead || '-', from, hms(base), '→', S.rv.t == null ? 'live' : hms(S.rv.t));
     rvBurst(); S.rvLock = true; drawRvTrack(false); rvScrollTo(S.rv.t); requestAnimationFrame(() => { S.rvLock = false; }); paintReview();
   },
+  fspeed() { const sp = [1, 2, 4, 8]; S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1;
+    document.querySelectorAll('video.pbv').forEach(v => { try { v.playbackRate = S.speed; } catch (e) {} });
+    const b = document.getElementById('fullspeed'); if (b) b.textContent = S.speed + 'x';
+    Dbg.log('speed', S.speed + 'x'); },
   rvspeed() { const sp = [1, 2, 4, 8]; S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1; render(); },
   /* layout chip: Big (one big picture + small ones) → 1 → 2 → … per row → Big */
   rvlay(d) { S.rv.lay = d.v; Fold.set('rvlay', d.v); if (d.v !== 'grid') S.rv.colsOpen = false; render(); },
