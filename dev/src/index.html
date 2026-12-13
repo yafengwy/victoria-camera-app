@@ -6198,7 +6198,7 @@ function panel(c, col, span) {
       : '<div class="empty" style="flex:1;display:flex;align-items:center">No alerts in this view.</div>') +
       '<button class="btn" data-act="modal" data-v="filter">Alert Settings</button>';
   } else if (S.tab === 'speed') {
-    body = '<div class="chips" style="justify-content:center">' + [0.5, 1, 2, 4, 8].map(s =>
+    body = '<div class="chips" style="justify-content:center">' + [0.5, 1, 2, 4, 8, 16].map(s =>
       '<button class="chip" data-act="speed" data-v="' + s + '" aria-pressed="' + (S.speed === s) + '">' + s + 'x</button>').join('') + '</div>';
   } else {
     const cl = S.clip && S.clip.cam === c.id ? S.clip : {};
@@ -7287,7 +7287,7 @@ function viewFocus() {
     '<button class="fstep fal" id="fnext" data-act="fjumpal" data-v="1" aria-label="Next Alert"' + (t == null ? ' disabled' : '') + '>' + I.back.replace('<svg', '<svg style="transform:scaleX(-1)"') + '</button>' +
     '<button class="fstep f5" id="fstepf5" data-act="fstep" data-v="5" aria-label="Forward 5 Seconds"' + (t == null ? ' disabled' : '') + '>+5s</button>' +
     '<button class="fstep" id="fstepf" data-act="fstep" data-v="10" aria-label="Forward 10 Seconds"' + (t == null ? ' disabled' : '') + '>+10s</button>' +
-    /* 8.7.11 her: the speed button in the camera view too, right of +10s (1x, 2x, 4x, 8x) */
+    /* 8.7.11 her: the speed button in the camera view too, right of +10s (1x, 2x, 4x, 8x; 16x since 8.9.5) */
     '<button class="fstep" id="fspeedc" data-act="fspeed" aria-label="Playback Speed"' + (t == null ? ' disabled' : '') + '>' + (S.speed || 1) + 'x</button></div></div>';
   if (S.full) h += viewFull(c, t, f);
   return h;
@@ -9862,11 +9862,12 @@ const ACT = {
     Dbg.log('review step', d.v + 's from', lead || '-', from, hms(base), '→', S.rv.t == null ? 'live' : hms(S.rv.t));
     rvBurst(); S.rvLock = true; drawRvTrack(false); rvScrollTo(S.rv.t); requestAnimationFrame(() => { S.rvLock = false; }); paintReview();
   },
-  fspeed() { const sp = [1, 2, 4, 8]; S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1;
+  fspeed() { const sp = [1, 2, 4, 8, 16];   /* 8.9.5 her: 16x added everywhere */
+    S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1;
     document.querySelectorAll('video.pbv').forEach(v => { try { v.playbackRate = S.speed; } catch (e) {} });
     document.querySelectorAll('[data-act="fspeed"]').forEach(b => { b.textContent = S.speed + 'x'; });
     Dbg.log('speed', S.speed + 'x'); },
-  rvspeed() { const sp = [1, 2, 4, 8]; S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1; render(); },
+  rvspeed() { const sp = [1, 2, 4, 8, 16]; S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1; render(); },
   /* layout chip: Big (one big picture + small ones) → 1 → 2 → … per row → Big */
   rvlay(d) { S.rv.lay = d.v; Fold.set('rvlay', d.v); if (d.v !== 'grid') S.rv.colsOpen = false; render(); },
   rvcols(d) { S.rv.lay = 'grid'; Fold.set('rvlay', 'grid'); S.rv.cols = +d.v || 2; Fold.set('rvcols', S.rv.cols); S.rv.colsOpen = false; render(); },

@@ -1359,3 +1359,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.4 — opened alert stays open while the line passes it
 - Timeline scroll handler: an opened alert (.fev.open + .fsub) folds only when card and pictures are both fully out of the timeline view (log "opened alert folded, scrolled out of view"); before (7.8.3) it folded as soon as the blue line left it, which closed short ones before she could read their times. The ✕ buttons still fold it.
+
+## 8.9.5 — 16x speed
+- fspeed (full screen #fullspeed, camera view #fspeedc) and rvspeed (Review) cycle 1, 2, 4, 8, 16x; the speed chips list 0.5–16x. "16x" fits the 40 px full-screen circle.
