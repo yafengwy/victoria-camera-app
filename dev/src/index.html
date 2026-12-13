@@ -7104,13 +7104,23 @@ function fLineX() {
     let top = bx ? bx.getBoundingClientRect().top : Infinity, bot = bx ? bx.getBoundingClientRect().bottom : -Infinity; if (cd) { top = Math.min(top, cd.getBoundingClientRect().top); bot = Math.max(bot, cd.getBoundingClientRect().bottom); }
     const on = ly >= top && ly <= bot; if (x.hidden === on) x.hidden = !on; } }
 }
+const FLINE_EDGE = 0.10;   /* 8.9.6 her: share of the timeline's height kept free of the line at its top and at its bottom (she may try 0.15) */
+function fLineLim(sc) {
+  const H = sc.clientHeight, hi = Math.max(FTOP, Math.round(H * FLINE_EDGE)); let lo = Math.round(H * (1 - FLINE_EDGE));
+  const st = document.querySelector('.focus .fsteps'), sr = sc.getBoundingClientRect();
+  if (st) { const r = st.getBoundingClientRect(); if (r.height && r.top > sr.top && r.top < sr.bottom && r.left < sr.right && r.right > sr.left) lo = Math.min(lo, Math.round(r.top - sr.top - 14)); }
+  return [hi, Math.max(hi, lo)];
+}
 function fPaintLine() {
   /* 5.5.7 her rule (like Google Home): the blue line stays put, 10% down the list (where Live puts it). The list moves
      under it: playing scrolls the list so the playing time is on the line, a swipe scrubs, a tap brings that time to
      the line. The list's top is Live. */
   const sc = document.getElementById('fsc'), ln = document.getElementById('fpline'); if (!sc || !ln || !S.focus) return;
   const t = camT(S.focus.cam), busy = fScrubbing() || sc._ptr || sc._touch;
-  if (S.focus.keepAt && t != null && !busy) { S.focus.keepAt = false; S.focus.lineAt = Math.max(FTOP, Math.min(sc.clientHeight - 24, Math.round(fPad() + fLineY(t) - sc.scrollTop))); }
+  /* 8.9.6 her: the line never goes into the top or bottom 10% of the timeline (nor under the -10s … 1x buttons): a tap there
+     brings the picked time and the line together to that edge, so the line and its × stay easy to reach */
+  if (S.focus.keepAt && t != null && !busy) { S.focus.keepAt = false; const lim = fLineLim(sc);
+    S.focus.lineAt = Math.max(lim[0], Math.min(lim[1], Math.round(fPad() + fLineY(t) - sc.scrollTop))); }
   const LY = S.focus.lineAt != null ? S.focus.lineAt : Math.max(FTOP, Math.round(sc.clientHeight * 0.10));
   if (!busy && fPad() !== LY - FTOP) fSetPad(sc, LY - FTOP);
   S.focus.lineY = LY; if (ln.style.top !== LY + 'px') ln.style.top = LY + 'px';

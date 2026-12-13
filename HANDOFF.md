@@ -1362,3 +1362,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.5 — 16x speed
 - fspeed (full screen #fullspeed, camera view #fspeedc) and rvspeed (Review) cycle 1, 2, 4, 8, 16x; the speed chips list 0.5–16x. "16x" fits the 40 px full-screen circle.
+
+## 8.9.6 — blue line kept out of the timeline edges
+- fLineLim(sc): the line (lineAt, set when she taps an alert / picture / spot) stays between FLINE_EDGE (10%) of the timeline height from the top and 10% from the bottom, and 14 px above the -10s … 1x row when that row overlaps the timeline. A tap outside that range brings the picked time and the line together to the edge (the list scrolls). Change FLINE_EDGE to 0.15 if she asks.
