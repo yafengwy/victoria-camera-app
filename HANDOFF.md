@@ -1365,3 +1365,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.6 — blue line kept out of the timeline edges
 - fLineLim(sc): the line (lineAt, set when she taps an alert / picture / spot) stays between FLINE_EDGE (10%) of the timeline height from the top and 10% from the bottom, and 14 px above the -10s … 1x row when that row overlaps the timeline. A tap outside that range brings the picked time and the line together to the edge (the list scrolls). Change FLINE_EDGE to 0.15 if she asks.
+
+## 8.9.7 — opened alert never folds by scrolling
+- The scroll-handler fold (7.8.3 / 8.9.4) is removed: folding shook the timeline and nudged the line. An opened alert folds only when another one opens (one S.focus.og at a time) or on a ✕.
