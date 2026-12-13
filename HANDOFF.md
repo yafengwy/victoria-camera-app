@@ -1350,3 +1350,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.1 — upright: last icon lines up with the picture
 - Foldable inside upright: the .fov row's right padding = (box width - picture width) / 2, so Sound's right edge sits on the picture's right edge (picture narrower than the screen).
+
+## 8.9.2 — upright: everything 12 px higher, bigger icons
+- Foldable inside upright: picture margin-top 36 -> 24, so the row, picture and timeline all move up 12 px; the row starts just below iOS Wi-Fi bubble. Row icons 17 -> 20 px, buttons 26 wide.
