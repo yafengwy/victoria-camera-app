@@ -3373,7 +3373,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.7.5 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.7.6 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -7842,7 +7842,14 @@ function rvLayout(t) {
   if (lp) S.rv.feat = lp;                                            /* an alert picked in the list keeps the big picture */
   /* 4.2.3: while playing, the big picture changes camera at most every 4 s (1-second car alerts on several cameras
      swapped it every second, before any picture had loaded); dragging the timeline still changes it at once */
-  else if (top && top !== S.rv.autoFeat && (!S.playing || S.rv.t == null || Date.now() - (S.rv.featAt || 0) > 4000)) { if (S.rv.feat !== top) S.rv.featAt = Date.now(); S.rv.feat = top; S.rv.autoFeat = top; }
+  /* 8.7.6 her log (16:00, on a ship): the big picture changed camera every 2-4 s (Riceball, Upstairs Living, Driveway,
+     Doorbell, Front Door) and each video needs 4-8 s to load there, so none ever played. While playing it now stays on
+     a camera until that camera's video has loaded (or 15 s) and, while that camera still has an alert here, has played
+     about 10 s */
+  else if (top && top !== S.rv.autoFeat && (!S.playing || S.rv.t == null || (Date.now() - (S.rv.featAt || 0) > 4000 && (() => {
+    const f = S.rv.feat, ld = RVid.cam === f && !RVid.ok && performance.now() - RVid.t0 < 15000, cur = hits.some(x => !x.np && x.c.id === f), young = RVid.cam === f && performance.now() - RVid.t0 < 10000;
+    if (ld || (cur && young)) { if (!S.rv.holdLog || Date.now() - S.rv.holdLog > 5000) { S.rv.holdLog = Date.now(); Dbg.log('review big picture kept', f, ld ? 'still loading' : 'its alert still on', '(not ' + top + ')'); } return false; }
+    return true; })()))) { if (S.rv.feat !== top) S.rv.featAt = Date.now(); S.rv.feat = top; S.rv.autoFeat = top; }
   if (!top) S.rv.autoFeat = null;
   if (!S.rv.feat || !cams.some(c => c.id === S.rv.feat)) S.rv.feat = cams[0] && cams[0].id;
   const side = hits.map(x => x.c.id).filter(id => id !== S.rv.feat);
@@ -8638,7 +8645,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.7.5 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.7.6 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9012,7 +9019,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.7.5');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.7.6');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9029,7 +9036,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.7.5\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.7.6\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10559,7 +10566,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.7.5';
+    const BUILD = '8.7.6';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

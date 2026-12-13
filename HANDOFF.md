@@ -1295,3 +1295,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.7.5 — Review big picture shows its video second
 - Her (cover Review, 15:59): big Closet said 15:22:15 while the small ones said 15:22:30/31 and the pictures moved together - the big tile time kept the last still picture second (rvTm) while its video played. While RVid.on(big): paintReview writes hms(S.rv.t) (the video wall time) into its .tm, and rvTm leaves that tile alone.
+
+## 8.7.6 — Review big picture stays put until its video plays
+- Her log 16:00 (ship, 4-8 s per video): the big picture changed camera every 2-4 s (Riceball, Upstairs Living, Driveway, Doorbell, Front Door), each "review video load" started over and none played. While playing, an automatic change now waits until the current big camera video has loaded (or 15 s), and while that camera still has an alert at this second, until it has played ~10 s (log "review big picture kept <cam> still loading | its alert still on (not <other>)"). Dragging / not playing / picking an alert still change at once.
