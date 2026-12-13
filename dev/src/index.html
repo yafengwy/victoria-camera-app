@@ -2332,6 +2332,8 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov{top:auto!important;bottom:calc(100% + 2px);padding:0 10px!important;background:none!important}
 :root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov .dk:not(.bxbtn[aria-pressed="true"]),:root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov .pillk{background:none!important}
 /* 8.8.9 her: like the cover - Alert Types / List left, Fix … Sound pushed right (the row is below iOS's band now, so the right side is free) */
+/* 8.8.11 her: the last icon's right edge lines up with the picture's right edge (the picture can be narrower than the screen) */
+:root:root[data-foldup]:not([data-cover]) .focus>.fvid.vfit:not(.tall)>.fov{padding-right:calc((100cqw - min(100cqw, 100cqh * var(--R,1.7778))) / 2)!important}
 </style>
 
 <div id="app" class="app"></div>

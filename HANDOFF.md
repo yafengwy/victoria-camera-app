@@ -1347,3 +1347,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.8.10 — sideways Date like upright
 - Her: 8.8.9 added a second date display. Now no header band over the sideways timeline: #fctl.fsdate is 0 high, the Date button floats on the timeline's top-left (left 10, top 24) and follows the scrolled time; .fscroll spans the full column. The timeline's "Today" / day word (.fhr .fdl) is hidden on foldable inside screens (upright and sideways) - the button says it.
+
+## 8.9.1 — upright: last icon lines up with the picture
+- Foldable inside upright: the .fov row's right padding = (box width - picture width) / 2, so Sound's right edge sits on the picture's right edge (picture narrower than the screen).
