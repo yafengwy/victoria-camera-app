@@ -1316,3 +1316,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.8.1 — speed button in the camera view too
 - Her: the camera view (upright, -10s … +10s under the timeline) gets the same speed button right of +10s (#fspeedc, data-act fspeed: 1x, 2x, 4x, 8x; disabled on Live). Narrow phones (≤430 px) get slimmer step buttons so the row still fits.
+
+## 8.8.2 — cover turned full screen: top row starts after the iOS badge
+- Her: iOS badge (bell / clock / Wi-Fi) covered Exit and the time in the turned full screen on the cover. .full.rot .fuitop starts 170 px in (after the badge), and the icons are half as far apart (33 px buttons, 4 px gap; were 44 / 8) so the row still fits.
