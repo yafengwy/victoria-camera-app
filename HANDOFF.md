@@ -1302,3 +1302,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.7.7 — camera view icons: 70% spacing; cover row lower
 - Her: 8.7.3 (a third of the space) was too tight - she meant 30% less. Duo / foldable screens: 22 px buttons 7 px apart (pitch 29, ~12 px between 17 px icons); phones: 4 px (was 6, 8.7.3 had 2).
 - Her (cover): still hard to tap - the whole top row moves 8 px down, icons almost on the picture top edge.
+
+## 8.7.8 — cover camera view: only the icons move down
+- Her: the time pill (with its background) must not move down onto the picture - Back and the time pill stay where they were; only the icons on the right sit 8 px lower.

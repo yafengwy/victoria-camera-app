@@ -2253,7 +2253,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
    (icon 17 px in a 22 px button, no gap; was 28 px buttons 6 px apart) */
 :root:root .focus>.fvid>.fov{gap:4px}   /* phones: round dark buttons; 8.7.7 her: 30% less than the old 6 px, not down to a third */
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov{gap:7px}   /* 8.7.7 her: 8.7.3 was too tight - the space between icons is now 70% of the old one (about 12 px between 17 px icons) */
-:root:root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov{transform:translateY(8px)}   /* 8.7.7 her: hard to tap - the row sits lower, its icons almost on the picture's top edge */
+:root:root:is([data-cover],[data-coverweb]) .focus>.fvid>.fov > :not(.pillk):not([data-act="unfocus"]){transform:translateY(8px)}   /* 8.7.7 her: hard to tap - the icons sit lower, almost on the picture's top edge; 8.7.8 Back and the time pill stay up (the pill's background ran into the picture) */
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk:not([data-act="unfocus"]){width:22px!important;min-width:22px!important}
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk + .dk{margin-left:0}
 :root:root:is([data-cover],[data-coverweb],[data-foldup],[data-foldside],[data-badge],[data-duoup]) .focus>.fvid>.fov .dk.ffix{width:auto!important;min-width:0!important;padding:0 5px}
