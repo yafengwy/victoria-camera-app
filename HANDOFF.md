@@ -1292,3 +1292,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.7.4 — cover Review pill: with the list open, on the bottom row of pictures
 - Her (cover Review, list of 4 pictures): the pill bottom goes on the top edge of the bottom-right picture (the list bottom row). rvPillB(): timeline = top of the grey −10s … Live bar; list = that minus one .rvli height and the row gap. Runs after every cover render (it did not run in list mode before) and from fitDock (list dragged).
+
+## 8.7.5 — Review big picture shows its video second
+- Her (cover Review, 15:59): big Closet said 15:22:15 while the small ones said 15:22:30/31 and the pictures moved together - the big tile time kept the last still picture second (rvTm) while its video played. While RVid.on(big): paintReview writes hms(S.rv.t) (the video wall time) into its .tm, and rvTm leaves that tile alone.

@@ -3130,6 +3130,7 @@ document.addEventListener('load', ev => { const n = ev.target; if (n && n.tagNam
 function rvTm(img) {
   const tm = img.parentNode && img.parentNode.classList && img.parentNode.classList.contains('rvcam') ? img.parentNode.querySelector('.tm') : null; if (!tm) return;
   if (img.dataset.nrt === '1') { tm.textContent = 'No Recording'; tm.hidden = false; return; }
+  { const box = img.parentNode; if (box.id && /^rv-/.test(box.id) && RVid.on(box.id.slice(3))) return; }   /* 8.7.5 its video shows the time */
   const m = /\/recordings\/([\d.]+)\/snapshot/.exec(img.getAttribute('src') || '');
   if (m) { tm.textContent = hms(+m[1] * 1000); tm.hidden = false; } else tm.hidden = true;
 }
@@ -8443,7 +8444,11 @@ function paintReview() {
         /* only ask Frigate for pictures that can be seen: each one costs it a video decode, and on a small screen most
            tiles are scrolled away. Scrolling brings them in (paintReview runs on scroll). */
         const r = box.getBoundingClientRect(); if (r.bottom < -40 || r.top > innerHeight + 40) { rvMark(box, c, ht !== undefined ? ht : t); return; }
-        if (big && ht === undefined && RVid.on(c.id)) { rvMark(box, c, t); return; }   /* 4.2.7 the video shows it: no picture asked */
+        if (big && ht === undefined && RVid.on(c.id)) { rvMark(box, c, t);
+          /* 8.7.5 her: the big picture's time stayed on the last still picture (15:22:15) while its video played on at
+             15:22:31 - with the video showing, its time is the video's second */
+          const tm = box.querySelector('.tm'); if (tm && t != null) { const v = hms(t); if (tm.textContent !== v) tm.textContent = v; tm.hidden = false; }
+          return; }   /* 4.2.7 the video shows it: no picture asked */
         if (big && ht === undefined && vStarting && (img.naturalWidth || img.dataset.busy === '1')) { rvMark(box, c, t); return; }   /* 5.5.8 its video is starting: keep the picture, leave the mini PC to the video */
         if (ht === undefined && tt != null && rvMovingNow()) {
           const ev = rvAt(c, tt);
