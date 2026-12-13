@@ -1340,3 +1340,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
   Order: Back, time, Date, Alert Types, List/Timeline | Fix, All Cameras, Boxes, Download, Sound.
   .fvid is overflow:visible there; its picture layers are clipped with clip-path (14 px corners).
 - Upright (data-foldup, not cover): the same row moved from on top of the picture to the black band above it (bottom on the picture's top edge), all icons packed left (.fovsp hidden) so they stay clear of iOS's clock bubble. Her test: whether the band just above the picture takes taps (8.5.7 found the status strip does not).
+
+## 8.8.9 — her fixes to 8.8.8
+- Sideways: Date went back to the top of the timeline column (#fctl.fsdate holds only it, small 28 px chip); the row above the picture no longer has Date. The download bar still joins that row.
+- Upright: the row was not tappable in the band (a home-screen web app gets no taps in iOS's safe-area band; native apps like Claude do). The picture moves down 36 px and the row sits in that room, just below the band. Fix … Sound pushed right again (like the cover); Alert Types / List stay left.
