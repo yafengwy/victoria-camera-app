@@ -2304,7 +2304,12 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 /* 8.8.8 her: foldable opened sideways - the icon row leaves the picture for the black band above it (its bottom on the picture's top
    edge) and takes the timeline column's icons too (Date; Cancel / Start-End / Alert / [ ] / Download while downloading), so the column is only the timeline.
    Order: Back, time, Alert Types, List / Timeline | Fix, All Cameras, Boxes, Download, Sound */
-/* 8.8.9 her: the Date button stays at the top of the timeline column, as on every other screen; only it is left there */
+/* 8.8.10 her: sideways like upright - no header band over the timeline; the Date button floats on the timeline's top-left
+   (it follows the scrolled time), and the timeline's own "Today" / day word is not shown (the button says it) */
+:root:root[data-foldside]:not([data-cover]) .focus>.fctl.fsdate{grid-row:1;position:relative;height:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:visible;z-index:6}
+:root:root[data-foldside]:not([data-cover]) .focus>.fctl.fsdate>.dtwrap{position:absolute;left:10px!important;top:24px;margin:0!important;transform:none!important}
+:root:root[data-foldside]:not([data-cover]) .focus>.fscroll{grid-row:1/3}
+:root:root:is([data-foldside],[data-foldup]):not([data-cover]) .focus .fhr .fdl{display:none}
 :root:root[data-foldside]:not([data-cover]) .focus>.fctl.fsdate .fday{height:28px!important;padding:0 10px!important;font-size:12px!important;gap:5px!important}
 :root:root[data-foldside]:not([data-cover]) .focus>.fctl.fsdate .fday svg{width:15px;height:15px}
 :root:root[data-foldside]:not([data-cover]) .focus>.fvid{overflow:visible!important}

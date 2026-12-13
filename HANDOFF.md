@@ -1344,3 +1344,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.8.9 — her fixes to 8.8.8
 - Sideways: Date went back to the top of the timeline column (#fctl.fsdate holds only it, small 28 px chip); the row above the picture no longer has Date. The download bar still joins that row.
 - Upright: the row was not tappable in the band (a home-screen web app gets no taps in iOS's safe-area band; native apps like Claude do). The picture moves down 36 px and the row sits in that room, just below the band. Fix … Sound pushed right again (like the cover); Alert Types / List stay left.
+
+## 8.8.10 — sideways Date like upright
+- Her: 8.8.9 added a second date display. Now no header band over the sideways timeline: #fctl.fsdate is 0 high, the Date button floats on the timeline's top-left (left 10, top 24) and follows the scrolled time; .fscroll spans the full column. The timeline's "Today" / day word (.fhr .fdl) is hidden on foldable inside screens (upright and sideways) - the button says it.
