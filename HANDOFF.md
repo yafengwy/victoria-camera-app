@@ -1356,3 +1356,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.3 — upright row 6 px lower
 - Foldable inside upright: picture margin-top 24 -> 30 (row 78-110 with a 82 px band), so a lit button background is not cut by the Wi-Fi bubble.
+
+## 8.9.4 — opened alert stays open while the line passes it
+- Timeline scroll handler: an opened alert (.fev.open + .fsub) folds only when card and pictures are both fully out of the timeline view (log "opened alert folded, scrolled out of view"); before (7.8.3) it folded as soon as the blue line left it, which closed short ones before she could read their times. The ✕ buttons still fold it.
