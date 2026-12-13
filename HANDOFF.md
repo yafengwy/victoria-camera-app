@@ -1331,3 +1331,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.8.6 — speed button stands apart
 - Her: the speed button looked like −10s … +10s. Full screen: a 40 px white circle with dark text; camera view row: white button with dark text. Disabled (Live) at 35%.
+
+## 8.8.7 — smaller download bar in the camera view
+- Her (HA notification → app in the browser, and the Duo cover): the download bar buttons were too big and Start / End wrapped into four lines over the timeline. Every screen: ✕ [ ] and Download 26 px circles (24 on the cover), Alert a small pill, Start / End 11 px on two lines that do not wrap, the buttons pushed to the right.
