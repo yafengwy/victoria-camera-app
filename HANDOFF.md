@@ -1334,3 +1334,9 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.8.7 — smaller download bar in the camera view
 - Her (HA notification → app in the browser, and the Duo cover): the download bar buttons were too big and Start / End wrapped into four lines over the timeline. Every screen: ✕ [ ] and Download 26 px circles (24 on the cover), Alert a small pill, Start / End 11 px on two lines that do not wrap, the buttons pushed to the right.
+
+## 8.8.8 — foldable inside screen: camera view icon row above the picture
+- Sideways (data-foldside, not cover): the .fov row sits in the black band above the picture (bottom 4 px above its top edge). It also holds the timeline column's icons: Date (.fsday) and, while downloading, the clip bar (.fclipin: Cancel, Start/End, Alert, [ ], Download) in place of Fix…Download. The #fctl column header is emptied and hidden (.fgone); .fscroll spans the full column height.
+  Order: Back, time, Date, Alert Types, List/Timeline | Fix, All Cameras, Boxes, Download, Sound.
+  .fvid is overflow:visible there; its picture layers are clipped with clip-path (14 px corners).
+- Upright (data-foldup, not cover): the same row moved from on top of the picture to the black band above it (bottom on the picture's top edge), all icons packed left (.fovsp hidden) so they stay clear of iOS's clock bubble. Her test: whether the band just above the picture takes taps (8.5.7 found the status strip does not).

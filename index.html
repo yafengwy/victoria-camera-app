@@ -2301,6 +2301,33 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root .focus .fctl:not(.fnorm) .fclipt{display:block!important;font-size:11px;line-height:1.3;white-space:nowrap;flex:0 1 auto;margin-right:auto}
 :root:root .focus .fctl:not(.fnorm) .fclipt b{width:30px}
 :root:root .focus .fctl:not(.fnorm){gap:5px}
+/* 8.8.8 her: foldable opened sideways - the icon row leaves the picture for the black band above it (its bottom on the picture's top
+   edge) and takes the timeline column's icons too (Date; Cancel / Start-End / Alert / [ ] / Download while downloading), so the column is only the timeline.
+   Order: Back, time, Date, Alert Types, List / Timeline | Fix, All Cameras, Boxes, Download, Sound */
+:root:root[data-foldside]:not([data-cover]) .focus>.fctl{display:none!important}
+:root:root[data-foldside]:not([data-cover]) .focus>.fscroll{grid-row:1/3}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid{overflow:visible!important}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>:not(.fov):not(.pillk):not(.tag):not(.fqb){clip-path:inset(0 round 14px)}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov{top:auto!important;bottom:calc(100% + 4px);left:0!important;right:0!important;padding:0!important;background:none!important;transform:none!important}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fcv{display:contents}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fsday{display:contents}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fday{height:28px!important;padding:0 10px!important;font-size:12px!important;gap:5px!important}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fday svg{width:15px;height:15px}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin{display:flex;align-items:center;gap:5px;padding:0;border:0;height:auto;min-height:0;background:none}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .fclipt{display:block!important;font-size:11px;line-height:1.25;white-space:nowrap;margin:0 2px 0 0}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk.fclipal{margin-left:0}
+:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin{width:auto!important;flex:none;margin:0 4px 0 0}
+:root:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk{width:26px!important;height:26px!important;min-width:26px!important;background:var(--dark-card)!important;color:var(--dark-fg);flex-shrink:0}
+:root:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk.fclipal{width:auto!important;min-width:0!important;padding:0 8px;font-size:11px;font-weight:800;color:#FF8A3D}
+:root:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk.fclipal.set,:root:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk.fbk.set{background:#FF8A3D!important;color:#1A0E05}
+:root:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk.fbk{color:#FF8A3D;font-size:15px;font-weight:800}
+:root:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk.solid{background:#fff!important;color:#111}
+:root:root:root[data-foldside]:not([data-cover]) .focus>.fvid>.fov .fclipin .dk svg{width:15px;height:15px}
+/* 8.8.8 her: foldable opened upright - the same: the row sits in the black band above the picture, its bottom on the picture's top edge
+   (the strip above it is iOS's), every icon packed to the left so the row stays clear of iOS's clock bubble on the right */
+:root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov{top:auto!important;bottom:calc(100% + 2px);padding:0 10px!important;background:none!important}
+:root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov .dk:not(.bxbtn[aria-pressed="true"]),:root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov .pillk{background:none!important}
+:root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov .fovsp{display:none}
 </style>
 
 <div id="app" class="app"></div>
@@ -3417,7 +3444,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.8.7 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.8.8 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -7205,25 +7232,32 @@ function viewFocus() {
     body = '<div class="fsc" id="fsc"><div class="fin" style="position:relative;height:' + height + 'px;margin-top:' + fPad() + 'px"><div class="frail">' + railState(c.id, end, span) + '</div>' + fclipMarks(c.id) + rows + '</div></div><div class="fline" id="fpline" style="top:' + (S.focus.lineY || FTOP) + 'px">' + (S.focus.og ? '<button class="flinex" data-act="fstripx" aria-label="Close The Opened Alerts">' + I.x + '</button>' : '') + '</div>';
   }
   const cs = Ctl.get(c.id), frig = Data.source === 'frigate';
+  /* 8.8.8 her: foldable opened sideways - every icon of the timeline column (Date, the download bar) joins the row above the picture; the column keeps only the timeline */
+  const FSIDE = !COVER && document.documentElement.hasAttribute('data-foldside'), FCLIP = !!(S.fclip && S.fclip.cam === c.id);
+  const fDayBtn = () => dtOver('<button class="fday" data-act="fdate">' + I.cal + (S.flist ? 'Today' : dayLabel(shownT(c.id, c.id))) + '</button>', 'focus');
+  const fClipBtns = () => '<button class="dk" data-act="fclipx" aria-label="Cancel Download">' + I.x + '</button><div class="fclipt"><b>Start</b> ' + (S.fclip.a ? hms(S.fclip.a) : '—') + '<br><b>End</b> ' + (S.fclip.b ? hms(S.fclip.b) : '—') + '</div>' +
+      (S.fclip.al ? '<button class="dk fclipal' + (S.fclip.a === S.fclip.al.a && S.fclip.b === S.fclip.al.b ? ' set' : '') + '" data-act="fclipal" aria-label="Whole Alert">Alert</button>' : '') +
+      '<button class="dk fbk' + (S.fclip.a ? ' set' : '') + '" data-act="fclipmark" data-v="a" aria-label="Set Start Here">[</button><button class="dk fbk' + (S.fclip.b ? ' set' : '') + '" data-act="fclipmark" data-v="b" aria-label="Set End Here">]</button>' +
+      '<button class="dk solid" data-act="fclipdl" aria-label="Download"' + (S.fclip.a && S.fclip.b ? '' : ' style="opacity:.45"') + '>' + I.dl + '</button>';
   const top = '<div class="fov"><button class="dk" data-act="unfocus" aria-label="Back">' + I.back + '</button><div class="pillk ftm" id="ftm">' + dtHdr(shownT(c.id, c.id)) + '</div>' +
     /* 8.7.9 her: the two "settings" buttons - Alert Types and List / Timeline - sit right of the time; actions stay on the right */
     '<span class="fcv fl"><button class="dk" data-act="modal" data-v="filter" aria-label="Alert Settings">' + I.filter + '</button></span>' +
-    '<span class="fcv fl"><button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button></span>' +
-    (isDuoScreen() ? '' : qualBtn()) + '<div style="flex:1"></div><span id="ffix" class="ffixw">' + focusFix(c.id) + '</span>' +
+    '<span class="fcv fl"><button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button></span>' + (FSIDE ? '<span class="fsday">' + fDayBtn() + '</span>' : '') +
+    (isDuoScreen() ? '' : qualBtn()) + '<div class="fovsp" style="flex:1"></div>' + (FSIDE && FCLIP ? '<span class="fctl fclipin">' + fClipBtns() + '</span>' + Snd.btn('dk') : '<span id="ffix" class="ffixw">' + focusFix(c.id) + '</span>' +
     /* 8.4.5 her order (every screen): Fix / Who?, Objects, List / Timeline, All Cameras At This Time, Boxes, Download, Sound.
        Objects, List and Download sit up here only on the Duo / foldable screens (.fcv); other phones keep them in the row under the picture */
     /* 8.6.11 her: All Cameras At This Time before List / Timeline */
     (frig ? '<button class="dk" data-act="focusreview" data-id="' + c.id + '" aria-label="All Cameras At This Time">' + I.review + '</button>' : '') +
     (frig ? '<button class="dk bxbtn" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') +
     (frig ? '<span class="fcv"><button class="dk" data-act="fclip" aria-label="Download Video">' + I.dl + '</button></span>' : '') +
-    Snd.btn('dk') +
+    Snd.btn('dk')) +
     '</div><div class="pillk fnmbr' + rcnA(c.id) + '>' + esc(c.name) + '</div>' +
     /* 7.9.1 her (Duo screens): Low / HD sits at the picture's bottom right, across from the camera's name, so the top row is not so crowded */
     (isDuoScreen() ? '<span class="fqb">' + qualBtn() + '</span>' : '');   /* top row: back, the picture's time, buttons; the camera name sits in the picture's bottom-left corner (Loading shows bottom-right), the object tag just above it */
   let h = '<div class="focus" role="dialog" aria-label="' + esc(c.name) + '" style="--vr:' + (isTall(c) ? c.ar : Math.min(trueAr(c), 1.7778)).toFixed(4) + '">' +
     '<div class="fvid vfit' + (c.id === 'nest_doorbell' ? ' door' : '') + (is43(c.id) ? ' db43' : '') + (isTall(c) ? ' tall' : '') + '" style="--R:' + trueAr(c).toFixed(4) + (isTall(c) ? ';--ar:' + c.ar.toFixed(4) : trueAr(c) >= 1.2 && trueAr(c) < 1.7 ? ';aspect-ratio:' + trueAr(c).toFixed(4) : '') + '"><img id="fimg" src="' + f.img + '" alt="' + esc(c.name) + '">' + Live.quick(c.id, t != null, 'fquick') + Live.holder(c.id, t != null, 'flive') + Playback.holder(c.id) + (cs.enabled ? '' : '<div class="offv" id="foff"' + (t != null ? ' hidden' : '') + '>' + I.power + '<b>Camera Off</b><button class="btn solid" data-act="camset" data-id="' + c.id + '" data-k="enabled" data-v="1">Turn On</button></div>') + top + '<div class="tag' + (f.tags ? ' multi' : f.tag && !f.hot ? ' un' : '') + '" id="ftag"' + (f.tag ? '' : ' hidden') + '>' + (f.tag ? tagInner(f) : '') + '</div></div>' +
     '<div class="fseek" id="fseek" hidden></div>' +
-    '<div class="fctl' + (S.fclip && S.fclip.cam === c.id ? '' : ' fnorm') + '" id="fctl">' + (S.fclip && S.fclip.cam === c.id ?
+    '<div class="fctl' + (FCLIP ? '' : ' fnorm') + (FSIDE ? ' fgone' : '') + '" id="fctl">' + (FSIDE ? '</div>' : FCLIP ?
       '<button class="dk" data-act="fclipx" aria-label="Cancel Download">' + I.x + '</button><div class="fclipt"><b>Start</b> ' + (S.fclip.a ? hms(S.fclip.a) : '—') + '<br><b>End</b> ' + (S.fclip.b ? hms(S.fclip.b) : '—') + '</div>' +
       (S.fclip.al ? '<button class="dk fclipal' + (S.fclip.a === S.fclip.al.a && S.fclip.b === S.fclip.al.b ? ' set' : '') + '" data-act="fclipal" aria-label="Whole Alert">Alert</button>' : '') +
       '<button class="dk fbk' + (S.fclip.a ? ' set' : '') + '" data-act="fclipmark" data-v="a" aria-label="Set Start Here">[</button><button class="dk fbk' + (S.fclip.b ? ' set' : '') + '" data-act="fclipmark" data-v="b" aria-label="Set End Here">]</button>' +
@@ -8697,7 +8731,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.8.7 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.8.8 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9071,7 +9105,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.8.7');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.8.8');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9088,7 +9122,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.8.7\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.8.8\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10622,7 +10656,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.8.7';
+    const BUILD = '8.8.8';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
