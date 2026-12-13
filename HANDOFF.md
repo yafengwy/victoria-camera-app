@@ -1305,3 +1305,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.7.8 — cover camera view: only the icons move down
 - Her: the time pill (with its background) must not move down onto the picture - Back and the time pill stay where they were; only the icons on the right sit 8 px lower.
+
+## 8.7.9 — Alert Types and List / Timeline right of the time (camera view, full screen)
+- Her: the two "settings" buttons go next to the time; actions (Fix, All Cameras, Boxes, Download, Sound) stay on the right. Camera view (Duo / foldable rows, .fcv.fl) and full screen top row (.fl). Phones keep Alert Types / List in the row under the picture. Review not changed yet - she wants to look first.
+- Cover: the 8 px lower placement now reaches the buttons inside the display:contents spans too (Fix, Download did not move in 8.7.7); the left group (Back, time, Alert Types, List) stays up.
