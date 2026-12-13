@@ -1313,3 +1313,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 8.7.10 — cover top row on one line; speed button in full screen
 - Her (cover camera view): left and right were not on one line - the whole row (Back, time, Alert Types, List, and the right-hand icons) is 8 px lower, and the time pill is 24 px tall (was 30) so its background stays off the picture.
 - Her: full screen bottom row gets a speed button right of +10s - each tap the next of 1x, 2x, 4x, 8x (S.speed, shared with Review); disabled on Live; sets playbackRate on the playing recording at once (log "speed").
+
+## 8.8.1 — speed button in the camera view too
+- Her: the camera view (upright, -10s … +10s under the timeline) gets the same speed button right of +10s (#fspeedc, data-act fspeed: 1x, 2x, 4x, 8x; disabled on Live). Narrow phones (≤430 px) get slimmer step buttons so the row still fits.

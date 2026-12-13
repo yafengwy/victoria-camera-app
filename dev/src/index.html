@@ -2263,6 +2263,9 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 
 :root:root .focus>.fvid>.fov > .pillk + .fl{margin-left:6px}   /* 8.7.9 a little room after the time */
 .fuitop > .pillk + .fl{margin-left:6px}
+
+/* 8.7.11 the speed button made the camera view's bottom row wider than a phone - narrow screens get slimmer buttons */
+@media (max-width:430px){.focus>.fsteps{gap:4px}.focus>.fsteps .fstep{min-width:44px;padding:0 5px;font-size:13px}.focus>.fsteps .livepill{padding:0 10px}}
 </style>
 
 <div id="app" class="app"></div>
@@ -7205,7 +7208,9 @@ function viewFocus() {
     '<button class="livepill" id="livepill" data-act="flive"' + (t == null ? ' hidden' : '') + '>' + I.liveup + 'Live</button>' +
     '<button class="fstep fal" id="fnext" data-act="fjumpal" data-v="1" aria-label="Next Alert"' + (t == null ? ' disabled' : '') + '>' + I.back.replace('<svg', '<svg style="transform:scaleX(-1)"') + '</button>' +
     '<button class="fstep f5" id="fstepf5" data-act="fstep" data-v="5" aria-label="Forward 5 Seconds"' + (t == null ? ' disabled' : '') + '>+5s</button>' +
-    '<button class="fstep" id="fstepf" data-act="fstep" data-v="10" aria-label="Forward 10 Seconds"' + (t == null ? ' disabled' : '') + '>+10s</button></div></div>';
+    '<button class="fstep" id="fstepf" data-act="fstep" data-v="10" aria-label="Forward 10 Seconds"' + (t == null ? ' disabled' : '') + '>+10s</button>' +
+    /* 8.7.11 her: the speed button in the camera view too, right of +10s (1x, 2x, 4x, 8x) */
+    '<button class="fstep" id="fspeedc" data-act="fspeed" aria-label="Playback Speed"' + (t == null ? ' disabled' : '') + '>' + (S.speed || 1) + 'x</button></div></div>';
   if (S.full) h += viewFull(c, t, f);
   return h;
 }
@@ -7643,7 +7648,7 @@ function paintFocus() {
   set('ftag', n => setTag(n, f)); set('fulltag', n => setTag(n, fh));
   set('livepill', n => { n.hidden = t == null; });
   set('fpp', n => { n.hidden = t == null; const k = S.playing ? 'Pause' : 'Play'; if (n.getAttribute('aria-label') !== k) { n.setAttribute('aria-label', k); n.innerHTML = S.playing ? I.pause : I.play; } });
-  set('fnext', n => { n.disabled = t == null; }); set('fstepf', n => { n.disabled = t == null; }); set('fstepf5', n => { n.disabled = t == null; }); set('fullstepf', n => { n.disabled = t == null; }); set('fullstepf5', n => { n.disabled = t == null; });   /* 6.4.7: −5s / +5s on full screen too */
+  set('fnext', n => { n.disabled = t == null; }); set('fstepf', n => { n.disabled = t == null; }); set('fstepf5', n => { n.disabled = t == null; }); set('fullstepf', n => { n.disabled = t == null; }); set('fullstepf5', n => { n.disabled = t == null; }); set('fspeedc', n => { n.disabled = t == null; }); set('fullspeed', n => { n.disabled = t == null; });   /* 6.4.7: −5s / +5s on full screen too */
 }
 
 /* ===== Review: all cameras on one time rail ===== */
@@ -9781,7 +9786,7 @@ const ACT = {
   },
   fspeed() { const sp = [1, 2, 4, 8]; S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1;
     document.querySelectorAll('video.pbv').forEach(v => { try { v.playbackRate = S.speed; } catch (e) {} });
-    const b = document.getElementById('fullspeed'); if (b) b.textContent = S.speed + 'x';
+    document.querySelectorAll('[data-act="fspeed"]').forEach(b => { b.textContent = S.speed + 'x'; });
     Dbg.log('speed', S.speed + 'x'); },
   rvspeed() { const sp = [1, 2, 4, 8]; S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1; render(); },
   /* layout chip: Big (one big picture + small ones) → 1 → 2 → … per row → Big */
