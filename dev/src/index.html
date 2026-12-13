@@ -2269,7 +2269,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 
 /* 8.8.2 her (cover screen, turned full screen): iOS's badge (bell / clock / Wi-Fi) covered Exit and the time - the whole
    top row starts after it, and to still fit, the space between icons is half (33 px buttons 4 px apart, was 44 px / 8 px) */
-:root:root:is([data-cover],[data-coverweb]) .full.rot .fuitop{left:170px;gap:4px}
+:root:root:is([data-cover],[data-coverweb]) .full.rot .fuitop{left:170px;gap:4px;top:25px}   /* 8.8.5 her: the row lines up with iOS's bell / clock / Wi-Fi column (15 px further from the edge) */
 :root:root:is([data-cover],[data-coverweb]) .full.rot .fuitop .dk{width:33px;min-width:33px}
 :root:root:is([data-cover],[data-coverweb]) .full.rot .fuitop .dk.ffix{width:auto;min-width:0;padding:0 6px}
 </style>

@@ -1325,3 +1325,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.8.4 — full screen: no time at the top left
 - Her: full screen showed the time twice (top-left pill and bottom-right corner); the top-left #fullbadge is gone on every device. set(fullbadge) is null-safe.
+
+## 8.8.5 — cover turned full screen: top row lined up with the iOS badge column
+- Her: the icons sat nearer the screen edge than iOS bell / clock / Wi-Fi. .full.rot .fuitop top 25 px (was 10) on the cover, so their centre lines up with that column.
