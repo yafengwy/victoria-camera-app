@@ -2272,6 +2272,12 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root:is([data-cover],[data-coverweb]) .full.rot .fuitop{left:170px;gap:4px;top:25px}   /* 8.8.5 her: the row lines up with iOS's bell / clock / Wi-Fi column (15 px further from the edge) */
 :root:root:is([data-cover],[data-coverweb]) .full.rot .fuitop .dk{width:33px;min-width:33px}
 :root:root:is([data-cover],[data-coverweb]) .full.rot .fuitop .dk.ffix{width:auto;min-width:0;padding:0 6px}
+
+/* 8.8.6 her: the speed button looked like the −10s … +10s around it - it is a white circle with dark text in full
+   screen, and white with dark text in the camera view's row, so it stands apart */
+.fullsteps [data-act="fspeed"]{background:#fff!important;color:#111!important;border-radius:50%!important;width:40px!important;min-width:40px!important;height:40px!important;padding:0!important;font-weight:800}
+.fsteps [data-act="fspeed"]{background:#fff!important;color:#1d2330!important;font-weight:800}
+[data-act="fspeed"]:disabled{opacity:.35}
 </style>
 
 <div id="app" class="app"></div>
