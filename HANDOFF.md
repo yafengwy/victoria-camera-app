@@ -1374,3 +1374,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.9 — speed list instead of cycling
 - fspeed / rvspeed open SpMenu: a white list (16x, 8x, 4x, 2x, 1x; current one dark) as wide as the button, its bottom 4 px above the button (below when no room). spset picks; a tap elsewhere or a resize closes it. In the turned full screen (.full.rot) the list is placed inside the rotated box in its own coordinates. Same on full screen, camera view, Review and Alerts cards.
+
+## 8.9.10 — speed list grows out of the button
+- SpMenu rebuilt: one white pill exactly over the button (same width, radius), the speed in use once in the button's place (bottom; top when it opens downward), the other speeds above; it opens with a 0.22 s clip-path grow from the button. Tapping the current speed or outside closes it.
