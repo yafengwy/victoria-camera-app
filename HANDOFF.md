@@ -1368,3 +1368,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.7 — opened alert never folds by scrolling
 - The scroll-handler fold (7.8.3 / 8.9.4) is removed: folding shook the timeline and nudged the line. An opened alert folds only when another one opens (one S.focus.og at a time) or on a ✕.
+
+## 8.9.8 — speed button on Alerts cards
+- Every Alerts card header gets .ic.evsp (data-act fspeed, white with dark text) right of Play; it cycles the shared S.speed (1-16x). fspeed now also sets video.evv; a capture play/loadeddata listener gives each alert clip the shared speed. Hidden on the small not-playing cards of foldable/cover screens (they show only Download, Delete, Play on the picture).

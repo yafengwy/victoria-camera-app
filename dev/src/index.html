@@ -2337,6 +2337,9 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root:root:root[data-foldup]:not([data-cover]) .focus>.fvid>.fov .dk.ffix{width:auto!important;min-width:0!important;font-size:16px}
 /* 8.8.11 her: the last icon's right edge lines up with the picture's right edge (the picture can be narrower than the screen) */
 :root:root[data-foldup]:not([data-cover]) .focus>.fvid.vfit:not(.tall)>.fov{padding-right:calc((100cqw - min(100cqw, 100cqh * var(--R,1.7778))) / 2)!important}
+/* 8.9.8 her: speed button on every Alerts card, right of Play - white with dark text like the camera view's */
+:root:root .evh .ic.evsp{width:auto!important;min-width:30px;height:24px!important;padding:0 7px;margin-left:4px;border-radius:12px;background:#fff;color:#111;font-size:12px;font-weight:800;flex-shrink:0;box-shadow:0 0 0 1px rgba(0,0,0,.14)}
+:root:root:is([data-foldup],[data-foldside],[data-cover],[data-coverweb])[data-view="events"] .evwrap:not(.wide) .evcard:not(:has(.evv,.evprog)) .evh .ic.evsp{display:none!important}   /* the small not-playing cards of the Duo / foldables keep only Download, Delete, Play on the picture */
 </style>
 
 <div id="app" class="app"></div>
@@ -6704,6 +6707,8 @@ document.addEventListener('click', e => {
   Dbg.log('alert closed by tapping empty space', S.evPlay); evStop(); render();
 });
 function evPaused(k) { const m = document.getElementById('evm-' + k), v = m && m.querySelector('video.evv'); return !!(v && v._up); }
+/* 8.9.8 her: Alerts cards have the speed button too (right of Play); an alert clip plays at the shared speed */
+['play', 'loadeddata'].forEach(ev => document.addEventListener(ev, e => { const v = e.target; if (v && v.matches && v.matches('video.evv') && v.playbackRate !== (S.speed || 1)) { try { v.playbackRate = S.speed || 1; } catch (x) {} } }, true));
 function evIcons() { document.querySelectorAll('.evcard .ic[data-act="evplay"]').forEach(b => { const m = b.dataset.v === S.evPlay && document.getElementById('evm-' + b.dataset.v), v = m && m.querySelector('video.evv'); b.innerHTML = b.dataset.v === S.evPlay && !(v && v._up) ? I.pause : I.playO; }); }
 function wireEvPreviews() {
   if (evIO) { evIO.disconnect(); evIO = null; }
@@ -6780,7 +6785,7 @@ function viewEvents() {
         '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(sk) + '">' + I.dl + '</button>' +
         (Data.source === 'frigate' ? '<button class="ic" aria-label="Delete" data-act="evdelask" data-v="' + esc(sk) + '">' + I.trash + '</button>' : '') +
         (Data.source === 'frigate' ? EvSnd.btn() : '') +   /* 5.4.8 her order: Fix · Review · Download · Delete · Mute · Play */
-        '</span><button class="ic" aria-label="Play" data-act="evplay" data-v="' + esc(sk) + '">' + (S.evPlay === sk && !evPaused(sk) ? I.pause : I.playO) + '</button></div>' +
+        '</span><button class="ic" aria-label="Play" data-act="evplay" data-v="' + esc(sk) + '">' + (S.evPlay === sk && !evPaused(sk) ? I.pause : I.playO) + '</button><button class="ic evsp" aria-label="Playback Speed" data-act="fspeed">' + (S.speed || 1) + 'x</button></div>' +
         '<div class="evmedia' + (sel.cam === 'nest_doorbell' ? ' door' : '') + (is43(sel.cam) ? ' db43' : '') + ctlOn('ev~' + sk) + '" id="evm-' + esc(sk) + '" data-act="evtap" data-v="' + esc(sk) + '" role="button" aria-label="Double Tap To Open ' + esc(lab(sel, sp)) + ' At ' + hms(sp.t) + ' Full Screen">' + evMedia(sel, sk) + '</div><div class="evbarh" id="evb-' + esc(sk) + '">' + evBar(sel, sk) + '</div></article>';
     } else h += '<div class="empty">No alerts on this day with the current filters.</div>';
     h += '</div><div class="evlist">';
@@ -6808,7 +6813,7 @@ function viewEvents() {
         '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(k) + '">' + I.dl + '</button>' +
         (Data.source === 'frigate' ? '<button class="ic" aria-label="Delete" data-act="evdelask" data-v="' + esc(k) + '">' + I.trash + '</button>' : '') +
         (Data.source === 'frigate' ? EvSnd.btn() : '') +   /* 5.4.8 her order: Fix · Review · Download · Delete · Mute · Play */
-        '</span><button class="ic" aria-label="Play" data-act="evplay" data-v="' + esc(k) + '">' + (S.evPlay === k && !evPaused(k) ? I.pause : I.playO) + '</button>' +
+        '</span><button class="ic" aria-label="Play" data-act="evplay" data-v="' + esc(k) + '">' + (S.evPlay === k && !evPaused(k) ? I.pause : I.playO) + '</button><button class="ic evsp" aria-label="Playback Speed" data-act="fspeed">' + (S.speed || 1) + 'x</button>' +
 '</div>' +
         '<div class="evmedia' + (e.cam === 'nest_doorbell' ? ' door' : '') + (is43(e.cam) ? ' db43' : '') + ctlOn('ev~' + k) + '" id="evm-' + esc(k) + '" data-act="evtap" data-v="' + esc(k) + '" role="button" aria-label="Double Tap To Open ' + esc(lab(e, p)) + ' At ' + hms(p.t) + ' Full Screen">' + evMedia(e, k) + '</div><div class="evbarh" id="evb-' + esc(k) + '">' + evBar(e, k) + '</div></article>';
     });
@@ -9874,7 +9879,7 @@ const ACT = {
   },
   fspeed() { const sp = [1, 2, 4, 8, 16];   /* 8.9.5 her: 16x added everywhere */
     S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1;
-    document.querySelectorAll('video.pbv').forEach(v => { try { v.playbackRate = S.speed; } catch (e) {} });
+    document.querySelectorAll('video.pbv, video.evv').forEach(v => { try { v.playbackRate = S.speed; } catch (e) {} });
     document.querySelectorAll('[data-act="fspeed"]').forEach(b => { b.textContent = S.speed + 'x'; });
     Dbg.log('speed', S.speed + 'x'); },
   rvspeed() { const sp = [1, 2, 4, 8, 16]; S.speed = sp[(sp.indexOf(S.speed) + 1) % sp.length] || 1; render(); },
