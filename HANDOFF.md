@@ -1371,3 +1371,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.8 — speed button on Alerts cards
 - Every Alerts card header gets .ic.evsp (data-act fspeed, white with dark text) right of Play; it cycles the shared S.speed (1-16x). fspeed now also sets video.evv; a capture play/loadeddata listener gives each alert clip the shared speed. Hidden on the small not-playing cards of foldable/cover screens (they show only Download, Delete, Play on the picture).
+
+## 8.9.9 — speed list instead of cycling
+- fspeed / rvspeed open SpMenu: a white list (16x, 8x, 4x, 2x, 1x; current one dark) as wide as the button, its bottom 4 px above the button (below when no room). spset picks; a tap elsewhere or a resize closes it. In the turned full screen (.full.rot) the list is placed inside the rotated box in its own coordinates. Same on full screen, camera view, Review and Alerts cards.
