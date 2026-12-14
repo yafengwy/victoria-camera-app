@@ -1377,3 +1377,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.9.10 — speed list grows out of the button
 - SpMenu rebuilt: one white pill exactly over the button (same width, radius), the speed in use once in the button's place (bottom; top when it opens downward), the other speeds above; it opens with a 0.22 s clip-path grow from the button. Tapping the current speed or outside closes it.
+
+## 8.10.1 — 0.5x, current speed dark
+- SpMenu adds 0.5x (list 16, 8, 4, 2, 1, 0.5 minus the current one). The current speed (in the button's place) is a dark inner pill (#1d2330, white text). "0.5x" fits every speed button (checked full screen 40 px circle, camera view).

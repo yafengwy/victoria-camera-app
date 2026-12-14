@@ -2346,6 +2346,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 .spmenu.go{clip-path:inset(0 0 0 0 round 999px)}
 .spmenu button{all:unset;box-sizing:border-box;width:100%;flex:none;display:flex;align-items:center;justify-content:center;color:#111;font-family:inherit;font-size:14px;font-weight:800;line-height:1;cursor:pointer}
 .spmenu button:not(.cur){color:#5a6070}
+.spmenu button.cur{background:#1d2330;color:#fff;border-radius:999px}   /* 8.9.11 her: the speed in use stands out (dark, white text) */
 </style>
 
 <div id="app" class="app"></div>
@@ -6720,14 +6721,14 @@ const SpMenu = {
   /* 8.9.10 her: the button itself grows up smoothly into the list - one white pill, the speed in use shown once, in the
      button's own place at the bottom (at the top when it opens downward for lack of room); the other speeds above it */
   open(btn, k) { if (!btn || btn.disabled) return; if (this.el && this.btn === btn) { this.close(); return; } this.close();
-    const cur = S.speed || 1, others = [16, 8, 4, 2, 1].filter(v => v !== cur), rot = btn.closest('.full.rot');
+    const cur = S.speed || 1, others = [16, 8, 4, 2, 1, 0.5].filter(v => v !== cur)   /* 8.9.11 her: 0.5x added */, rot = btn.closest('.full.rot');
     const bw = btn.offsetWidth, bh = btn.offsetHeight, ih = Math.max(bh, 32), cs = getComputedStyle(btn);
     let x, y; const host = rot || document.body;
     if (rot) { x = 0; y = 0; let n = btn; while (n && n !== rot) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } if (n !== rot) { x = 0; y = 0; } }
     else { const r = btn.getBoundingClientRect(); x = r.left; y = r.top; }
     const H = others.length * ih + bh, up = y - (H - bh) >= 4, rad = Math.min(parseFloat(cs.borderTopLeftRadius) || bh / 2, bw / 2);
     const item = v => '<button data-act="spset" data-k="' + k + '" data-v="' + v + '" style="height:' + ih + 'px">' + v + 'x</button>';
-    const curB = '<button data-act="spset" data-k="' + k + '" data-v="' + cur + '" class="cur" style="height:' + bh + 'px;font-size:' + cs.fontSize + '">' + cur + 'x</button>';
+    const curB = '<button data-act="spset" data-k="' + k + '" data-v="' + cur + '" class="cur" style="height:' + (bh - 6) + 'px;margin:3px;width:calc(100% - 6px);font-size:' + cs.fontSize + '">' + cur + 'x</button>';
     const m = document.createElement('div'); m.className = 'spmenu' + (up ? ' up' : ' dn'); this.btn = btn;
     m.innerHTML = up ? others.map(item).join('') + curB : curB + others.slice().reverse().map(item).join('');
     m.style.cssText = 'position:' + (rot ? 'absolute' : 'fixed') + ';left:' + Math.round(x) + 'px;top:' + Math.round(up ? y - (H - bh) : y) + 'px;width:' + bw + 'px;height:' + H + 'px;border-radius:' + rad + 'px;--spc:' + (H - bh) + 'px';
