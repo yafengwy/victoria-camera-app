@@ -1380,3 +1380,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.1 — 0.5x, current speed dark
 - SpMenu adds 0.5x (list 16, 8, 4, 2, 1, 0.5 minus the current one). The current speed (in the button's place) is a dark inner pill (#1d2330, white text). "0.5x" fits every speed button (checked full screen 40 px circle, camera view).
+
+## 8.10.2 — speed list sizes
+- Alerts card speed button 40x28, 13 px (was 30x24, 12 px). SpMenu at least 46 wide (centred on the button) so 0.5x fits; every item, the current one too, 14 px - the current one no longer took the small button font.
