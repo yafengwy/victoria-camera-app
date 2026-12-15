@@ -1386,3 +1386,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.3 — playing Alerts card centred
 - evplay (a new clip, not pause/resume): 80 ms after the card opens, its scroller (or the page) scrolls so the card's middle sits halfway between the bottom of .evtop and the screen bottom (log "alert card brought to the middle"). Not in the wide layout. Checked cover, phone, inside upright: card centred.
+
+## 8.10.4 — home panel alert pictures follow the time
+- S._thumbGo set by syncAll (tap on a time = every camera there; double-tap Live) and by opening a camera panel; after that render thumbAt(camT) slides #thumbs: an alert at that time is centred and marked (.cur, as before); none at that time = the gap between the two alerts around it centred, nothing marked; Live = scrollLeft 0 (newest). thumbN() draws past the first 30 alerts when the time is older. Only these taps move it, so playback and her own swiping never jump.
