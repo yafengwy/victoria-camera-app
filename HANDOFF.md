@@ -1383,3 +1383,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.2 — speed list sizes
 - Alerts card speed button 40x28, 13 px (was 30x24, 12 px). SpMenu at least 46 wide (centred on the button) so 0.5x fits; every item, the current one too, 14 px - the current one no longer took the small button font.
+
+## 8.10.3 — playing Alerts card centred
+- evplay (a new clip, not pause/resume): 80 ms after the card opens, its scroller (or the page) scrolls so the card's middle sits halfway between the bottom of .evtop and the screen bottom (log "alert card brought to the middle"). Not in the wide layout. Checked cover, phone, inside upright: card centred.

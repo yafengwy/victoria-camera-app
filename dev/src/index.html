@@ -9606,6 +9606,11 @@ const ACT = {
     const e = evE(d.v), m = document.getElementById('evm-' + d.v); if (!e || !m) return;
     m.innerHTML = evMedia(e, d.v); evBarPaint(d.v); evIcons();
     Playback.sync();   /* start the new clip right inside this tap: iPhone (Low Power Mode) only allows that */
+    /* 8.10.3 her: the card that opens to play is brought to the middle of the screen (top to bottom), so a card low on
+       the page no longer opens half under the bottom edge. Not in the wide layout (its playing card has its own place) */
+    if (!m.closest('.evwrap.wide')) setTimeout(() => { const cd = m.closest('.evcard'); if (cd && S.evPlay === d.v) { const r = cd.getBoundingClientRect(), tb = document.querySelector('.evtop'), top = tb ? Math.max(0, tb.getBoundingClientRect().bottom) : 0;
+      const mid = (top + innerHeight) / 2, dy = r.top + r.height / 2 - mid; if (Math.abs(dy) > 8) { const sc = (n => { while (n && n !== document.body) { const o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return null; })(cd.parentElement);
+        if (sc) sc.scrollBy({ top: dy, behavior: 'smooth' }); else scrollBy({ top: dy, behavior: 'smooth' }); Dbg.log('alert card brought to the middle', Math.round(dy) + 'px'); } } }, 80);
     if (Data.source !== 'frigate') evTimer = setInterval(() => {
       S.evPos = Math.min(1, (S.evPos || 0) + 0.05);
       const mm = document.getElementById('evm-' + d.v); if (mm) mm.innerHTML = evMedia(e, d.v);
