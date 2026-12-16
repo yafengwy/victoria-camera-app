@@ -2246,6 +2246,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root[data-foldside]:not([data-cover]) .focus>.fctl>*{transform:translateY(10px)}
 
 :root[data-hdup] .fvw .lvh[data-live$="_sub"],:root[data-hdup] .fvid .lvh[data-live$="_sub"]{visibility:hidden}   /* 8.7.2 light stream hidden once HD plays */
+:root[data-subonly]:not([data-hdup]) .fvw .lvh[data-live]:not([data-live$="_sub"]),:root[data-subonly]:not([data-hdup]) .fvid .lvh[data-live]:not([data-live$="_sub"]){visibility:hidden}   /* 8.10.5 HD holder hidden while only the light stream plays */
 
 /* 8.7.3 her (cover Review): the right-hand pill moves down until its bottom touches the top of the grey −10s … Live bar */
 :root:root[data-cover][data-cover] body .rvtop .rvbar,:root:root[data-cover][data-cover] body:has(.rvdock.l) .rvtop .rvbar,:root:root[data-cover][data-cover] body:has(.rvdock) .rvtop .rvbar{top:auto!important;bottom:var(--rvctlb,46px)!important}
@@ -2972,7 +2973,11 @@ const Snap = {
       /* 8.7.2 her ghost (turned full screen, zoom 2.6, 15:48): the HD and the light stream both stayed on screen - the
          light one (704x480, a taller shape than 16:9) kept its last picture under the HD one and showed above / below it.
          Once HD plays, the light stream's holder is hidden in the camera view and full screen */
-      { const hu = pl(id), r = document.documentElement; if (r.hasAttribute('data-hdup') !== hu) { r.toggleAttribute('data-hdup', hu); if (hu) Dbg.log('light stream hidden, HD playing', id); } }
+      { const hu = pl(id), r = document.documentElement; if (r.hasAttribute('data-hdup') !== hu) { r.toggleAttribute('data-hdup', hu); Dbg.log(hu ? 'light stream hidden, HD playing' : 'HD stopped playing', id); } }
+      /* 8.10.5 her ghost again (Upstairs Living, turned full screen, 22:34): two live videos were showing at once - the HD
+         one had stopped (its last picture stayed) and the light stream showed again under it. Now only one shows: while
+         the light stream plays and HD does not, the HD holder is hidden too; with neither playing both stay (picture) */
+      { const so = !pl(id) && pl(id + '_sub'), r = document.documentElement; if (r.hasAttribute('data-subonly') !== so) { r.toggleAttribute('data-subonly', so); if (so) Dbg.log('HD hidden, light stream playing', id); } }
       if (pl(id) && this.fStart && !this.fHd) { this.fHd = 1; Dbg.log('full view HD video', id, ((now() - this.fStart) / 1000).toFixed(1) + 's'); }
       if (playing) { if (this.fT0) { Dbg.log('full view video', id, ((now() - this.fT0) / 1000).toFixed(1) + 's', this.fFirst ? 'picture ' + this.fFirst + 'ms' : 'no picture first'); this.fT0 = 0; } }
       else if (!this.fBusy && t - (this.fAt || 0) >= 950) {
@@ -2984,7 +2989,7 @@ const Snap = {
         setTimeout(() => { if (this.fBusy && performance.now() - t0 > 8000) this.fBusy = 0; }, 8100);
         pre.src = u;
       }
-    } else if (!S.focus) { this.fId = null; this.fT0 = 0; this.fStart = 0; document.documentElement.removeAttribute('data-hdup'); }
+    } else if (!S.focus) { this.fId = null; this.fT0 = 0; this.fStart = 0; document.documentElement.removeAttribute('data-hdup'); document.documentElement.removeAttribute('data-subonly'); }
   },
   tick() {
     if (Data.source !== 'frigate' || document.hidden) return;
@@ -3507,7 +3512,7 @@ const FullFps = { n: 0, worst: 0, last: 0, at: 0,
     if (S.full && document.visibilityState === 'visible') {
       if (this.last) { const d = t - this.last; this.n++; if (d > this.worst) this.worst = d; }
       this.last = t; if (!this.at) this.at = t;
-      if (t - this.at >= 5000) { const fv = document.getElementById('fullv'); Dbg.log('full view fps', Math.round(this.n * 1000 / (t - this.at)), 'longest frame ' + Math.round(this.worst) + 'ms', fv && fv.classList.contains('rot') ? 'turned (phone upright)' : 'sideways', 'zoom ' + FZ.s.toFixed(1), 'timeline ' + (S.fui ? 'shown' : 'hidden'), camT(S.focus.cam) == null ? 'live' : 'recording', fv && fv.classList.contains('rot') ? 'layers ' + [...fv.querySelectorAll('.fvw img, .fvw video')].filter(n => { const r = n.getBoundingClientRect(), cs = getComputedStyle(n); return r.width > 2 && cs.opacity !== '0' && cs.visibility !== 'hidden' && !n.closest('[hidden]'); }).map(n => (n.id || n.className || n.tagName).toString().slice(0, 14) + ' ' + Math.round(n.getBoundingClientRect().width) + 'x' + Math.round(n.getBoundingClientRect().height)).join(', ') : '');   /* 8.6.3: her overlap in the turned full screen - which layers show, how big */ this.n = 0; this.worst = 0; this.at = t; }
+      if (t - this.at >= 5000) { const fv = document.getElementById('fullv'); Dbg.log('full view fps', Math.round(this.n * 1000 / (t - this.at)), 'longest frame ' + Math.round(this.worst) + 'ms', fv && fv.classList.contains('rot') ? 'turned (phone upright)' : 'sideways', 'zoom ' + FZ.s.toFixed(1), 'timeline ' + (S.fui ? 'shown' : 'hidden'), camT(S.focus.cam) == null ? 'live' : 'recording', fv && fv.classList.contains('rot') ? 'layers ' + [...fv.querySelectorAll('.fvw img, .fvw video')].filter(n => { const r = n.getBoundingClientRect(), cs = getComputedStyle(n); return r.width > 2 && cs.opacity !== '0' && cs.visibility !== 'hidden' && !n.closest('[hidden]'); }).map(n => (n.id || n.className || (n.closest('[data-live]') ? 'live ' + n.closest('[data-live]').dataset.live : n.tagName)).toString().slice(0, 26) + ' ' + Math.round(n.getBoundingClientRect().width) + 'x' + Math.round(n.getBoundingClientRect().height)).join(', ') : '');   /* 8.6.3: her overlap in the turned full screen - which layers show, how big */ this.n = 0; this.worst = 0; this.at = t; }
     } else { this.last = 0; this.at = 0; this.n = 0; this.worst = 0; }
     requestAnimationFrame(x => this.tick(x));
   } };

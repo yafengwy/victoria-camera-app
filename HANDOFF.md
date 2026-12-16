@@ -1389,3 +1389,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.4 — home panel alert pictures follow the time
 - S._thumbGo set by syncAll (tap on a time = every camera there; double-tap Live) and by opening a camera panel; after that render thumbAt(camT) slides #thumbs: an alert at that time is centred and marked (.cur, as before); none at that time = the gap between the two alerts around it centred, nothing marked; Live = scrollLeft 0 (newest). thumbN() draws past the first 30 alerts when the time is older. Only these taps move it, so playback and her own swiping never jump.
+
+## 8.10.5 — ghost: only one live video at a time
+- Her log 22:34 (Upstairs Living, turned full screen): layers fullimg, VIDEO, VIDEO, pbv - two live videos visible although "light stream hidden, HD playing" had been logged: data-hdup dropped when HD stalled (no log then), so the light stream showed again under the frozen HD picture. Now: data-subonly hides the HD holder while only the light stream plays; logs "HD stopped playing" / "HD hidden, light stream playing". The fps layers list names each live video by its stream (live <src>).
