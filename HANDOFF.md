@@ -1392,3 +1392,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.5 — ghost: only one live video at a time
 - Her log 22:34 (Upstairs Living, turned full screen): layers fullimg, VIDEO, VIDEO, pbv - two live videos visible although "light stream hidden, HD playing" had been logged: data-hdup dropped when HD stalled (no log then), so the light stream showed again under the frozen HD picture. Now: data-subonly hides the HD holder while only the light stream plays; logs "HD stopped playing" / "HD hidden, light stream playing". The fps layers list names each live video by its stream (live <src>).
+
+## 8.10.6 — speed list opens downward
+- SpMenu opens down (current speed in the button's place on top, then 0.5x … 16x) unless there is no room below; then up as before. Her: going up it went under iOS's corner bubble on the cover screen.

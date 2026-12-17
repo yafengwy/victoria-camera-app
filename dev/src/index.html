@@ -6749,7 +6749,8 @@ const SpMenu = {
     if (rot) { x = 0; y = 0; let n = btn; while (n && n !== rot) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } if (n !== rot) { x = 0; y = 0; } }
     else { const r = btn.getBoundingClientRect(); x = r.left; y = r.top; }
     x -= (bw - bw0) / 2;   /* centred on the button when wider */
-    const H = others.length * ih + bh, up = y - (H - bh) >= 4, rad = Math.min(parseFloat(cs.borderTopLeftRadius) || bh / 2, bw / 2);
+    const H = others.length * ih + bh, lim = rot ? rot.clientHeight : innerHeight, up = y + H > lim - 4 && y - (H - bh) >= 4,   /* 8.10.6 her: opens downward (iOS's corner bubble covered it going up); upward only when there is no room below */
+    rad = Math.min(parseFloat(cs.borderTopLeftRadius) || bh / 2, bw / 2);
     const item = v => '<button data-act="spset" data-k="' + k + '" data-v="' + v + '" style="height:' + ih + 'px">' + v + 'x</button>';
     const curB = '<button data-act="spset" data-k="' + k + '" data-v="' + cur + '" class="cur" style="height:' + (bh - 6) + 'px;margin:3px;width:calc(100% - 6px)">' + cur + 'x</button>';
     const m = document.createElement('div'); m.className = 'spmenu' + (up ? ' up' : ' dn'); this.btn = btn;
