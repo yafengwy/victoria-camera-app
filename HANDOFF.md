@@ -1395,3 +1395,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.6 — speed list opens downward
 - SpMenu opens down (current speed in the button's place on top, then 0.5x … 16x) unless there is no room below; then up as before. Her: going up it went under iOS's corner bubble on the cover screen.
+
+## 8.10.7 — Alerts page jumping up after a tap
+- Her video (Alerts opened in the Home Assistant app browser, a normal-phone screen, so scroll auto play is on): the 8.10.3 centring scroll fired onEvScroll -> evAutoPlay, which took the FIRST card 60% on screen, played it and centred it again - a loop moving up. Now the centring sets evCenterAt and auto play skips 1.5 s after it; auto play picks the visible card nearest the middle. Checked: tapped card stays playing, page still.

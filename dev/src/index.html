@@ -9633,7 +9633,7 @@ const ACT = {
        the page no longer opens half under the bottom edge. Not in the wide layout (its playing card has its own place) */
     if (!m.closest('.evwrap.wide')) setTimeout(() => { const cd = m.closest('.evcard'); if (cd && S.evPlay === d.v) { const r = cd.getBoundingClientRect(), tb = document.querySelector('.evtop'), top = tb ? Math.max(0, tb.getBoundingClientRect().bottom) : 0;
       const mid = (top + innerHeight) / 2, dy = r.top + r.height / 2 - mid; if (Math.abs(dy) > 8) { const sc = (n => { while (n && n !== document.body) { const o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return null; })(cd.parentElement);
-        if (sc) sc.scrollBy({ top: dy, behavior: 'smooth' }); else scrollBy({ top: dy, behavior: 'smooth' }); Dbg.log('alert card brought to the middle', Math.round(dy) + 'px'); } } }, 80);
+        evCenterAt = Date.now(); clearTimeout(evAutoT); if (sc) sc.scrollBy({ top: dy, behavior: 'smooth' }); else scrollBy({ top: dy, behavior: 'smooth' }); Dbg.log('alert card brought to the middle', Math.round(dy) + 'px'); } } }, 80);
     if (Data.source !== 'frigate') evTimer = setInterval(() => {
       S.evPos = Math.min(1, (S.evPos || 0) + 0.05);
       const mm = document.getElementById('evm-' + d.v); if (mm) mm.innerHTML = evMedia(e, d.v);
@@ -10510,7 +10510,7 @@ function setCur(hr) {
   const b = document.getElementById('hr-' + hr); if (b) { b.classList.add('cur'); const r = b.parentNode; if (r && r.scrollHeight > r.clientHeight + 2) { const y = b.offsetTop - r.offsetTop; if (y < r.scrollTop || y + b.offsetHeight > r.scrollTop + r.clientHeight) r.scrollTop = y - r.clientHeight / 2; } }
 }
 /* Alerts page: on a computer the chosen alert plays by itself; on a phone only a tap plays one (6.9.7) */
-let evAutoT = 0;
+let evAutoT = 0, evCenterAt = 0;
 /* 8.6.9 her log (15:29-15:31): three alert clips of 团团 Treat (2048x1536) kept loading at once, two of them twice, long
    after she went on to Review - each tap / redraw made a new player and the old video, taken off the page, was never
    let go. Every 2 s any alert clip player whose video is no longer on the page is let go */
@@ -10522,8 +10522,14 @@ function evAutoPlay() {
   clearTimeout(evAutoT);
   evAutoT = setTimeout(() => {
     if (S.view !== 'events' || S.modal || Data.source !== 'frigate') return;
-    const top = evTopPx(), h = window.innerHeight;
-    const card = [...document.querySelectorAll('.evmedia[id^="evm-"]')].find(m => { const r = m.getBoundingClientRect(); const vis = Math.min(r.bottom, h) - Math.max(r.top, top); return vis >= r.height * 0.6; });
+    /* 8.10.7 her video (HA's browser, 10:17): a tapped card was brought to the middle (8.10.3), that scroll started auto
+       play, which took the FIRST card on screen (not the middle one), played it and brought it to the middle - over and
+       over, so the page kept jumping up. Now our own centring scroll never starts auto play, and auto play takes the
+       card nearest the middle of the screen */
+    if (Date.now() - evCenterAt < 1500) return;
+    const top = evTopPx(), h = window.innerHeight, mid = (top + h) / 2;
+    const card = [...document.querySelectorAll('.evmedia[id^="evm-"]')].filter(m => { const r = m.getBoundingClientRect(); const vis = Math.min(r.bottom, h) - Math.max(r.top, top); return vis >= r.height * 0.6; })
+      .sort((a, b) => { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return Math.abs(ra.top + ra.height / 2 - mid) - Math.abs(rb.top + rb.height / 2 - mid); })[0];
     /* 5.1.9: the clip that was playing (or paused) is scrolled right off the screen and no other card took over:
        it goes back to its picture and lets go of its video, so it no longer downloads */
     if (!card) { const pm = S.evPlay && document.getElementById('evm-' + S.evPlay), r = pm && pm.getBoundingClientRect();
