@@ -6736,6 +6736,7 @@ document.addEventListener('click', e => {
   Dbg.log('alert closed by tapping empty space', S.evPlay); evStop(); render();
 });
 function evPaused(k) { const m = document.getElementById('evm-' + k), v = m && m.querySelector('video.evv'); return !!(v && v._up); }
+const TAPO_PRIV = { prep_kitchen: 'pk_cam' };   /* 8.10.8: Frigate camera -> its Tapo switch key in app-nginx.conf (on = picture, off = privacy mode) */
 /* 8.9.9 her: the speed list - fixed on the page, as wide as the button, its bottom on the button's top (opens below when
    there is no room above); the current speed is lit. A tap anywhere else closes it */
 const SpMenu = {
@@ -9675,7 +9676,12 @@ const ACT = {
     if (!target) { toast(+d.v < 0 ? 'No earlier events' : 'No later events'); return; }
     seek(id, target.t - 5000); render();
   },
-  camset(d) { Ctl.set(d.id, d.k, !!d.v); },
+  /* 8.10.8 her: on a Tapo with privacy mode in Home Assistant, the power button switches the camera itself too:
+     on = the Tapo first (privacy off), then Frigate 2 s later; off = Frigate first, then the Tapo (privacy on) */
+  camset(d) { const tk = TAPO_PRIV[d.id];
+    if (!tk || d.k !== 'enabled') { Ctl.set(d.id, d.k, !!d.v); return; }
+    const go = on => fetch(Frigate.base() + '/ha/dev/do/' + tk + (on ? '_on' : '_off'), { method: 'POST', credentials: 'include' }).then(r => { Dbg.log('tapo privacy', d.id, on ? 'off (camera on)' : 'on (camera off)', r.status); if (!r.ok) toast('Home Assistant Did Not Answer'); }).catch(() => toast('Home Assistant Did Not Answer'));
+    if (d.v) { go(true); setTimeout(() => Ctl.set(d.id, d.k, true), 2000); } else { Ctl.set(d.id, d.k, false); setTimeout(() => go(false), 1000); } },
   playpause() { S.playing = !S.playing; render(); },
   /* 3.10.4 home panel −5 s / +5 s: from Live, back 5 s into the recording; forward past now goes Live; a gap Frigate
      didn't record is skipped back to the last recorded seconds (same as the camera view's −10 s) */

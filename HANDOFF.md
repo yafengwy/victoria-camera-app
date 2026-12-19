@@ -1398,3 +1398,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.7 — Alerts page jumping up after a tap
 - Her video (Alerts opened in the Home Assistant app browser, a normal-phone screen, so scroll auto play is on): the 8.10.3 centring scroll fired onEvScroll -> evAutoPlay, which took the FIRST card 60% on screen, played it and centred it again - a loop moving up. Now the centring sets evCenterAt and auto play skips 1.5 s after it; auto play picks the visible card nearest the middle. Checked: tapped card stays playing, page still.
+
+## 8.10.8 — Prep Kitchen power button also switches the Tapo
+- TAPO_PRIV maps a Frigate camera to its HA switch key: prep_kitchen -> pk_cam (app-nginx.conf /ha/dev/do/pk_cam_on|off -> switch.turn_on|off switch.prep_kitchen; on = picture, off = Tapo privacy mode). camset enabled: on = Tapo first, Frigate 2 s later; off = Frigate first, Tapo 1 s later. Log "tapo privacy". Add the new Master Bedroom Tapo here when it arrives.
