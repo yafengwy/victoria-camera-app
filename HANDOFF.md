@@ -1439,3 +1439,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - Weight rule (her): < 9.5 lb = 胖胖, > 11 lb = 团团; overrides Frigate's name (G.byLb), not her 是谁 (mark visit) nor her cut pieces.
 - Cut pieces now get the PetKit weight (were skipped: her 07:40:54 cut piece vs PetKit 07:42:06); never "turning".
 - Petkit.match sorts by nearness to the visit end (PetKit time = when the cat leaves). Window still [start-30 s, end+30 s] for weight, 1 min for turning.
+
+## 9.1.9 — PetKit match up to 2 min after the end
+- Her 团团 12-18 19:50 (11 s alert) had PetKit 19:51:08, past end+30 s: the alert ends while the cat is still in the box. Petkit.match window is now [start - 30 s (weight) / 1 min (turning), end + 2 min], nearest to the end.

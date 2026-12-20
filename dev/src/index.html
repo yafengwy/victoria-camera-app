@@ -4702,7 +4702,8 @@ const Petkit = {
   },
   /* the box's use within [a - 1 min, b + 1 min], nearest to a */
   /* 9.1.8: PetKit's time is when the cat leaves (her 07:40:54 59 s visit = PetKit 07:42:06), so nearest to the end b */
-  match(a, b, m) { m = m || MIN; return (this.uses || []).filter(u => u.t >= a - m && u.t <= b + m).sort((x, y) => Math.abs(x.t - b) - Math.abs(y.t - b))[0] || null; },
+  /* 9.1.9: up to 2 min after the end (her 团团 12-18 19:50 11 s alert, PetKit 19:51:08: Frigate's alert ends while the cat is still inside) */
+  match(a, b, m) { m = m || MIN; return (this.uses || []).filter(u => u.t >= a - m && u.t <= b + Math.max(m, 2 * MIN)).sort((x, y) => Math.abs(x.t - b) - Math.abs(y.t - b))[0] || null; },
   online(a, b) { return !!this.uses && a > this.t0 && !this.off.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); }
 };
 const Litter = {
