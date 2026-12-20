@@ -1428,3 +1428,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.1.5 — weight 2 decimals
 - 如厕记录 weight shown with toFixed(2) (HA gives e.g. 11.9931470652).
+
+## 9.1.6 — weight top right
+- 如厕记录 tiles: the top-right .ltseg now shows only the PetKit weight ("11.99 lb", PetKit cat name first if it differs); ✂︎ and "N 段" removed; bottom row unchanged (time, length, name).
