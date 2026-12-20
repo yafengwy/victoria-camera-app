@@ -2089,7 +2089,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:var(--sbar,0p
 :root[data-duoup] .top{margin-top:calc(0px - var(--sbar,0px));padding-top:max(0px,calc(var(--sbar,0px) - 12px))!important;height:calc(38px + var(--sbar,0px))!important;top:0!important;box-sizing:border-box}
 /* 7.1.11 her: upright, the title row sits right under iOS's clock bubble (it ends about 75 down), not a whole row lower;
    sideways, the title row is level with iOS's badge on the right (about 15-110 down, middle about 56) and OUTSIDE starts under it */
-:root[data-badge]:not([data-cover]) .top{height:112px!important}
+:root[data-badge]:not([data-cover]) .top{height:64px!important}   /* 9.2.8 her: was 112 (OUTSIDE under iOS's badge); the cameras move up, a tile's top-right corner may sit under the badge */
 :root[data-badge]:not([data-cover]) .top .brand{font-size:26px!important;gap:10px}:root[data-badge]:not([data-cover]) .top .brand svg{width:30px;height:30px}   /* 7.2.2 her: sideways title bigger */
 /* 7.2.3 her: Duo inside screen upright too - grid camera names sit in the picture's bottom-left, beside the buttons */
 :root:root:is([data-foldup],[data-cover],[data-coverweb])[data-view="events"] .evwrap:not(.wide) .evcard:not(:has(.evv,.evprog)) .evnm{bottom:6px!important;left:6px!important;max-width:calc(100% - 100px);font-size:11px}

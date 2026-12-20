@@ -1468,3 +1468,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.2.7 — upright picture lists 80 % high
 - data-foldup: .dialog:has(.pfgrid) height and max-height 80dvh.
+
+## 9.2.8 — Duo sideways header 64 px
+- data-badge .top height 112 -> 64 (her: too much empty space; nothing she taps sits under iOS's badge besides the 4 top icons, which stay reachable).
