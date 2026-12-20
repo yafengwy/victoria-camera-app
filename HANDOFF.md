@@ -1456,3 +1456,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.2.3 — bigger picture lists, foldable sideways
 - data-foldside (not cover): a .dialog holding .pfgrid (Cats, People, Frigate+) is 70vw wide; .pfgrid minmax(148px) (twice 74, gives 4 a row at 951 px), labels 14 / 12 px.
+
+## 9.2.4 — picture lists 75 %, 5 a row, foldable sideways and upright
+- Replaces 9.2.3: data-foldside or data-foldup (not cover): .dialog:has(.pfgrid) 75vw, .pfgrid 5 columns, gap 10, labels 14 / 12 px.

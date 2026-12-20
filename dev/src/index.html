@@ -1056,12 +1056,12 @@ input,select,textarea{font-size:16px}
 .pf img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;background:#000}
 .pf span{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf small{font-size:10px;color:var(--sub)}
-/* 9.2.3 her: foldable inside screen sideways - the picture lists (Cats, People, Frigate+) take 70 % of the screen width,
-   pictures at least twice as big (5 a row if they fit, else 4) */
-:root[data-foldside]:not([data-cover]) .dialog:has(.pfgrid){max-width:70vw;width:70vw}
-:root[data-foldside]:not([data-cover]) .dialog .pfgrid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
-:root[data-foldside]:not([data-cover]) .dialog .pf span{font-size:14px}
-:root[data-foldside]:not([data-cover]) .dialog .pf small{font-size:12px}
+/* 9.2.4 her: foldable inside screen, sideways and upright - the picture lists (Cats, People, Frigate+) take 75 % of the
+   screen width, 5 pictures a row */
+:root:is([data-foldside],[data-foldup]):not([data-cover]) .dialog:has(.pfgrid){max-width:75vw;width:75vw}
+:root:is([data-foldside],[data-foldup]):not([data-cover]) .dialog .pfgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+:root:is([data-foldside],[data-foldup]):not([data-cover]) .dialog .pf span{font-size:14px}
+:root:is([data-foldside],[data-foldup]):not([data-cover]) .dialog .pf small{font-size:12px}
 .pfbar{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--track);margin-top:6px}
 .pfbar .chips{display:flex;flex-wrap:wrap;gap:8px}
 .lbl.pfhead{display:flex;align-items:center;gap:10px}
