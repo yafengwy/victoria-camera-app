@@ -1401,3 +1401,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.8 — Prep Kitchen power button also switches the Tapo
 - TAPO_PRIV maps a Frigate camera to its HA switch key: prep_kitchen -> pk_cam (app-nginx.conf /ha/dev/do/pk_cam_on|off -> switch.turn_on|off switch.prep_kitchen; on = picture, off = Tapo privacy mode). camset enabled: on = Tapo first, Frigate 2 s later; off = Frigate first, Tapo 1 s later. Log "tapo privacy". Add the new Master Bedroom Tapo here when it arrives.
+
+## 2026-12-19 watchdog: Nest stream half up
+- Her report: Backyard (Nest) no picture in Frigate for a day after its power was switched off/on. go2rtc nest/webrtc producer was live (browsers watched it), Frigate ffmpeg on rtsp 8554/nest_backyard timed out every 10 s. nest_fix(): a nest_* camera on in Frigate with fps < 1 for 5 checks while go2rtc holds a producer with receivers gets its go2rtc stream PATCHed again from Frigate config (NEST_FIX = DBA_FIX for the named streams). Max every 30 min per camera, 6/day; no producer (camera offline, e.g. the old Master Bedroom Nest) = left alone. Log lines "nest stream half up ... resetting" / "nest streams reset".

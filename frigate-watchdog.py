@@ -613,6 +613,54 @@ def doorbell_audio(st):
     log('doorbell streams reset: ' + out[:150])
 
 
+# 2026-12-19 her report: Backyard (Nest) had no picture in Frigate for a day after its power was switched off and on.
+# go2rtc was still connected to Google (nest/webrtc producer receiving H264 + sound, browsers watched it live), but
+# Frigate's ffmpeg on rtsp://127.0.0.1:8554/nest_backyard timed out every 10 s ("Failed reading RTSP data: Connection
+# timed out") - the stream was half up. A Nest camera that is on in Frigate, has no frames for 5 checks in a row while
+# go2rtc does hold a live Google producer, gets its go2rtc stream set again from Frigate's config (same as the doorbell
+# sound fix): only that camera pauses a few seconds. At most every 30 min per camera, 6 a day. A Nest camera with no
+# Google producer at all (camera offline) is left alone - resetting cannot help it.
+NEST_RUNS, NEST_GAP, NEST_DAY = 5, 1800, 6
+NEST_CHECK = (
+    "import json,sys,urllib.request as u,urllib.parse as q\n"
+    "for n in sys.argv[1:]:\n"
+    "  try:\n"
+    "    d=json.load(u.urlopen('http://127.0.0.1:1984/api/streams?src='+q.quote(n,safe=''),timeout=5))\n"
+    "    ps=d.get('producers') or []\n"
+    "    ok=any(p.get('receivers') for p in ps)\n"
+    "    print(n, 'up' if ok else 'none')\n"
+    "  except Exception: print(n,'none')\n")
+NEST_FIX = DBA_FIX.replace("  if ss.get('doorbell'): break\n", "  if ss: break\n").replace(
+    "for n in ('doorbell','doorbell_sub'):\n", "import sys\nfor n in sys.argv[1:]:\n")
+
+
+def nest_fix(dead, st):
+    nd = [c for c in dead if c.startswith('nest_')]
+    runs = st.setdefault('nest_runs', {})
+    for c in list(runs):
+        if c not in nd: del runs[c]
+    if not nd:
+        return
+    res = sh(['docker', 'exec', 'frigate', 'python3', '-c', NEST_CHECK] + nd, 30)
+    half = [ln.split()[0] for ln in res.splitlines() if ln.strip().endswith(' up')]
+    for c in nd:
+        runs[c] = runs.get(c, 0) + 1 if c in half else 0
+    now = time.time(); hist = st.setdefault('nest_resets', {})
+    go = []
+    for c in half:
+        if runs.get(c, 0) < NEST_RUNS: continue
+        day = [t for t in hist.get(c, []) if now - t < 86400]
+        if (day and now - day[-1] < NEST_GAP) or len(day) >= NEST_DAY:
+            hist[c] = day; continue
+        hist[c] = day + [now]; runs[c] = 0; go.append(c)
+    if not go:
+        return
+    json.dump(st, open(STATE, 'w'))   # saved first: never twice
+    log('nest stream half up (Google connected, Frigate no frames for %d min): resetting %s' % (NEST_RUNS, ', '.join(go)))
+    out = sh(['docker', 'exec', 'frigate', 'python3', '-c', NEST_FIX] + go, 40).strip().replace('\n', ' ')
+    log('nest streams reset: ' + out[:150])
+
+
 def main():
     try:
         st = json.load(open(STATE))
@@ -727,6 +775,10 @@ def main():
             doorbell_audio(st)
         except Exception as x:
             log('doorbell sound check error: ' + repr(x)[:150])
+        try:
+            nest_fix(dead, st)
+        except Exception as x:
+            log('nest stream check error: ' + repr(x)[:150])
         storage_check(st)
     health(dead, st, stats)
     json.dump(st, open(STATE, 'w'))
