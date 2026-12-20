@@ -1442,3 +1442,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.1.9 — PetKit match up to 2 min after the end
 - Her 团团 12-18 19:50 (11 s alert) had PetKit 19:51:08, past end+30 s: the alert ends while the cat is still in the box. Petkit.match window is now [start - 30 s (weight) / 1 min (turning), end + 2 min], nearest to the end.
+
+## 9.1.10 — time always on the picture; stall nudge; top icon order
+- .evclk (alert clips, 如厕记录) and .fulltm (full screen) always show (5.4.7 hide-with-buttons rule removed, her request), all screens.
+- hlsLog: non-fatal bufferStalledError, video meant to play and not moved 1 s later -> currentTime +0.1 and play (max 5), log "stuck after stall, nudged on". From her log: Upstairs Living alert playing at 39.1, stall 1.4 s later with 35.6-75.2 loaded, nothing until her tap.
+- Home top icons: Alerts, Review, More, Settings (matches cover side bar).

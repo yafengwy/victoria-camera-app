@@ -1132,8 +1132,7 @@ html.ios .evmedia .skip5.b10,html.ios .evmedia .skip5.f10{display:none}html.ios 
 .evmedia.ctlon .skip5,.ltvid.ctlon .skip5{opacity:1;pointer-events:auto}.skip5:active{background:rgba(18,22,24,.8)}
 /* 5.4.7 her rule: the time on the picture shows and hides together with the buttons (alert clips, 如厕记录, full screen);
    while the 如厕记录 bar is dragged the time shows so the finger has a reading */
-.evmedia:not(.ctlon) .evclk,.ltvid:not(.ctlon):not(.drag) .evclk{opacity:0}
-.full:not(.ui) .fulltm{display:none}
+/* 9.1.10 her: the time on the picture now always shows (no longer hides with the buttons), on every screen */
 .evclk{position:absolute;left:8px;top:8px;z-index:3;padding:2px 7px;border-radius:5px;background:rgba(18,22,24,.66);color:#fff;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 .evmedia img,.evmedia video{width:100%;height:100%;object-fit:cover;display:block}
 .evmedia .evnm{position:absolute;left:4px;bottom:4px;z-index:3;height:26px;padding:0 9px;border-radius:13px;font-size:12px;font-weight:700;white-space:nowrap;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;display:block;line-height:26px;pointer-events:none}
@@ -3468,7 +3467,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.1.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.1.10 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -3523,6 +3522,12 @@ function hlsLog(h, H, tag) {
   let n = 0;
   h.on(H.Events.ERROR, (ev, d) => { if (d && d.details === 'mediaSourceRequiresReset' && Playback.apple()) { const m = /(?:video|clip|review video) ([a-z0-9_]+)/.exec(tag) || /^alert clip ([a-z0-9_]+)/.exec(tag); if (m && !Playback.natCam[Playback.cam0(m[1])]) { Playback.natCam[Playback.cam0(m[1])] = 1; Dbg.log(tag, 'picture size changes: built-in player for this camera from now on'); } }
     if (n++ < 6) Dbg.log(tag, 'hls error', d.type, d.details, d.fatal ? 'fatal' : '', d.response && d.response.code ? 'http ' + d.response.code : '', d.frag ? 'part ' + d.frag.sn : ''); });
+  /* 9.1.10: her Upstairs Living alert stopped right after it started ("bufferStalledError" with 30 s already loaded) until
+     she tapped; if it still has not moved 1 s later while meant to play, step 0.1 s on and play (up to 5 times) */
+  h.on(H.Events.ERROR, (ev, d) => { if (!d || d.fatal || d.details !== 'bufferStalledError') return; const v = h.media; if (!v) return; const t0 = v.currentTime;
+    setTimeout(() => { if (!h.media || v._up || Math.abs(v.currentTime - t0) > 0.05 || (h._stf = (h._stf || 0) + 1) > 5) return;
+      Dbg.log(tag, 'stuck after stall, nudged on', 'at ' + t0.toFixed(1), v.paused ? 'was paused' : 'was playing', 'loaded ' + bufTxt(v));
+      try { v.currentTime = t0 + 0.1; v.play().catch(() => {}); } catch (x) {} }, 1000); });
   /* 4.5.5: a broken piece in the middle of a recording (Doorbell 15:25: "Failed to send video packet for decoding")
      stopped the clip for good. Up to 3 times: reset the decoder and go on 2 s later, past the broken piece. */
   h.on(H.Events.ERROR, (ev, d) => { if (!d || !d.fatal || d.type !== 'mediaError') return; h._rec = (h._rec || 0) + 1; if (h._rec > 3) return;
@@ -5949,9 +5954,10 @@ function viewHome() {
   Data.cams.forEach(c => { if (!groups.includes(c.group)) groups.push(c.group); });
   const n = cols();
   let h = '<header class="top"><div class="brand">' + I.logo + 'Victoria&#39;s Home</div><div class="topicons">' +
-    '<button class="ic" data-act="more" aria-label="More" aria-expanded="' + !!S.more + '">' + I.extras + '</button>' +
+    /* 9.1.10 her: Alerts, Review, More, Settings (the same order as the cover screen's side bar) */
     '<button class="ic" data-act="go" data-v="events" aria-label="All Alerts">' + I.bell + '</button>' +
     '<button class="ic" data-act="go" data-v="review" aria-label="Review All Cameras">' + I.review + '</button>' +
+    '<button class="ic" data-act="more" aria-label="More" aria-expanded="' + !!S.more + '">' + I.extras + '</button>' +
     '<button class="ic" data-act="modal" data-v="settings" aria-label="Settings">' + I.gear + '</button></div></header>' + (S.more ? moreMenu() : '') + '<main class="main">' + snoozeBanner() + waitBanner();
   groups.forEach(g => {
     /* cameras that are off go to the end of their group; the rest keep their order */
@@ -8867,7 +8873,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.1.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.1.10 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9244,7 +9250,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.1.9');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.1.10');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9261,7 +9267,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.1.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.1.10\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10811,7 +10817,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.1.9';
+    const BUILD = '9.1.10';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
