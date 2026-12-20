@@ -8085,7 +8085,7 @@ function labAll(e, p, f) {
   const names = String(e.who || '').split(' · ').filter(Boolean);
   const rule = (Data.alertRule || {})[e.cam], hot = e.interesting && rule && rule.labels.length ? o => rule.labels.includes(String(o).toLowerCase()) : null;
   const seen = new Set(), os = [];
-  (e.objs && e.objs.length ? e.objs : [e.label]).forEach(o => { const k = String(o).toLowerCase(); if (!seen.has(k) && (!f || objOn(f, o)) && (!hot || hot(o))) { seen.add(k); os.push(o); } });
+  (e.objs && e.objs.length ? e.objs : [e.label]).forEach(o => { const k = String(o).toLowerCase(); if (!seen.has(k) && (!f || objOn(f, o)) && (!hot || hot(o) || ANIMALS.includes(k))) { seen.add(k); os.push(o); } });   /* 8.10.9 her: an animal in the alert is always named (a person walking a dog = "Person And Dog"), even when it is not one of the camera's alert labels */
   /* 3.1.3: a name already says what it is: one kind with names shows only the names ("胖胖", not "胖胖 And Cat") */
   if (names.length && new Set(os.map(o => String(o).toLowerCase())).size <= 1) return andJoin([...new Set(names.map(String))]);
   const all = [...names, ...os.sort((a, b) => objRank(a) - objRank(b)).map(objName)];

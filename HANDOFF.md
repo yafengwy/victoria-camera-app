@@ -1404,3 +1404,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 2026-12-19 watchdog: Nest stream half up
 - Her report: Backyard (Nest) no picture in Frigate for a day after its power was switched off/on. go2rtc nest/webrtc producer was live (browsers watched it), Frigate ffmpeg on rtsp 8554/nest_backyard timed out every 10 s. nest_fix(): a nest_* camera on in Frigate with fps < 1 for 5 checks while go2rtc holds a producer with receivers gets its go2rtc stream PATCHed again from Frigate config (NEST_FIX = DBA_FIX for the named streams). Max every 30 min per camera, 6/day; no producer (camera offline, e.g. the old Master Bedroom Nest) = left alone. Log lines "nest stream half up ... resetting" / "nest streams reset".
+
+## 8.10.9 — animals always named in alert titles
+- labAll: on an Interesting alert only the camera's alert labels were named, so a person walking a dog showed "Person". Animals (ANIMALS) are now always kept: "Person And Dog". Other objects (e.g. a parked car) are still left out as before.
