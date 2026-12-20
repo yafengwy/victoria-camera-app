@@ -4928,7 +4928,7 @@ function ltThumb(g, sel) {
     '<img src="' + g.img + '" alt="" loading="lazy">' +
     '<b class="ltcam ' + (g.cam === 'closet' ? 'cl' : 'lb') + '">' + Litter.camName(g.cam) + '</b>' +
     (sel ? '<i class="ltck">' + (on ? I.check : '') + '</i>' : g.cut || cw ? '<i class="ltseg">✂︎' + (g.ps.length > 1 ? ' ' + g.ps.length + ' 段' : '') + '</i>' : g.ps.length > 1 ? '<i class="ltseg">' + g.ps.length + ' 段</i>' : '') +
-    '<span class="ltbot"><b>' + hm(g.t) + '</b><em>' + Litter.dur(g) + (g.lb ? ' · ' + (g.pk && g.name && g.pk !== g.name ? g.pk + ' ' : '') + g.lb + ' lb' : '') + '</em><u class="' + (cw ? (cw === '💩 便便' ? 'pp' : '') : g.poop ? 'pp' : g.rot ? 'q' : (g.name && !g.out) || (g.mark && g.mark !== 'cut') ? '' : 'q') + '">' + esc(cw ? cw : g.poop ? '💩 便便' : g.rot ? '猫砂盆转动' : g.motion ? (g.cut ? g.name || '没认出' : g.mark ? g.name || objName(g.mark) : 'Motion') : g.out ? '不是猫' : g.name || '没认出') + '</u></span></button>';
+    '<span class="ltbot"><b>' + hm(g.t) + '</b><em>' + Litter.dur(g) + (g.lb ? ' · ' + (g.pk && g.name && g.pk !== g.name ? g.pk + ' ' : '') + g.lb.toFixed(2) + ' lb' : '') + '</em><u class="' + (cw ? (cw === '💩 便便' ? 'pp' : '') : g.poop ? 'pp' : g.rot ? 'q' : (g.name && !g.out) || (g.mark && g.mark !== 'cut') ? '' : 'q') + '">' + esc(cw ? cw : g.poop ? '💩 便便' : g.rot ? '猫砂盆转动' : g.motion ? (g.cut ? g.name || '没认出' : g.mark ? g.name || objName(g.mark) : 'Motion') : g.out ? '不是猫' : g.name || '没认出') + '</u></span></button>';
 }
 function modalLitter() {
   const shell = (title, body, back) => '<div class="scrim" data-act="close" role="presentation"><div class="dialog ltd" role="dialog" aria-label="' + title + '" data-stop="1">' +
