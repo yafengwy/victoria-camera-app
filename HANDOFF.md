@@ -1422,3 +1422,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.1.3 — PetKit log
 - 9.1.2 log on her phone: "petkit no history for fishtofu/riceball" (request OK, the sensors not in the answer). Log "petkit HA gave <n> lists: <entity> <count>, ..." added to see which entity ids HA returns.
+
+## 9.1.4 — PetKit history end time
+- Cause (her log "petkit HA gave 0 lists"): HA /api/history/period/<start> returns only 1 day after start when end_time is missing; start was 32 days back, past the recorder keep, so empty. App now sends &end=<now+5min>; app-nginx.conf validates $arg_end and adds end_time.

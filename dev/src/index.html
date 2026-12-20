@@ -4677,7 +4677,7 @@ const Petkit = {
     if (this.uses && Date.now() - this.at < 60000) return;
     this.at = Date.now(); const t0 = Date.now() - 32 * DAY;
     try {
-      const r = await fetch(Frigate.base() + '/ha/litter?start=' + new Date(t0).toISOString().replace(/\.\d+Z$/, 'Z'), { credentials: 'include', cache: 'no-store' });
+      const r = await fetch(Frigate.base() + '/ha/litter?start=' + new Date(t0).toISOString().replace(/\.\d+Z$/, 'Z') + '&end=' + new Date(Date.now() + 5 * MIN).toISOString().replace(/\.\d+Z$/, 'Z'), { credentials: 'include', cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       const hs = await r.json(), uses = [], off = [];
       const ent = h => (h && h[0] && h[0].entity_id) || '';
