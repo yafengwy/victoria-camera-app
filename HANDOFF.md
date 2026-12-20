@@ -1419,3 +1419,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.1.2 — PetKit time format
 - last_use_date states like "2026-12-19 22:03:24" (space, no zone) are made ISO (T, home time) before Date.parse - iPhone Safari returns NaN for the space form. Logs: "petkit uses N", "petkit no history for <cat>", "petkit times not read <cat> <n> <sample>", "petkit history failed <status>".
+
+## 9.1.3 — PetKit log
+- 9.1.2 log on her phone: "petkit no history for fishtofu/riceball" (request OK, the sensors not in the answer). Log "petkit HA gave <n> lists: <entity> <count>, ..." added to see which entity ids HA returns.

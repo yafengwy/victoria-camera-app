@@ -4681,6 +4681,7 @@ const Petkit = {
       if (!r.ok) throw new Error(r.status);
       const hs = await r.json(), uses = [], off = [];
       const ent = h => (h && h[0] && h[0].entity_id) || '';
+      Dbg.log('petkit HA gave', Array.isArray(hs) ? hs.length + ' lists: ' + hs.map(h => ent(h) + ' ' + (h || []).length).join(', ') : typeof hs);
       Object.keys(this.CATS).forEach(k => {
         const dh = hs.find(h => ent(h) === 'sensor.litterbox_' + k + '_last_use_date') || [], wh = hs.find(h => ent(h) === 'sensor.' + k + '_last_weight_measurement') || [];
         const ws = wh.map(x => ({ at: Date.parse(x.last_changed), lb: parseFloat(x.state) })).filter(x => x.lb > 0);
