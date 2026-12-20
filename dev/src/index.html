@@ -1062,6 +1062,9 @@ input,select,textarea{font-size:16px}
 :root:is([data-foldside],[data-foldup]):not([data-cover]) .dialog .pfgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 :root:is([data-foldside],[data-foldup]):not([data-cover]) .dialog .pf span{font-size:14px}
 :root:is([data-foldside],[data-foldup]):not([data-cover]) .dialog .pf small{font-size:12px}
+/* 9.2.5 her: upright 80 % wide, 4 a row */
+:root[data-foldup]:not([data-cover]) .dialog:has(.pfgrid){max-width:80vw;width:80vw}
+:root[data-foldup]:not([data-cover]) .dialog .pfgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .pfbar{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--track);margin-top:6px}
 .pfbar .chips{display:flex;flex-wrap:wrap;gap:8px}
 .lbl.pfhead{display:flex;align-items:center;gap:10px}

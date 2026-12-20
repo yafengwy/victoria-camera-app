@@ -1459,3 +1459,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.2.4 — picture lists 75 %, 5 a row, foldable sideways and upright
 - Replaces 9.2.3: data-foldside or data-foldup (not cover): .dialog:has(.pfgrid) 75vw, .pfgrid 5 columns, gap 10, labels 14 / 12 px.
+
+## 9.2.5 — upright picture lists 80 %, 4 a row
+- data-foldup (not cover): .dialog:has(.pfgrid) 80vw, .pfgrid 4 columns. Sideways stays 75vw, 5 a row.
