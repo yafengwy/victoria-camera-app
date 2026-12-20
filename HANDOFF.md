@@ -1416,3 +1416,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.1.1 — PetKit weight within 30 s
 - Weight shown when the box's use is within 30 s of the visit; "猫砂盆转动" still needs no use within 1 min. History is re-read on every load (60 s), so late records fill in earlier visits.
 - HA (delivered as files): Camera Notifications + Camera Cat Names skip a litter_box animal 3-8 min after the last PetKit use (box online) = the box turning; Camera Cat Names also sends Victoria a Time Sensitive "❗❗<cat> 18 小时没用猫砂盆了" (template trigger per cat, only while the sensor is not unavailable).
+
+## 9.1.2 — PetKit time format
+- last_use_date states like "2026-12-19 22:03:24" (space, no zone) are made ISO (T, home time) before Date.parse - iPhone Safari returns NaN for the space form. Logs: "petkit uses N", "petkit no history for <cat>", "petkit times not read <cat> <n> <sample>", "petkit history failed <status>".

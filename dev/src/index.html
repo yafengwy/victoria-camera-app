@@ -4684,11 +4684,15 @@ const Petkit = {
       Object.keys(this.CATS).forEach(k => {
         const dh = hs.find(h => ent(h) === 'sensor.litterbox_' + k + '_last_use_date') || [], wh = hs.find(h => ent(h) === 'sensor.' + k + '_last_weight_measurement') || [];
         const ws = wh.map(x => ({ at: Date.parse(x.last_changed), lb: parseFloat(x.state) })).filter(x => x.lb > 0);
+        let bad = 0; if (!dh.length) Dbg.log('petkit no history for', k);
         dh.forEach((x, i) => { const at = Date.parse(x.last_changed), nx = dh[i + 1] ? Date.parse(dh[i + 1].last_changed) : Date.now();
           if (x.state === 'unavailable' || x.state === 'unknown') { off.push([at, nx]); return; }
-          const t = Date.parse(x.state); if (!(t > 0)) return;
+          /* 9.1.2: the box's time can come as "2026-12-19 22:03:24" (no T, no zone): iPhone Safari cannot read that, so
+             it is made "2026-12-19T22:03:24" (read as home time) */
+          const sv = String(x.state).trim().replace(/^(\d{4}-\d\d-\d\d) (\d)/, '$1T$2'), t = Date.parse(sv); if (!(t > 0)) { bad++; return; }
           const w = ws.filter(y => Math.abs(y.at - at) < 10 * MIN).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
           uses.push({ cat: this.CATS[k], t, lb: w ? w.lb : null }); });
+        if (bad) Dbg.log('petkit times not read', k, bad, String((dh[dh.length - 1] || {}).state).slice(0, 30));
       });
       this.uses = uses.sort((a, b) => a.t - b.t); this.off = off; this.t0 = t0;
       Dbg.log('petkit uses', uses.length, 'offline stretches', off.length);

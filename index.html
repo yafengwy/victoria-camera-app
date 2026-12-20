@@ -3468,7 +3468,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.1.1 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.1.2 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -4684,11 +4684,15 @@ const Petkit = {
       Object.keys(this.CATS).forEach(k => {
         const dh = hs.find(h => ent(h) === 'sensor.litterbox_' + k + '_last_use_date') || [], wh = hs.find(h => ent(h) === 'sensor.' + k + '_last_weight_measurement') || [];
         const ws = wh.map(x => ({ at: Date.parse(x.last_changed), lb: parseFloat(x.state) })).filter(x => x.lb > 0);
+        let bad = 0; if (!dh.length) Dbg.log('petkit no history for', k);
         dh.forEach((x, i) => { const at = Date.parse(x.last_changed), nx = dh[i + 1] ? Date.parse(dh[i + 1].last_changed) : Date.now();
           if (x.state === 'unavailable' || x.state === 'unknown') { off.push([at, nx]); return; }
-          const t = Date.parse(x.state); if (!(t > 0)) return;
+          /* 9.1.2: the box's time can come as "2026-12-19 22:03:24" (no T, no zone): iPhone Safari cannot read that, so
+             it is made "2026-12-19T22:03:24" (read as home time) */
+          const sv = String(x.state).trim().replace(/^(\d{4}-\d\d-\d\d) (\d)/, '$1T$2'), t = Date.parse(sv); if (!(t > 0)) { bad++; return; }
           const w = ws.filter(y => Math.abs(y.at - at) < 10 * MIN).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
           uses.push({ cat: this.CATS[k], t, lb: w ? w.lb : null }); });
+        if (bad) Dbg.log('petkit times not read', k, bad, String((dh[dh.length - 1] || {}).state).slice(0, 30));
       });
       this.uses = uses.sort((a, b) => a.t - b.t); this.off = off; this.t0 = t0;
       Dbg.log('petkit uses', uses.length, 'offline stretches', off.length);
@@ -8854,7 +8858,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.1.1 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.1.2 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9228,7 +9232,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.1.1');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.1.2');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9245,7 +9249,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.1.1\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.1.2\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10795,7 +10799,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.1.1';
+    const BUILD = '9.1.2';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
