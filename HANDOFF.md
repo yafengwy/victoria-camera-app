@@ -1465,3 +1465,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.2.6 — Train Model "N New" kept
 - CatPics.filed is a getter/setter on store ctfiled (localStorage), so the count survives reloads / updates; reset to 0 by Train Model as before. Filing itself (categorize) was always saved in Frigate at once.
+
+## 9.2.7 — upright picture lists 80 % high
+- data-foldup: .dialog:has(.pfgrid) height and max-height 80dvh.
