@@ -4614,7 +4614,10 @@ const FpQ = {
   ids() { return this.list().map(x => decodeURIComponent(x.p.split('/')[3] || '')); }
 };
 const CatPics = {
-  train: null, ds: {}, filed: 0,
+  train: null, ds: {},
+  /* 9.2.6 her: the "N New" count on Train Model is kept on the phone, so an app update / closing the app does not lose it
+     (the pictures themselves were always filed in Frigate at once) */
+  get filed() { return store.get('ctfiled', 0); }, set filed(v) { store.set('ctfiled', Math.max(0, v | 0)); },
   url: (f) => Frigate.base() + '/clips/' + encodeURIComponent(CatFix.model) + '/train/' + encodeURIComponent(f),
   async load() {
     if (!CatFix.model) return;
