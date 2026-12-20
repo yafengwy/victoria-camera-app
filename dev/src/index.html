@@ -4796,7 +4796,8 @@ const Litter = {
            late fills in the earlier visits by itself */
         const u = Petkit.match(G.t, G.end, 30000);
         if (u) { G.lb = u.lb; G.pk = u.cat; }
-        else if (!Petkit.match(G.t, G.end) && !motion && !g.hand && G.end < now() - 2 * MIN && Petkit.online(G.t, G.end)) { G.rot = true; G.visit = false; }
+        /* 9.1.7 her: a visit she named in 是谁 is never "turning" (mark "visit" on its alerts) */
+        else if (!Petkit.match(G.t, G.end) && !motion && !g.hand && !ps.some(p => marks[p.id] === 'visit') && G.end < now() - 2 * MIN && Petkit.online(G.t, G.end)) { G.rot = true; G.visit = false; }
       }
       return G;
     }).filter((g, i, A) => tab !== 'all' || g.cut || g.id === S.ltSel || !A.some(c => c.cut && c.cam === g.cam && c.t < g.end && c.end > g.t))   /* 7.9.10: on 全部 her cut pieces stand in for what they were cut from */
@@ -5003,7 +5004,7 @@ function modalLitter() {
         '<button class="chip ltpp" data-act="ltcutwho2" data-v="poop" aria-pressed="' + g.poop + '"' + (busy ? ' disabled' : '') + '>💩 便便</button></div>' :
       /* 7.10.8 her: 是谁 on every visit (Motion too), with 💩 便便 beside the cats */
       '<div class="lbl">是谁' + (g.ps.length > 1 ? '（改了 ' + g.ps.length + ' 段一起改）' : '') + '</div><div class="ltwho">' +
-      Litter.names().map(n => '<button class="chip" data-act="ltname" data-v="' + esc(n) + '" aria-pressed="' + (!g.poop && g.name === n) + '"' + (busy ? ' disabled' : '') + '>' + esc(n) + '</button>').join('') +
+      Litter.names().map(n => '<button class="chip" data-act="ltname" data-v="' + esc(n) + '" aria-pressed="' + (!g.poop && !g.rot && g.name === n) + '"' + (busy ? ' disabled' : '') + '>' + esc(n) + '</button>').join('') +
       '<button class="chip ltpp" data-act="ltpoopopen" aria-pressed="' + g.poop + '"' + (busy ? ' disabled' : '') + '>💩 便便</button></div>' +
       (g.ps.length > 1 ? '<button class="btn ltsplit" data-act="ltsplit"' + (busy ? ' disabled' : '') + '>拆开</button>' : '')), 'ltback');
   }
@@ -9196,6 +9197,9 @@ const ACT = {
       try { const r = await CatFix.save(k, d.v, true, true); if (!r.ok) ok = false; taught += r.taught || 0; } catch (x) { ok = false; }
       whoOf(p); const de = Data.events.find(x => x.id === p.id); if (de && de !== p) whoOf(de);
     }
+    /* 9.1.7 her: naming it says it was a cat, so it never shows as 猫砂盆转动 (kept on the mini PC with her marks) */
+    const al = g.ps.filter(p => !p.motion && p.cam === 'litter_box').map(p => p.id);
+    if (al.length) { try { await Litter.post('mark', al, 'visit'); } catch (x) { ok = false; } }
     Litter.busy = false; Dbg.log('litter name', d.v, g.ps.length + ' parts', ok ? 'ok' : 'not all taken', 'taught ' + taught);
     toast('已存为 ' + d.v + (taught ? ' · 认猫里点 Train Model 学习' : '') + (ok ? '' : ' · Frigate 没全部收下')); render();
   },

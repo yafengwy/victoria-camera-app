@@ -1431,3 +1431,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.1.6 — weight top right
 - 如厕记录 tiles: the top-right .ltseg now shows only the PetKit weight ("11.99 lb", PetKit cat name first if it differs); ✂︎ and "N 段" removed; bottom row unchanged (time, length, name).
+
+## 9.1.7 — 是谁 overrides 猫砂盆转动
+- ltname also posts mark "visit" on the visit's litter_box alert ids (existing /ctl/litter mark op, no server change); Litter.groups never sets rot when any part has marks[id] === "visit". In the detail, no 是谁 chip is lit while the visit shows as 猫砂盆转动. Tested with mock: marked visit counts in the day summary.
