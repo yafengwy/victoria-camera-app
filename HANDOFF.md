@@ -1412,3 +1412,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - app-nginx.conf /ha/litter?start=<UTC> -> HA history (minimal, no attributes) of sensor.litterbox_{fishtofu,riceball}_last_use_date, sensor.{fishtofu,riceball}_last_weight_measurement, sensor.litterbox_{fishtofu,riceball}_last_use_duration (fishtofu = 胖胖, riceball = 团团). Petkit.load (with Litter.load, 60 s): uses = each last_use_date state (its value = use time) + the weight that changed within 10 min of it; offline = unavailable/unknown stretches.
 - Litter.groups, 猫砂盆 only: a use within [start - 1 min, end + 1 min] -> "· 9.2 lb" after the length (the PetKit cat's name too if it differs); none, box online, visit ended > 2 min ago, not motion / poop / cut / her merge -> rot: label "猫砂盆转动", not counted in the day summary. She still picks / cuts / marks poop herself.
 - To do in HA (needs her current Camera Cat Names YAML): no push for a turning box; 18 h without a use -> Time Sensitive to Victoria, not while PetKit is offline.
+
+## 8.10.11 — PetKit weight within 30 s
+- Weight shown when the box's use is within 30 s of the visit; "猫砂盆转动" still needs no use within 1 min. History is re-read on every load (60 s), so late records fill in earlier visits.
+- HA (delivered as files): Camera Notifications + Camera Cat Names skip a litter_box animal 3-8 min after the last PetKit use (box online) = the box turning; Camera Cat Names also sends Victoria a Time Sensitive "❗❗<cat> 18 小时没用猫砂盆了" (template trigger per cat, only while the sensor is not unavailable).

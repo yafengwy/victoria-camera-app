@@ -4696,7 +4696,7 @@ const Petkit = {
     } catch (x) { Dbg.log('petkit history failed', x && x.message); }
   },
   /* the box's use within [a - 1 min, b + 1 min], nearest to a */
-  match(a, b) { return (this.uses || []).filter(u => u.t >= a - MIN && u.t <= b + MIN).sort((x, y) => Math.abs(x.t - a) - Math.abs(y.t - a))[0] || null; },
+  match(a, b, m) { m = m || MIN; return (this.uses || []).filter(u => u.t >= a - m && u.t <= b + m).sort((x, y) => Math.abs(x.t - a) - Math.abs(y.t - a))[0] || null; },
   online(a, b) { return !!this.uses && a > this.t0 && !this.off.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); }
 };
 const Litter = {
@@ -4786,9 +4786,12 @@ const Litter = {
       const G = { id: ps[0].id, ps, cam: ps[0].cam, t: ps[0].t, end: Math.max(...ps.map(p => p.end)), name: poop ? '' : name, img: ps[0].img, visit: !poop && ps.some(p => p.inAll && !rm.has(p.id)), out: ps.every(p => rm.has(p.id)), motion, mark, poop, cut };
       /* 8.10.10 PetKit: weight of the box's use, or "猫砂盆转动" (see Petkit) */
       if (G.cam === 'litter_box' && !poop && !cut && !(motion && !mark)) {
-        const u = Petkit.match(G.t, G.end);
+        /* 8.10.11 her: the weight is put on when the box's use is within 30 s of the visit (they differ by seconds);
+           "turning" still needs no use within 1 min. Every load re-reads the box's history, so a record that came
+           late fills in the earlier visits by itself */
+        const u = Petkit.match(G.t, G.end, 30000);
         if (u) { G.lb = u.lb; G.pk = u.cat; }
-        else if (!motion && !g.hand && G.end < now() - 2 * MIN && Petkit.online(G.t, G.end)) { G.rot = true; G.visit = false; }
+        else if (!Petkit.match(G.t, G.end) && !motion && !g.hand && G.end < now() - 2 * MIN && Petkit.online(G.t, G.end)) { G.rot = true; G.visit = false; }
       }
       return G;
     }).filter((g, i, A) => tab !== 'all' || g.cut || g.id === S.ltSel || !A.some(c => c.cut && c.cam === g.cam && c.t < g.end && c.end > g.t))   /* 7.9.10: on 全部 her cut pieces stand in for what they were cut from */
