@@ -1447,3 +1447,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - .evclk (alert clips, 如厕记录) and .fulltm (full screen) always show (5.4.7 hide-with-buttons rule removed, her request), all screens.
 - hlsLog: non-fatal bufferStalledError, video meant to play and not moved 1 s later -> currentTime +0.1 and play (max 5), log "stuck after stall, nudged on". From her log: Upstairs Living alert playing at 39.1, stall 1.4 s later with 35.6-75.2 loaded, nothing until her tap.
 - Home top icons: Alerts, Review, More, Settings (matches cover side bar).
+
+## 9.1.11 — Review opened log
+- Her Review opens empty until Reset (cause not visible from code). go(review) logs 1.5 s later: cams shown/total, sel, filter, time, list, layout, tiles, pictures loaded.

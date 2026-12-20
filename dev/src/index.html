@@ -9226,7 +9226,9 @@ const ACT = {
     Litter.busy = false; S.ltSel = null; Dbg.log('litter not a visit', g.ps.length + ' parts', plus ? 'frigate+' : '', rmv ? 'removed' : '', ok ? 'ok' : 'not all taken');
     toast((plus ? '已发给 Frigate+' : '') + (plus && rmv ? ' · ' : '') + (rmv ? '已从如厕记录删掉' : '') + (ok ? '' : ' · 有一部分没成功')); render(); bigBack();   /* 7.10.3 her: back where she was in the list, not the top */
   },
-  go(d) { S.view = d.v; S.modal = null; S.more = false; S.evPop = null; render(); window.scrollTo(0, 0); },
+  go(d) { S.view = d.v; S.modal = null; S.more = false; S.evPop = null; render(); window.scrollTo(0, 0);
+    /* 9.1.11: her Review opens empty until Reset - what it opened with goes to the log */
+    if (d.v === 'review') setTimeout(() => { try { const R = S.rv || {}; Dbg.log('review opened', 'cams ' + rvCams().length + '/' + Data.cams.length, 'sel ' + JSON.stringify(R.sel), 'filter ' + JSON.stringify(R.f), 'time ' + (R.t == null ? 'live' : new Date(R.t).toLocaleString()), 'list ' + !!R.list, 'layout ' + rvLay(), 'tiles ' + document.querySelectorAll('.rvcam').length, 'pictures ' + [...document.querySelectorAll('.rvcam img')].filter(i => i.naturalWidth > 0).length); } catch (x) { Dbg.log('review opened log failed', x && x.message); } }, 1500); },
   /* 6.7.6: ping = 3 tiny requests (version.txt), speed = one 4 MB file (speed.bin, made by the mini PC); goes to the log */
   async speedtest() {
     if (S.netBusy) return; S.netBusy = true; S.netSpeed = ''; render();
