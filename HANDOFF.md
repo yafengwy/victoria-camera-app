@@ -1450,3 +1450,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.2.1 — Review opened log
 - Her Review opens empty until Reset (cause not visible from code). go(review) logs 1.5 s later: cams shown/total, sel, filter, time, list, layout, tiles, pictures loaded.
+
+## 9.2.2 — Alerts opened log
+- It was Alerts (not Review) that opens empty until Reset. go(events) logs 1.5 s later: alerts loaded, passing filters, day, S.filt, cards in page, scroll, cards on screen.
