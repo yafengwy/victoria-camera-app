@@ -1434,3 +1434,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.1.7 — 是谁 overrides 猫砂盆转动
 - ltname also posts mark "visit" on the visit's litter_box alert ids (existing /ctl/litter mark op, no server change); Litter.groups never sets rot when any part has marks[id] === "visit". In the detail, no 是谁 chip is lit while the visit shows as 猫砂盆转动. Tested with mock: marked visit counts in the day summary.
+
+## 9.1.8 — weight names the cat; cut pieces get weight
+- Weight rule (her): < 9.5 lb = 胖胖, > 11 lb = 团团; overrides Frigate's name (G.byLb), not her 是谁 (mark visit) nor her cut pieces.
+- Cut pieces now get the PetKit weight (were skipped: her 07:40:54 cut piece vs PetKit 07:42:06); never "turning".
+- Petkit.match sorts by nearness to the visit end (PetKit time = when the cat leaves). Window still [start-30 s, end+30 s] for weight, 1 min for turning.
