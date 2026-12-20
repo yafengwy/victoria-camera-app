@@ -1407,3 +1407,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 8.10.9 — animals always named in alert titles
 - labAll: on an Interesting alert only the camera's alert labels were named, so a person walking a dog showed "Person". Animals (ANIMALS) are now always kept: "Person And Dog". Other objects (e.g. a parked car) are still left out as before.
+
+## 8.10.10 — PetKit records in the 如厕记录
+- app-nginx.conf /ha/litter?start=<UTC> -> HA history (minimal, no attributes) of sensor.litterbox_{fishtofu,riceball}_last_use_date, sensor.{fishtofu,riceball}_last_weight_measurement, sensor.litterbox_{fishtofu,riceball}_last_use_duration (fishtofu = 胖胖, riceball = 团团). Petkit.load (with Litter.load, 60 s): uses = each last_use_date state (its value = use time) + the weight that changed within 10 min of it; offline = unavailable/unknown stretches.
+- Litter.groups, 猫砂盆 only: a use within [start - 1 min, end + 1 min] -> "· 9.2 lb" after the length (the PetKit cat's name too if it differs); none, box online, visit ended > 2 min ago, not motion / poop / cut / her merge -> rot: label "猫砂盆转动", not counted in the day summary. She still picks / cuts / marks poop herself.
+- To do in HA (needs her current Camera Cat Names YAML): no push for a turning box; 18 h without a use -> Time Sensitive to Victoria, not while PetKit is offline.

@@ -3468,7 +3468,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 8.10.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 8.10.10 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -4666,6 +4666,39 @@ function modalCats() {
    - tap a visit: play it, 是谁 (names every part, teaches the Cats model one picture each, as Fix does), 不是如厕
      (Frigate+ "not a cat / not a dog" and / or removed from the log; both ticked by default)
    Her hand-made joins, splits and removals live on the mini PC (/ctl/litter), so every phone sees the same log. */
+/* 8.10.10 her: the PetKit box's own records (Home Assistant: each cat's last use time and last weight) for the 如厕记录.
+   A visit gets "· 9.2 lb" when the box recorded a use within 1 min of it; a 猫砂盆 "cat" with no use recorded within
+   1 min (box online, the visit over 2 min ago so the record had time to arrive) is the box turning: "猫砂盆转动", not
+   counted as a visit. While the box is offline nothing is changed. fishtofu = 胖胖, riceball = 团团 */
+const Petkit = {
+  CATS: { fishtofu: '胖胖', riceball: '团团' },
+  uses: null, off: [], at: 0, t0: 0,
+  async load() {
+    if (this.uses && Date.now() - this.at < 60000) return;
+    this.at = Date.now(); const t0 = Date.now() - 32 * DAY;
+    try {
+      const r = await fetch(Frigate.base() + '/ha/litter?start=' + new Date(t0).toISOString().replace(/\.\d+Z$/, 'Z'), { credentials: 'include', cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const hs = await r.json(), uses = [], off = [];
+      const ent = h => (h && h[0] && h[0].entity_id) || '';
+      Object.keys(this.CATS).forEach(k => {
+        const dh = hs.find(h => ent(h) === 'sensor.litterbox_' + k + '_last_use_date') || [], wh = hs.find(h => ent(h) === 'sensor.' + k + '_last_weight_measurement') || [];
+        const ws = wh.map(x => ({ at: Date.parse(x.last_changed), lb: parseFloat(x.state) })).filter(x => x.lb > 0);
+        dh.forEach((x, i) => { const at = Date.parse(x.last_changed), nx = dh[i + 1] ? Date.parse(dh[i + 1].last_changed) : Date.now();
+          if (x.state === 'unavailable' || x.state === 'unknown') { off.push([at, nx]); return; }
+          const t = Date.parse(x.state); if (!(t > 0)) return;
+          const w = ws.filter(y => Math.abs(y.at - at) < 10 * MIN).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0];
+          uses.push({ cat: this.CATS[k], t, lb: w ? w.lb : null }); });
+      });
+      this.uses = uses.sort((a, b) => a.t - b.t); this.off = off; this.t0 = t0;
+      Dbg.log('petkit uses', uses.length, 'offline stretches', off.length);
+      if (S.modal === 'litter') render();
+    } catch (x) { Dbg.log('petkit history failed', x && x.message); }
+  },
+  /* the box's use within [a - 1 min, b + 1 min], nearest to a */
+  match(a, b) { return (this.uses || []).filter(u => u.t >= a - MIN && u.t <= b + MIN).sort((x, y) => Math.abs(x.t - a) - Math.abs(y.t - a))[0] || null; },
+  online(a, b) { return !!this.uses && a > this.t0 && !this.off.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); }
+};
 const Litter = {
   rows: null, at: 0, busy: false, st: { merge: [], solo: [], removed: [] },
   GAP: 3 * MIN, CAMS: ['litter_box', 'closet'],
@@ -4692,7 +4725,7 @@ const Litter = {
       e.end = Math.max(e.end || e.t, e.t); e.inAll = anim && (r.camera === 'litter_box' || spot); e.spot = spot;
       out.push(e);
     });
-    this.rows = out.sort((a, b) => a.t - b.t); this.at = Date.now();
+    this.rows = out.sort((a, b) => a.t - b.t); this.at = Date.now(); Petkit.load();
     Dbg.log('litter loaded', out.length, 'visits from', (rows || []).length, 'alerts', 'merged', this.st.merge.length, 'removed', this.st.removed.length);
   },
   nameOf(e) { const ns = this.names(); return String(e.who || '').split(' · ').find(x => ns.includes(x)) || ''; },
@@ -4750,7 +4783,14 @@ const Litter = {
       const name = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
       /* visit = it counts in the day's 胖胖 ×N · 团团 ×N (only what 全部 shows); out = taken out of 全部 by her */
       const motion = ps.every(p => p.motion), mark = motion ? ps[0].mark || '' : '', poop = ps.every(p => p.poop), cut = ps.every(p => p.cut);
-      return { id: ps[0].id, ps, cam: ps[0].cam, t: ps[0].t, end: Math.max(...ps.map(p => p.end)), name: poop ? '' : name, img: ps[0].img, visit: !poop && ps.some(p => p.inAll && !rm.has(p.id)), out: ps.every(p => rm.has(p.id)), motion, mark, poop, cut };
+      const G = { id: ps[0].id, ps, cam: ps[0].cam, t: ps[0].t, end: Math.max(...ps.map(p => p.end)), name: poop ? '' : name, img: ps[0].img, visit: !poop && ps.some(p => p.inAll && !rm.has(p.id)), out: ps.every(p => rm.has(p.id)), motion, mark, poop, cut };
+      /* 8.10.10 PetKit: weight of the box's use, or "猫砂盆转动" (see Petkit) */
+      if (G.cam === 'litter_box' && !poop && !cut && !(motion && !mark)) {
+        const u = Petkit.match(G.t, G.end);
+        if (u) { G.lb = u.lb; G.pk = u.cat; }
+        else if (!motion && !g.hand && G.end < now() - 2 * MIN && Petkit.online(G.t, G.end)) { G.rot = true; G.visit = false; }
+      }
+      return G;
     }).filter((g, i, A) => tab !== 'all' || g.cut || g.id === S.ltSel || !A.some(c => c.cut && c.cam === g.cam && c.t < g.end && c.end > g.t))   /* 7.9.10: on 全部 her cut pieces stand in for what they were cut from */
       .sort((a, b) => b.t - a.t);
   },
@@ -4777,7 +4817,7 @@ const Litter = {
     return n === 0 ? '今天' : n === 1 ? '昨天' : (d.getMonth() + 1) + '月' + d.getDate() + '日 · 周' + '日一二三四五六'[d.getDay()];
   },
   summary(gs) {
-    const c = {}; let un = 0, mo = 0, po = 0; gs.forEach(g => { if (g.poop) { po++; return; } if (g.motion && !g.visit) { mo++; return; } if (!g.visit) return; if (g.name) c[g.name] = (c[g.name] || 0) + 1; else un++; });
+    const c = {}; let un = 0, mo = 0, po = 0; gs.forEach(g => { if (g.poop) { po++; return; } if (g.rot) return; if (g.motion && !g.visit) { mo++; return; } if (!g.visit) return; if (g.name) c[g.name] = (c[g.name] || 0) + 1; else un++; });
     const parts = this.names().filter(n => c[n]).map(n => n + ' ×' + c[n]); if (un) parts.push('没认出 ×' + un); if (po) parts.push('💩 ×' + po); if (mo) parts.push('Motion ×' + mo); return parts.join(' · ');
   },
   camName: c => c === 'litter_box' ? '猫砂盆' : 'Closet',
@@ -4880,7 +4920,7 @@ function ltThumb(g, sel) {
     '<img src="' + g.img + '" alt="" loading="lazy">' +
     '<b class="ltcam ' + (g.cam === 'closet' ? 'cl' : 'lb') + '">' + Litter.camName(g.cam) + '</b>' +
     (sel ? '<i class="ltck">' + (on ? I.check : '') + '</i>' : g.cut || cw ? '<i class="ltseg">✂︎' + (g.ps.length > 1 ? ' ' + g.ps.length + ' 段' : '') + '</i>' : g.ps.length > 1 ? '<i class="ltseg">' + g.ps.length + ' 段</i>' : '') +
-    '<span class="ltbot"><b>' + hm(g.t) + '</b><em>' + Litter.dur(g) + '</em><u class="' + (cw ? (cw === '💩 便便' ? 'pp' : '') : g.poop ? 'pp' : (g.name && !g.out) || (g.mark && g.mark !== 'cut') ? '' : 'q') + '">' + esc(cw ? cw : g.poop ? '💩 便便' : g.motion ? (g.cut ? g.name || '没认出' : g.mark ? g.name || objName(g.mark) : 'Motion') : g.out ? '不是猫' : g.name || '没认出') + '</u></span></button>';
+    '<span class="ltbot"><b>' + hm(g.t) + '</b><em>' + Litter.dur(g) + (g.lb ? ' · ' + (g.pk && g.name && g.pk !== g.name ? g.pk + ' ' : '') + g.lb + ' lb' : '') + '</em><u class="' + (cw ? (cw === '💩 便便' ? 'pp' : '') : g.poop ? 'pp' : g.rot ? 'q' : (g.name && !g.out) || (g.mark && g.mark !== 'cut') ? '' : 'q') + '">' + esc(cw ? cw : g.poop ? '💩 便便' : g.rot ? '猫砂盆转动' : g.motion ? (g.cut ? g.name || '没认出' : g.mark ? g.name || objName(g.mark) : 'Motion') : g.out ? '不是猫' : g.name || '没认出') + '</u></span></button>';
 }
 function modalLitter() {
   const shell = (title, body, back) => '<div class="scrim" data-act="close" role="presentation"><div class="dialog ltd" role="dialog" aria-label="' + title + '" data-stop="1">' +
@@ -8811,7 +8851,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.10.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 8.10.10 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9185,7 +9225,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.10.9');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 8.10.10');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9202,7 +9242,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 8.10.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 8.10.10\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10752,7 +10792,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '8.10.9';
+    const BUILD = '8.10.10';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
