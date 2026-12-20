@@ -1453,3 +1453,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.2.2 — Alerts opened log
 - It was Alerts (not Review) that opens empty until Reset. go(events) logs 1.5 s later: alerts loaded, passing filters, day, S.filt, cards in page, scroll, cards on screen.
+
+## 9.2.3 — bigger picture lists, foldable sideways
+- data-foldside (not cover): a .dialog holding .pfgrid (Cats, People, Frigate+) is 70vw wide; .pfgrid minmax(148px) (twice 74, gives 4 a row at 951 px), labels 14 / 12 px.
