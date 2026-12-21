@@ -129,10 +129,13 @@ def ha_check(st):
     # notifications stalled: outdoor alerts but Camera Notifications quiet
     try:
         cn = by.get('Camera Notifications'); last_cn = ts((cn or {}).get('attributes', {}).get('last_triggered'))
-        rv = get('/review?severity=alert&after=%d&cameras=%s&limit=50' % (now - 7200, ','.join(OUTDOOR)))
+        # 2026-12-21 her: alerts while gardener mode was on are quiet on purpose, so only alerts after it went off count
+        g = next((x for x in states if x['entity_id'] == 'input_boolean.gardener_3_hrs'), None)
+        gard = bool(g) and g['state'] == 'on'
+        since = max(now - 7200, ts(g.get('last_changed')) if g else 0)
+        rv = get('/review?severity=alert&after=%d&cameras=%s&limit=50' % (since, ','.join(OUTDOOR)))
         n_out = len(rv if isinstance(rv, list) else [])
-        L.append('Outdoor Alerts In 2 h: %d · Camera Notifications Last Run %s' % (n_out, hhmm(last_cn) if last_cn else 'never'))
-        gard = any(x['entity_id'] == 'input_boolean.gardener_3_hrs' and x['state'] == 'on' for x in states)
+        L.append('Outdoor Alerts In 2 h (after gardener mode): %d · Camera Notifications Last Run %s' % (n_out, hhmm(last_cn) if last_cn else 'never'))
         if cn and n_out >= 3 and now - last_cn > 7200 and not gard:
             alert(st, 'stalled', '摄像头通知好像停了', '户外 2 小时内有 %d 个提醒，但 Camera Notifications 从 %s 起没运行过' % (n_out, hhmm(last_cn) if last_cn else '很久'))
     except Exception as x:
