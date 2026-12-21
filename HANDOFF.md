@@ -1492,3 +1492,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.3.1 — Closet clips into 记录, zoomed to the Poop Spot
 - Closet detail: button 放进记录 / 已放进记录 (ltrec) marks the alert ids "visit" (unmark to take out); Poop Spot alerts show a disabled 在记录里 (they are in by themselves). Litter.groups: pass on all also takes marks visit; G.visit counts them.
 - On 记录 (S.ltCam all) Closet tiles and the player are zoomed to LT_SPOT.closet (same box as clipwait SPOTS / the model): ltZoom(cam, aspect) sizes the img/video (16:9 picture) so the box fills a 4:3 tile or the 16:9 player.
+
+## 9.3.2 — Closet zoom fix
+- ltZoom style adds position:absolute and max-width/max-height:none: the page-wide img{max-width:100%} capped the width, so the whole Closet picture was squeezed into the tile instead of zoomed.
