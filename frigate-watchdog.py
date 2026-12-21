@@ -66,6 +66,35 @@ def hhmm(t):
         return '?'
 
 
+# 2026-12-21 (her: Closet Cat Poop said "clean" for today's poop, very sure, after training): Frigate's own
+# classification models in the Mini PC Log every 10 min - pictures per class in the dataset (and newest), when the
+# model was last trained (model file time), and the newest pictures it judged (file names carry the answer and score).
+CLS_PY = r'''
+import os, time, glob
+C = "/media/frigate/clips"
+for d in sorted(glob.glob(C + "/*/dataset")):
+    name = d.split("/")[-2]
+    cls = sorted(x for x in os.listdir(d) if os.path.isdir(os.path.join(d, x)))
+    parts = []
+    for c in cls:
+        fs = [os.path.join(d, c, f) for f in os.listdir(os.path.join(d, c))]
+        new = max((os.path.getmtime(f) for f in fs), default=0)
+        parts.append("%s %d (newest %s)" % (c, len(fs), time.strftime("%m-%d %H:%M", time.localtime(new)) if new else "-"))
+    m = [f for f in glob.glob("/config/model_cache/" + name + "/*") if os.path.isfile(f)]
+    tr = max((os.path.getmtime(f) for f in m), default=0)
+    print("%s: %s · trained %s" % (name, " · ".join(parts), time.strftime("%m-%d %H:%M", time.localtime(tr)) if tr else "never"))
+    t = os.path.join(C, name, "train")
+    if os.path.isdir(t):
+        fs = sorted(os.listdir(t), key=lambda f: os.path.getmtime(os.path.join(t, f)))[-8:]
+        print("  newest judged: " + (" | ".join(fs) or "none"))
+'''
+
+
+def cls_check(st):
+    out = sh(['docker', 'exec', '-e', 'TZ=America/Los_Angeles', 'frigate', 'python3', '-c', CLS_PY], 30).strip()
+    st['cls_lines'] = out.splitlines()[:40] or ['No classification models found']
+
+
 def ha_check(st):
     now = time.time()
     L = ['MQTT (Frigate -> Home Assistant): ' + ('Connected' if st.get('mqtt_runs', 0) == 0 else 'NOT CONNECTED for %d min' % st['mqtt_runs'])]
@@ -531,6 +560,7 @@ def health(dead, st, stats):
     c10 = counts(t10)
     down = down_alerts(dead, st, t10)
     L += ['', '== Home Assistant (Every 2 Min, %s) ==' % hhmm(st.get('ha_at', 0))] + (st.get('ha_lines') or ['Not checked yet'])
+    L += ['', '== Frigate Classification Models (Every 10 Min, %s) ==' % hhmm(st.get('cls_at', 0))] + (st.get('cls_lines') or ['Not checked yet'])
     L += ['', '== Last 10 Min ==', 'Decode Errors: ' + top(c10['dec'], 8), 'Camera Crashes: ' + top(c10['crash'], 8), 'Recordings Discarded: ' + top(c10['disc'], 8)]
     cw = sh(['docker', 'logs', 'clipwait', '--since', '10m'])
     L.append('Notification Clips: %d Made · %d Failed' % (cw.count(' made '), cw.count('FAILED') + cw.count('failed')))
@@ -886,6 +916,12 @@ def main():
             ha_check(st)
         except Exception as x:
             log('home assistant check error: ' + repr(x)[:150])
+    if time.time() - st.get('cls_at', 0) >= 590:
+        st['cls_at'] = time.time()
+        try:
+            cls_check(st)
+        except Exception as x:
+            log('classification check error: ' + repr(x)[:150])
     health(dead, st, stats)
     json.dump(st, open(STATE, 'w'))
 
