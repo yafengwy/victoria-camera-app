@@ -1482,3 +1482,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## Watchdog: MQTT
 - 2026-12-20 Frigate logged "MQTT disconnected" 17:51 and never reconnected (it logs nothing on connect), HA got no alerts for hours. Watchdog reads /proc/net/tcp(6) in the frigate container for an ESTABLISHED connection to cfg mqtt port; none for 5 checks -> restart Frigate (30 min gap, max 4 a day for this). Logs "MQTT: Frigate has no connection ..." on the first miss.
+
+## Watchdog: Home Assistant section + phone alerts (2026-12-21)
+- Mini PC Log gets "== Home Assistant ==" every 2 min: MQTT state, the camera automations (state, last run, running), every *poop* entity, camera mode, gardener, vacation, alarm, outdoor alerts in 2 h vs Camera Notifications last run. HA key from ha-auth.conf.
+- Alerts via webhook vh-minipc-alert-... (HA automation "Mini PC Alert", delivered as file): MQTT down 3 min; a listed automation not on; >=3 outdoor alerts in 2 h but Camera Notifications quiet 2 h (Gardener off). Each kind max every 3 h; logged "phone alert: ...".

@@ -27,6 +27,88 @@ API = 'http://127.0.0.1:5000/api'
 HOOK = 'http://192.168.1.252:8123/api/webhook/vh-camera-down-6a53d96d5efbd590'
 DOWN_MIN, DOWN_EVERY = 1200, 3 * 3600   # 2026-10-15 her choice: 20 minutes, every camera (Master Bedroom no longer left out); HA sends it silently
 QUIET = set()
+# 2026-12-21 (her request, after MQTT was down 17:51-20:16 unnoticed): a Home Assistant section in the Mini PC Log
+# (MQTT, the camera automations' last runs, Closet Cat Poop's current answer, modes) refreshed every 2 minutes, and
+# phone alerts through HA automation "Mini PC Alert" (webhook) when: Frigate has no MQTT connection for 3 min, a
+# camera automation is off / unavailable, or outdoor cameras had 3+ alerts in 2 h while Camera Notifications did not
+# run for 2 h (Gardener Mode off). Each alert at most every 3 hours. The HA key is read from ha-auth.conf (never shown).
+ALERT_HOOK = 'http://192.168.1.252:8123/api/webhook/vh-minipc-alert-4c1e9a7b2d5f8e30'
+HA = 'http://192.168.1.252:8123'
+HA_AUTOS = ['Camera Notifications', 'Camera Cat Names', 'Closet Cat Poop Notification', 'Camera Cat Poop Spot Closet',
+            'Camera Waiting Delivery', 'Camera Samsung Video', 'Doorbell Press Notification', 'Camera Mode Auto',
+            'Camera Mode Indoor Cameras', 'Camera No Picture']
+OUTDOOR = ['front_door', 'doorbell', 'driveway', 'right_yard_front', 'right_yard_back', 'nest_backyard', 'left_yard']
+
+
+def ha_get(path):
+    tok = re.search(r'Bearer ([^"\s;]+)', open(os.path.join(D, 'ha-auth.conf')).read()).group(1)
+    req = urllib.request.Request(HA + path, headers={'Authorization': 'Bearer ' + tok})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.load(r)
+
+
+def alert(st, key, title, msg):
+    al = st.setdefault('alerts', {})
+    if time.time() - al.get(key, 0) < 3 * 3600:
+        return
+    try:
+        req = urllib.request.Request(ALERT_HOOK, data=json.dumps({'title': title, 'message': msg}).encode(), headers={'Content-Type': 'application/json'}, method='POST')
+        urllib.request.urlopen(req, timeout=8).read()
+        al[key] = time.time(); log('phone alert: ' + title + ' - ' + msg)
+    except Exception as x:
+        log('phone alert failed (%s): %s' % (title, repr(x)[:120]))
+
+
+def hhmm(t):
+    try:
+        return (datetime.fromtimestamp(t, TZ) if TZ else datetime.fromtimestamp(t)).strftime('%m-%d %H:%M')
+    except Exception:
+        return '?'
+
+
+def ha_check(st):
+    now = time.time()
+    L = ['MQTT (Frigate -> Home Assistant): ' + ('Connected' if st.get('mqtt_runs', 0) == 0 else 'NOT CONNECTED for %d min' % st['mqtt_runs'])]
+    if st.get('mqtt_runs', 0) >= 3:
+        alert(st, 'mqtt', 'Frigate 和 HA 断开了', 'MQTT 已经断了 %d 分钟，摄像头通知都发不出来；5 分钟时会自动重启 Frigate' % st['mqtt_runs'])
+    try:
+        states = ha_get('/api/states')
+    except Exception as x:
+        st['ha_fail'] = st.get('ha_fail', 0) + 1
+        L.append('Home Assistant: NOT ANSWERING (%d checks): %s' % (st['ha_fail'], repr(x)[:100]))
+        st['ha_lines'] = L; return
+    st['ha_fail'] = 0
+    by = {}
+    for x in states:
+        a = x.get('attributes') or {}
+        if x['entity_id'].startswith('automation.'):
+            by.setdefault(a.get('friendly_name'), x)
+    ts = lambda v: calendar.timegm(time.strptime(v[:19], '%Y-%m-%dT%H:%M:%S')) if v else 0
+    L.append('Automations (state · last run · running now):')
+    for n in HA_AUTOS:
+        x = by.get(n)
+        if not x:
+            L.append('  %s: NOT FOUND' % n); continue
+        a = x['attributes']; lt = ts(a.get('last_triggered'))
+        L.append('  %s: %s · %s · %s' % (n, x['state'], hhmm(lt) if lt else 'never', a.get('current', '?')))
+        if x['state'] != 'on':
+            alert(st, 'auto-' + n, n + ' 没有在运行', '这个自动化现在是 %s，它负责的通知不会发' % x['state'])
+    for x in states:
+        e = x['entity_id']
+        if (re.search(r'poop', e) and not e.startswith('automation.')) or e in ('input_select.camera_mode', 'input_boolean.gardener_3_hrs', 'input_boolean.vacation_mode', 'alarm_control_panel.215'):
+            L.append('  %s = %s · since %s' % (e, x['state'], hhmm(ts(x.get('last_changed')))))
+    # notifications stalled: outdoor alerts but Camera Notifications quiet
+    try:
+        cn = by.get('Camera Notifications'); last_cn = ts((cn or {}).get('attributes', {}).get('last_triggered'))
+        rv = get('/review?severity=alert&after=%d&cameras=%s&limit=50' % (now - 7200, ','.join(OUTDOOR)))
+        n_out = len(rv if isinstance(rv, list) else [])
+        L.append('Outdoor Alerts In 2 h: %d · Camera Notifications Last Run %s' % (n_out, hhmm(last_cn) if last_cn else 'never'))
+        gard = any(x['entity_id'] == 'input_boolean.gardener_3_hrs' and x['state'] == 'on' for x in states)
+        if cn and n_out >= 3 and now - last_cn > 7200 and not gard:
+            alert(st, 'stalled', '摄像头通知好像停了', '户外 2 小时内有 %d 个提醒，但 Camera Notifications 从 %s 起没运行过' % (n_out, hhmm(last_cn) if last_cn else '很久'))
+    except Exception as x:
+        L.append('Outdoor alert check error: ' + repr(x)[:100])
+    st['ha_lines'] = L
 # Daily fresh start at 4:00 California time (her choice): the Furbo and Xiaomi bridges, then Frigate, so stuck camera
 # sessions and decoders start clean once a day. All cameras pause about 2 minutes.
 DAILY_HOUR = 4   # turned off in Google Home on purpose; take it out of here when it is back on
@@ -448,6 +530,7 @@ def health(dead, st, stats):
     t10 = sh(['docker', 'logs', 'frigate', '--since', '10m'])
     c10 = counts(t10)
     down = down_alerts(dead, st, t10)
+    L += ['', '== Home Assistant (Every 2 Min, %s) ==' % hhmm(st.get('ha_at', 0))] + (st.get('ha_lines') or ['Not checked yet'])
     L += ['', '== Last 10 Min ==', 'Decode Errors: ' + top(c10['dec'], 8), 'Camera Crashes: ' + top(c10['crash'], 8), 'Recordings Discarded: ' + top(c10['disc'], 8)]
     cw = sh(['docker', 'logs', 'clipwait', '--since', '10m'])
     L.append('Notification Clips: %d Made · %d Failed' % (cw.count(' made '), cw.count('FAILED') + cw.count('failed')))
@@ -797,6 +880,12 @@ def main():
         except Exception as x:
             log('nest stream check error: ' + repr(x)[:150])
         storage_check(st)
+    if time.time() - st.get('ha_at', 0) >= 110:
+        st['ha_at'] = time.time()
+        try:
+            ha_check(st)
+        except Exception as x:
+            log('home assistant check error: ' + repr(x)[:150])
     health(dead, st, stats)
     json.dump(st, open(STATE, 'w'))
 
