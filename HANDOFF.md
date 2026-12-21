@@ -1475,3 +1475,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.2.9 — waste bin full
 - /ha/litter also returns binary_sensor.mao_sha_pen_er_lou_wastebin_filled. Petkit.full = its "on" stretches; a litter_box visit with no PetKit use inside a full stretch gets G.full: keeps the picture name, top right "Bin Full", never "turning".
 - HA (file): Camera Cat Names 18 h reminder skips while the bin is full and counts from when it was emptied.
+
+## 9.2.10 — bin line, Bin Full chip
+- 如厕记录 top line (Petkit.binLine): full now "垃圾盒满了 · 从 HH:MM 开始 · 打开晃一晃" (brown), else "上次倒空 / 晃过 HH:MM · 一般 N 小时后又满 · 大约 … 该晃一晃" from the middle of the last 10 emptied->full times (needs 3).
+- Chip "Bin Full · N" (only when there are some) lists the Bin Full visits so she can check the picture names.

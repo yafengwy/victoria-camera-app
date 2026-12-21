@@ -1056,6 +1056,7 @@ input,select,textarea{font-size:16px}
 .pf img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;background:#000}
 .pf span{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf small{font-size:10px;color:var(--sub)}
+.ltbin{margin:0 0 8px;padding:8px 12px;border-radius:12px;background:var(--track);color:var(--head-fg);font-size:13px;font-weight:700}.ltbin.on{background:#8a4b0f;color:#fff}   /* 9.2.10 */
 /* 9.2.4 her: foldable inside screen, sideways and upright - the picture lists (Cats, People, Frigate+) take 75 % of the
    screen width, 5 pictures a row */
 :root:is([data-foldside],[data-foldup]):not([data-cover]) .dialog:has(.pfgrid){max-width:75vw;width:75vw}
@@ -3476,7 +3477,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.2.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.2.10 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -4716,6 +4717,7 @@ const Petkit = {
          and no weight, so those visits keep the picture's name and are marked "Bin Full", never "turning" */
       const fh = hs.find(h => ent(h) === 'binary_sensor.mao_sha_pen_er_lou_wastebin_filled') || [], full = [];
       fh.forEach((x, i) => { if (x.state === 'on') full.push([Date.parse(x.last_changed), fh[i + 1] ? Date.parse(fh[i + 1].last_changed) : Date.now()]); });
+      this.fullNow = !!(fh.length && fh[fh.length - 1].state === 'on'); this.lastOff = this.fullNow ? 0 : (fh.length ? Date.parse(fh[fh.length - 1].last_changed) : 0);
       this.uses = uses.sort((a, b) => a.t - b.t); this.off = off; this.full = full; this.t0 = t0;
       Dbg.log('petkit uses', uses.length, 'offline stretches', off.length, 'bin full stretches', full.length);
       if (S.modal === 'litter') render();
@@ -4725,6 +4727,16 @@ const Petkit = {
   /* 9.1.8: PetKit's time is when the cat leaves (her 07:40:54 59 s visit = PetKit 07:42:06), so nearest to the end b */
   /* 9.1.9: up to 2 min after the end (her 团团 12-18 19:50 11 s alert, PetKit 19:51:08: Frigate's alert ends while the cat is still inside) */
   match(a, b, m) { m = m || MIN; return (this.uses || []).filter(u => u.t >= a - m && u.t <= b + Math.max(m, 2 * MIN)).sort((x, y) => Math.abs(x.t - b) - Math.abs(y.t - b))[0] || null; },
+  /* 9.2.10 her: one line on top of 如厕记录 - full now (since when), or when it is likely full again (the usual time from
+     emptied/shaken to full, middle of the last 10, needs 3); she shakes the box to make it go down */
+  binLine() {
+    const f = this.full || [];
+    if (this.fullNow && f.length) return '<div class="ltbin on">垃圾盒满了 · 从 ' + hm(f[f.length - 1][0]) + ' 开始 · 打开晃一晃</div>';
+    const gaps = []; for (let i = 0; i + 1 < f.length; i++) gaps.push(f[i + 1][0] - f[i][1]);
+    const g = gaps.slice(-10).sort((a, b) => a - b); if (g.length < 3 || !this.lastOff) return '';
+    const mid = g[g.length >> 1], at = this.lastOff + mid, h = Math.round(mid / 3600000 * 10) / 10;
+    return '<div class="ltbin">上次倒空 / 晃过 ' + hm(this.lastOff) + ' · 一般 ' + h + ' 小时后又满 · 大约 ' + (Litter.dayKey(at) !== Litter.dayKey(Date.now()) ? Litter.dayName(at) + ' ' : '') + hm(at) + ' 该晃一晃</div>';
+  },
   isFull(a, b) { return this.full.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); },
   online(a, b) { return !!this.uses && a > this.t0 && !this.off.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); }
 };
@@ -5037,7 +5049,7 @@ function modalLitter() {
       '<button class="chip ltpp" data-act="ltpoopopen" aria-pressed="' + g.poop + '"' + (busy ? ' disabled' : '') + '>💩 便便</button></div>' +
       (g.ps.length > 1 ? '<button class="btn ltsplit" data-act="ltsplit"' + (busy ? ' disabled' : '') + '>拆开</button>' : '')), 'ltback');
   }
-  const cam = S.ltCam || 'all', gs = all.filter(g => cam === 'all' || g.cam === cam), sel = S.ltPick;
+  const nFull = all.filter(g => g.full).length, cam = S.ltCam === 'full' && !nFull ? 'all' : S.ltCam || 'all', gs = all.filter(g => cam === 'all' || (cam === 'full' ? g.full : g.cam === cam)), sel = S.ltPick;
   let body = '';
   if (sel) {
     const ids = Object.keys(sel).filter(k => sel[k]), cams = new Set(all.filter(g => sel[g.id]).map(g => g.cam));
@@ -5046,7 +5058,7 @@ function modalLitter() {
     else body += S.ltDelAsk && ids.length
       ? '<div class="ltpickbar ltdelask"><span>从 Frigate 删除 ' + ids.length + ' 条？视频和图片都会删掉，不能恢复</span><button class="btn" data-act="ltdelno">取消</button><button class="btn pfred" data-act="ltdel"' + (Litter.busy ? ' disabled' : '') + '>' + (Litter.busy ? '删除中…' : '删除') + '</button></div>'
       : '<div class="ltpickbar"><span>已选 ' + ids.length + ' 条' + (cams.size > 1 ? ' · 只能合并同一个摄像头的' : '') + '</span><button class="btn" data-act="ltpickno">取消</button><button class="btn pfred" data-act="ltdelask"' + (!ids.length || Litter.busy ? ' disabled' : '') + '>删除</button><button class="btn solid" data-act="ltmerge"' + (ids.length < 2 || cams.size > 1 || Litter.busy ? ' disabled' : '') + '>合并</button></div>';
-  } else body += '<div class="ltchips">' + [['all', '记录'], ['litter_box', '猫砂盆'], ['closet', 'Closet']]   /* 7.10.2 her: 全部 → 记录 */.map(c => '<button class="chip" data-act="ltcam" data-v="' + c[0] + '" aria-pressed="' + (cam === c[0]) + '">' + c[1] + '</button>').join('') + '</div>';
+  } else body += Petkit.binLine() + '<div class="ltchips">' + [['all', '记录'], ['litter_box', '猫砂盆'], ['closet', 'Closet'], ...(nFull ? [['full', 'Bin Full · ' + nFull]] : [])]   /* 9.2.10 her: Bin Full ones on their own, to check the picture's names */   /* 7.10.2 her: 全部 → 记录 */.map(c => '<button class="chip" data-act="ltcam" data-v="' + c[0] + '" aria-pressed="' + (cam === c[0]) + '">' + c[1] + '</button>').join('') + '</div>';
   if (!gs.length) body += '<div class="wtnote" style="margin:0">' + (cam === 'litter_box' && Litter.moBusy ? '加载中…' : '最近 30 天还没有记录') + '</div>';
   const n = S.ltN || 60; let shown = 0, day = '', cur = [];
   const flush = () => { if (!cur.length) return; const sm = Litter.summary(cur); body += '<div class="ltday">' + Litter.dayName(cur[0].t) + (sm ? ' · <em>' + esc(sm) + '</em>' : '') + '</div><div class="ltgrid">' + cur.map(g => ltThumb(g, sel)).join('') + '</div>'; cur = []; };
@@ -8891,7 +8903,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.2.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.2.10 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9272,7 +9284,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.2.9');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.2.10');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9289,7 +9301,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.2.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.2.10\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -10839,7 +10851,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.2.9';
+    const BUILD = '9.2.10';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
