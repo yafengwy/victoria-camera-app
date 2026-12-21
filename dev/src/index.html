@@ -4689,7 +4689,7 @@ function modalCats() {
    counted as a visit. While the box is offline nothing is changed. fishtofu = 胖胖, riceball = 团团 */
 const Petkit = {
   CATS: { fishtofu: '胖胖', riceball: '团团' },
-  uses: null, off: [], at: 0, t0: 0,
+  uses: null, off: [], full: [], at: 0, t0: 0,
   async load() {
     if (this.uses && Date.now() - this.at < 60000) return;
     this.at = Date.now(); const t0 = Date.now() - 32 * DAY;
@@ -4712,8 +4712,12 @@ const Petkit = {
           uses.push({ cat: this.CATS[k], t, lb: w ? w.lb : null }); });
         if (bad) Dbg.log('petkit times not read', k, bad, String((dh[dh.length - 1] || {}).state).slice(0, 30));
       });
-      this.uses = uses.sort((a, b) => a.t - b.t); this.off = off; this.t0 = t0;
-      Dbg.log('petkit uses', uses.length, 'offline stretches', off.length);
+      /* 9.2.9 her: while the waste bin is full (binary_sensor ... wastebin_filled = on, "Problem") the box records no use
+         and no weight, so those visits keep the picture's name and are marked "Bin Full", never "turning" */
+      const fh = hs.find(h => ent(h) === 'binary_sensor.mao_sha_pen_er_lou_wastebin_filled') || [], full = [];
+      fh.forEach((x, i) => { if (x.state === 'on') full.push([Date.parse(x.last_changed), fh[i + 1] ? Date.parse(fh[i + 1].last_changed) : Date.now()]); });
+      this.uses = uses.sort((a, b) => a.t - b.t); this.off = off; this.full = full; this.t0 = t0;
+      Dbg.log('petkit uses', uses.length, 'offline stretches', off.length, 'bin full stretches', full.length);
       if (S.modal === 'litter') render();
     } catch (x) { Dbg.log('petkit history failed', x && x.message); }
   },
@@ -4721,6 +4725,7 @@ const Petkit = {
   /* 9.1.8: PetKit's time is when the cat leaves (her 07:40:54 59 s visit = PetKit 07:42:06), so nearest to the end b */
   /* 9.1.9: up to 2 min after the end (her 团团 12-18 19:50 11 s alert, PetKit 19:51:08: Frigate's alert ends while the cat is still inside) */
   match(a, b, m) { m = m || MIN; return (this.uses || []).filter(u => u.t >= a - m && u.t <= b + Math.max(m, 2 * MIN)).sort((x, y) => Math.abs(x.t - b) - Math.abs(y.t - b))[0] || null; },
+  isFull(a, b) { return this.full.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); },
   online(a, b) { return !!this.uses && a > this.t0 && !this.off.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); }
 };
 const Litter = {
@@ -4820,6 +4825,7 @@ const Litter = {
           const wn = u.lb < 9.5 ? '胖胖' : u.lb > 11 ? '团团' : '';
           if (wn && !cut && !ps.some(p => marks[p.id] === 'visit') && G.name !== wn) { G.name = wn; G.byLb = true; } }
         /* 9.1.7 her: a visit she named in 是谁 is never "turning" (mark "visit" on its alerts) */
+        else if (Petkit.isFull(G.t, G.end)) G.full = true;
         else if (!cut && !Petkit.match(G.t, G.end) && !motion && !g.hand && !ps.some(p => marks[p.id] === 'visit') && G.end < now() - 2 * MIN && Petkit.online(G.t, G.end)) { G.rot = true; G.visit = false; }
       }
       return G;
@@ -4952,7 +4958,7 @@ function ltThumb(g, sel) {
     '<img src="' + g.img + '" alt="" loading="lazy">' +
     '<b class="ltcam ' + (g.cam === 'closet' ? 'cl' : 'lb') + '">' + Litter.camName(g.cam) + '</b>' +
     /* 9.1.6 her: top right shows only the PetKit weight (no ✂︎ / N 段) */
-    (sel ? '<i class="ltck">' + (on ? I.check : '') + '</i>' : g.lb ? '<i class="ltseg">' + (g.pk && g.name && g.pk !== g.name ? esc(g.pk) + ' ' : '') + g.lb.toFixed(2) + ' lb</i>' : '') +
+    (sel ? '<i class="ltck">' + (on ? I.check : '') + '</i>' : g.lb ? '<i class="ltseg">' + (g.pk && g.name && g.pk !== g.name ? esc(g.pk) + ' ' : '') + g.lb.toFixed(2) + ' lb</i>' : g.full ? '<i class="ltseg">Bin Full</i>' : '') +
     '<span class="ltbot"><b>' + hm(g.t) + '</b><em>' + Litter.dur(g) + '</em><u class="' + (cw ? (cw === '💩 便便' ? 'pp' : '') : g.poop ? 'pp' : g.rot ? 'q' : (g.name && !g.out) || (g.mark && g.mark !== 'cut') ? '' : 'q') + '">' + esc(cw ? cw : g.poop ? '💩 便便' : g.rot ? '猫砂盆转动' : g.motion ? (g.cut ? g.name || '没认出' : g.mark ? g.name || objName(g.mark) : 'Motion') : g.out ? '不是猫' : g.name || '没认出') + '</u></span></button>';
 }
 function modalLitter() {

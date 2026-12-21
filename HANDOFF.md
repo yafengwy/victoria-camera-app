@@ -1471,3 +1471,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.2.8 — Duo sideways header 64 px
 - data-badge .top height 112 -> 64 (her: too much empty space; nothing she taps sits under iOS's badge besides the 4 top icons, which stay reachable).
+
+## 9.2.9 — waste bin full
+- /ha/litter also returns binary_sensor.mao_sha_pen_er_lou_wastebin_filled. Petkit.full = its "on" stretches; a litter_box visit with no PetKit use inside a full stretch gets G.full: keeps the picture name, top right "Bin Full", never "turning".
+- HA (file): Camera Cat Names 18 h reminder skips while the bin is full and counts from when it was emptied.
