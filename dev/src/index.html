@@ -4797,7 +4797,9 @@ const Litter = {
     /* 7.9.10 her design: "poop" = the litter box turning (she checks the droppings), "cut|<end>|<who>" on ids
        mo-cut-<camera>-<start> = a piece she cut out and named (a cat or poop); both live in marks on the mini PC */
     const pp = id => { const v = (this.st.marks || {})[id]; return !!v && String(v).split('|')[0] === 'poop'; };
-    const pass = e => tab === 'all' ? (e.inAll || pp(e.id)) && !rm.has(e.id) : e.cam === tab;
+    /* 9.2.11 her: a Closet alert she put into 记录 (button 放进记录) has mark "visit" and shows on 记录 too */
+    const vis = id => (this.st.marks || {})[id] === 'visit';
+    const pass = e => tab === 'all' ? (e.inAll || pp(e.id) || vis(e.id)) && !rm.has(e.id) : e.cam === tab;
     /* 5.2.7 motion stretches join the rows: on 猫砂盆 all the ones read, each with her Fix mark if any; on 全部 the
        ones she marked as an animal (from the mark alone, so they show without reading motion). A marked animal counts
        as a visit (没认出 until she joins it to a named one by hand); motion is never joined automatically */
@@ -4824,7 +4826,7 @@ const Litter = {
       const name = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
       /* visit = it counts in the day's 胖胖 ×N · 团团 ×N (only what 全部 shows); out = taken out of 全部 by her */
       const motion = ps.every(p => p.motion), mark = motion ? ps[0].mark || '' : '', poop = ps.every(p => p.poop), cut = ps.every(p => p.cut);
-      const G = { id: ps[0].id, ps, cam: ps[0].cam, t: ps[0].t, end: Math.max(...ps.map(p => p.end)), name: poop ? '' : name, img: ps[0].img, visit: !poop && ps.some(p => p.inAll && !rm.has(p.id)), out: ps.every(p => rm.has(p.id)), motion, mark, poop, cut };
+      const G = { id: ps[0].id, ps, cam: ps[0].cam, t: ps[0].t, end: Math.max(...ps.map(p => p.end)), name: poop ? '' : name, img: ps[0].img, visit: !poop && ps.some(p => (p.inAll || vis(p.id)) && !rm.has(p.id)), out: ps.every(p => rm.has(p.id)), motion, mark, poop, cut };
       /* 8.10.10 PetKit: weight of the box's use, or "猫砂盆转动" (see Petkit) */
       if (G.cam === 'litter_box' && !poop && !(motion && !mark)) {   /* 9.1.8: her cut pieces get the weight too */
         /* 9.1.1 her: the weight is put on when the box's use is within 30 s of the visit (they differ by seconds);
@@ -4962,12 +4964,20 @@ function modalCatHub() {
 }
 /* 5.2.7: what Fix offers for a motion stretch: every object Frigate tracks (her global object list) */
 function ltFixObjs() { const L = (Data.objs || []).map(o => String(o).toLowerCase()); return [...new Set(L.length ? L : ['cat', 'dog', 'person'])]; }
+/* 9.2.11 her: on 记录 a Closet clip is zoomed to the Poop Spot (the box the "Closet Cat Poop" model and the
+   notification picture use), for the tile (4:3) and the player (16:9); the camera picture is 16:9 */
+const LT_SPOT = { closet: [0.6356, 0.6002, 0.8558, 0.9916] };
+function ltZoom(cam, aspect) {
+  const b = LT_SPOT[cam]; if (!b || (S.ltCam || 'all') !== 'all') return '';
+  const h = b[3] - b[1], w = Math.min(1, aspect * h / (16 / 9)), x = Math.max(0, Math.min(1 - w, (b[0] + b[2]) / 2 - w / 2));
+  return ' style="inset:auto;object-fit:fill;width:' + (100 / w).toFixed(1) + '%;height:' + (100 / h).toFixed(1) + '%;left:' + (-x / w * 100).toFixed(1) + '%;top:' + (-b[1] / h * 100).toFixed(1) + '%"';
+}
 function ltThumb(g, sel) {
   const on = sel && sel[g.id];
   /* 7.10.2 her: on 猫砂盆 / Closet a visit she cut keeps its whole length, with ✂︎ and what she cut it into */
   const cw = g.cut ? '' : Litter.cutWho(g);
   return '<button class="ltth' + (on ? ' on' : '') + '" data-act="ltsel" data-lp="ltlong" data-id="' + esc(g.id) + '">' +
-    '<img src="' + g.img + '" alt="" loading="lazy">' +
+    '<img src="' + g.img + '" alt="" loading="lazy"' + ltZoom(g.cam, 4 / 3) + '>' +
     '<b class="ltcam ' + (g.cam === 'closet' ? 'cl' : 'lb') + '">' + Litter.camName(g.cam) + '</b>' +
     /* 9.1.6 her: top right shows only the PetKit weight (no ✂︎ / N 段) */
     (sel ? '<i class="ltck">' + (on ? I.check : '') + '</i>' : g.lb ? '<i class="ltseg">' + (g.pk && g.name && g.pk !== g.name ? esc(g.pk) + ' ' : '') + g.lb.toFixed(2) + ' lb</i>' : g.full ? '<i class="ltseg">Bin Full</i>' : '') +
@@ -5001,9 +5011,9 @@ function modalLitter() {
     const norec = S.ltNoRec === g.id;
     const plus = S.ltPlus !== false, rmv = S.ltRm !== false, busy = Litter.busy;
     return shell('如厕记录',
-      '<div class="ltvid' + ctlOn('lt~' + g.id) + '" data-act="ltvtap" data-cam="' + g.cam + '" data-t="' + g.t + '"><img src="' + g.img + '" alt="">' + (norec
+      '<div class="ltvid' + ctlOn('lt~' + g.id) + '" data-act="ltvtap" data-cam="' + g.cam + '" data-t="' + g.t + '"><img src="' + g.img + '" alt=""' + ltZoom(g.cam, 16 / 9) + '>' + (norec
         ? '<video src="' + Frigate.base() + '/api/review/' + encodeURIComponent(g.ps[0].id) + '/preview?format=mp4" autoplay muted loop playsinline></video><div class="ltnorec">Frigate 没有这段的录像 · 只有预览</div>'
-        : '<video class="evv" data-hls="' + vod + '" data-cam="' + g.cam + '" data-vs="' + vs + '" data-ve="' + ve + '" data-at="' + Math.floor(g.t / 1000) + '" autoplay muted playsinline style="opacity:0"></video><div class="evclk" hidden></div>') +
+        : '<video class="evv" data-hls="' + vod + '" data-cam="' + g.cam + '" data-vs="' + vs + '" data-ve="' + ve + '" data-at="' + Math.floor(g.t / 1000) + '" autoplay muted playsinline style="opacity:0;' + ltZoom(g.cam, 16 / 9).replace(/^ style="|"$/g, '') + '"></video><div class="evclk" hidden></div>') +
       '<button class="skip5 b10" data-act="evskip" data-v="-10" aria-label="Back 10 Seconds">' + I.back10c + '</button><button class="skip5 b" data-act="evskip" data-v="-5" aria-label="Back 5 Seconds">' + I.back5 + '</button><button class="skip5 f" data-act="evskip" data-v="5" aria-label="Forward 5 Seconds">' + I.fwd5 + '</button><button class="skip5 f10" data-act="evskip" data-v="10" aria-label="Forward 10 Seconds">' + I.fwd10c + '</button>' +
       /* 5.2.8 her request: pause in the middle (stop on the frame first, then Fix); the phone's own player controls are
          off here so nothing sits on top of these */
@@ -5013,6 +5023,8 @@ function modalLitter() {
       '<div class="ltmrow"><div class="ltmeta"><b>' + (g.ps.length > 1 ? hm(g.t) + ' – ' + hm(g.end) : hms(g.t)) + '</b><span>' + Litter.camName(g.cam) + (g.ps.some(p => p.spot) ? ' · Poop Spot' : '') + (g.cut ? ' · ✂︎ 剪出来的一段' : Litter.cutWho(g) ? ' · ✂︎ 剪成了 ' + Litter.cutWho(g) : g.poop ? ' · 💩 便便' : g.motion ? (g.mark ? ' · Motion · 标成 ' + objName(g.mark) : ' · Motion') : '') + (g.out ? ' · 已从全部移出' : '') + ' · ' + Litter.dayName(g.t) + (g.ps.length > 1 ? ' · ' + g.ps.length + ' 段' : '') + ' · ' + Litter.dur(g) + '</span></div>' +
       /* 7.10.8 her: one row everywhere, same buttons same colours: [不是猫 red | Fix] [剪] [trash]; 💩 便便 lives in 是谁 */
       (g.cut || g.poop ? '' : g.motion && !isAnimal(g.mark) ? '<button class="ltact fx" data-act="ltfixopen" aria-pressed="' + !!(S.ltFix && S.ltFix.id === g.id) + '">Fix</button>' : '<button class="ltact" data-act="ltnotopen" aria-pressed="' + (S.ltNotOpen === g.id) + '">不是猫</button>') +
+      (g.cam === 'closet' && !g.cut && g.ps.some(p => !p.motion) ? (g.ps.some(p => p.spot) ? '<button class="ltact fx" disabled aria-pressed="true">在记录里</button>'
+        : '<button class="ltact fx" data-act="ltrec" aria-pressed="' + g.ps.some(p => (Litter.st.marks || {})[p.id] === 'visit') + '">' + (Litter.busy ? '保存中…' : g.ps.some(p => (Litter.st.marks || {})[p.id] === 'visit') ? '已放进记录' : '放进记录') + '</button>') : '') +
       '<button class="ltact fx" data-act="ltcutopen" aria-pressed="' + !!C + '">剪</button>' +
       '<button class="ic ltdelb" data-act="ltdeloneask" aria-label="删除" aria-pressed="' + (S.ltDelOne === g.id) + '">' + I.trash + '</button></div>' +
       (S.ltPoopOpen === g.id ? '<div class="ltnot ltpoop"><div class="ltnott">' + (g.poop ? '不再标成 💩 便便？' : '💩 便便 · 留在「记录」里，不算进猫的次数') + '</div>' +
@@ -9225,6 +9237,17 @@ const ACT = {
     Litter.busy = false; render(); if (!S.ltSel) bigBack();
   },
   /* 是谁: every part gets that name (Frigate sub label) and teaches the Cats model one picture, exactly as Fix does */
+  /* 9.2.11 her: a Closet clip (胖胖 pooping outside) goes into 记录 with mark "visit"; tapping again takes it out
+     (only the ones she put in; Poop Spot ones are in 记录 by themselves) */
+  async ltrec() {
+    const g = Litter.find(S.ltSel); if (!g || Litter.busy || g.cam !== 'closet') return;
+    const mk = Litter.st.marks || {}, ids = g.ps.filter(p => !p.motion && !p.cut).map(p => p.id); if (!ids.length) return;
+    const on = ids.some(id => mk[id] === 'visit');
+    Litter.busy = true; render();
+    try { if (on) await Litter.post('unmark', ids.filter(id => mk[id] === 'visit')); else await Litter.post('mark', ids, 'visit'); Dbg.log('litter closet into 记录', on ? 'out' : 'in', ids.length); }
+    catch (x) { Dbg.log('litter closet into 记录 failed', x && x.message); }
+    Litter.busy = false; render();
+  },
   async ltname(d) {
     Once.start('litter name');
     const g = Litter.find(S.ltSel); if (!g || Litter.busy) return;
