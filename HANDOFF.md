@@ -1479,3 +1479,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.2.10 — bin line, Bin Full chip
 - 如厕记录 top line (Petkit.binLine): full now "垃圾盒满了 · 从 HH:MM 开始 · 打开晃一晃" (brown), else "上次倒空 / 晃过 HH:MM · 一般 N 小时后又满 · 大约 … 该晃一晃" from the middle of the last 10 emptied->full times (needs 3).
 - Chip "Bin Full · N" (only when there are some) lists the Bin Full visits so she can check the picture names.
+
+## Watchdog: MQTT
+- 2026-12-20 Frigate logged "MQTT disconnected" 17:51 and never reconnected (it logs nothing on connect), HA got no alerts for hours. Watchdog reads /proc/net/tcp(6) in the frigate container for an ESTABLISHED connection to cfg mqtt port; none for 5 checks -> restart Frigate (30 min gap, max 4 a day for this). Logs "MQTT: Frigate has no connection ..." on the first miss.

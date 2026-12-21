@@ -703,7 +703,7 @@ def main():
     except Exception as x:
         log('doorbell warm-up error: ' + repr(x)[:150])
     if started_ago() < 600:          # just (re)started: give it time
-        st.update(dead_runs=0, gpu_runs=0, api_runs=0, frozen_runs=0, cache_runs=0, last_uptime=None)
+        st.update(dead_runs=0, gpu_runs=0, api_runs=0, frozen_runs=0, cache_runs=0, mqtt_runs=0, last_uptime=None)
         health([], st, None); json.dump(st, open(STATE, 'w')); return
 
     try:
@@ -728,6 +728,19 @@ def main():
         recon = [cam for cam, c in (cfg.get('cameras') or {}).items() if c.get('enabled', True) is not False and (c.get('record') or {}).get('enabled') and cam not in dead]
         fresh = 'skip' if not recon else sh(['docker', 'exec', 'frigate', 'sh', '-c', 'find /tmp/cache -maxdepth 1 -name "*.mp4" -mmin -10 | head -1'])
         st['cache_runs'] = st.get('cache_runs', 0) + 1 if not fresh.strip() and len(dead) < 5 else 0
+        # 2026-12-20: Frigate logged "MQTT disconnected" at 17:51 and never connected again (no "connected" line is ever
+        # logged), so Home Assistant got no alerts and no notifications for hours while the app looked normal. Frigate
+        # holds one TCP connection to the broker; none ESTABLISHED (/proc/net/tcp*, state 01) for 5 checks in a row
+        # restarts Frigate (same 30 min gap as the others, at most 4 a day).
+        mq = cfg.get('mqtt') or {}
+        if mq.get('enabled', True) and mq.get('host'):
+            port = '%04X' % int(mq.get('port') or 1883)
+            tcp = sh(['docker', 'exec', 'frigate', 'cat', '/proc/net/tcp', '/proc/net/tcp6'])
+            up_mq = any(len(f) > 3 and f[2].endswith(':' + port) and f[3] == '01' for f in (l.split() for l in tcp.splitlines()))
+            if tcp.strip():
+                st['mqtt_runs'] = 0 if up_mq else st.get('mqtt_runs', 0) + 1
+                if up_mq: st['mqtt_noted'] = 0
+                if st['mqtt_runs'] == 1: log('MQTT: Frigate has no connection to the broker (%s:%s), watching' % (mq.get('host'), int(port, 16)))
     except Exception:
         st['api_runs'] += 1
     if stats is not None:
@@ -745,6 +758,10 @@ def main():
     elif st['api_runs'] >= 5: why = 'Frigate API not answering for 5 min'
     elif st.get('frozen_runs', 0) >= 5: why = 'Frigate frozen: its stats stopped changing (uptime %s s) for 5 min' % st.get('last_uptime')
     elif st.get('cache_runs', 0) >= 5: why = 'Frigate frozen: no new recording piece for 15 min'
+    elif st.get('mqtt_runs', 0) >= 5:
+        day = [t for t in st.get('mqtt_restarts', []) if time.time() - t < 86400]
+        if len(day) < 4: why = 'MQTT disconnected for 5 min: Home Assistant gets no alerts (no notifications)'; st['mqtt_restarts'] = day + [time.time()]
+        elif not st.get('mqtt_noted'): log('MQTT still disconnected, not restarted: already 4 restarts for it today'); st['mqtt_noted'] = 1
 
     if why and time.time() - st['last_restart'] > 1800:
         log('restart frigate: ' + why)
@@ -757,7 +774,7 @@ def main():
                 pass
         r = subprocess.run(['docker', 'restart', 'frigate'], capture_output=True, text=True, timeout=180)
         log('restart done' if r.returncode == 0 else 'restart failed: ' + (r.stderr or '').strip()[:200])
-        st.update(last_restart=time.time(), dead_runs=0, gpu_runs=0, api_runs=0, frozen_runs=0, cache_runs=0)
+        st.update(last_restart=time.time(), dead_runs=0, gpu_runs=0, api_runs=0, frozen_runs=0, cache_runs=0, mqtt_runs=0)
         hk = (datetime.now(TZ) if TZ else datetime.now()).strftime('%m-%d %Hh'); st.setdefault('hist', {}).setdefault(hk, {'dec': {}, 'crash': {}, 'disc': {}, 'nofr': 0, 'load': 0, 'mem': 999})['rs'] = 1
     elif why and not st.get('noted'):
         log('would restart (waiting, restarted < 30 min ago): ' + why)
