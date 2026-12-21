@@ -836,7 +836,13 @@ def main():
         # notifications, until noticed at 14:30. Frozen = the stats uptime does not move, or no new recording piece
         # for 10 min while cameras are on; 5 checks in a row restart Frigate.
         up = (stats.get('service') or {}).get('uptime')
-        st['frozen_runs'] = st.get('frozen_runs', 0) + 1 if up is not None and up == st.get('last_uptime') else 0
+        # 2026-12-21: while Frigate trains a classification model (her Closet Cat Poop) its stats stop moving; that was
+        # taken as "frozen" and Frigate was restarted at 13:03 and 13:35, cutting the training short. Not while training.
+        training = bool(sh(['pgrep', '-f', 'model_training']).strip())
+        if training and st.get('frozen_runs', 0) >= 1 and not st.get('train_noted'):
+            log('Frigate stats not moving while a model trains: not counted as frozen'); st['train_noted'] = 1
+        if not training: st['train_noted'] = 0
+        st['frozen_runs'] = st.get('frozen_runs', 0) + 1 if up is not None and up == st.get('last_uptime') and not training else 0
         st['last_uptime'] = up
         recon = [cam for cam, c in (cfg.get('cameras') or {}).items() if c.get('enabled', True) is not False and (c.get('record') or {}).get('enabled') and cam not in dead]
         fresh = 'skip' if not recon else sh(['docker', 'exec', 'frigate', 'sh', '-c', 'find /tmp/cache -maxdepth 1 -name "*.mp4" -mmin -10 | head -1'])
