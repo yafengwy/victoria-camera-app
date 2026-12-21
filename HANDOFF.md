@@ -1495,3 +1495,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.3.2 — Closet zoom fix
 - ltZoom style adds position:absolute and max-width/max-height:none: the page-wide img{max-width:100%} capped the width, so the whole Closet picture was squeezed into the tile instead of zoomed.
+
+## 9.3.3
+- Removed the bin line (Petkit.binLine: prediction / 打开晃一晃) from the top of 如厕记录 at her request; Bin Full badge and chip stay. binLine() is kept but unused.
