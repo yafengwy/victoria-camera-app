@@ -140,7 +140,70 @@ def ha_check(st):
             alert(st, 'stalled', '摄像头通知好像停了', '户外 2 小时内有 %d 个提醒，但 Camera Notifications 从 %s 起没运行过' % (n_out, hhmm(last_cn) if last_cn else '很久'))
     except Exception as x:
         L.append('Outdoor alert check error: ' + repr(x)[:100])
+    try:
+        petkit_check(st, states, L)
+    except Exception as x:
+        L.append('PetKit check error: ' + repr(x)[:100])
     st['ha_lines'] = L
+
+
+# 猫砂盆 (PetKit) offline (her choice, 2026-12-21): the box went offline 06:22 and stayed off 10 hours unnoticed, so no
+# use and no weight was recorded. sensor.mao_sha_pen_er_lou_device_status is online_ac when connected and offline when
+# not; it often drops for a few seconds and comes back alone, so only 10 min in a row counts. Then a Time Sensitive
+# notification to her phones, and the same outlet as the 猫砂盆 camera (switch.litter_robot_camera_outlet: the box, the
+# Closet camera and the 猫砂盆 camera) is turned off 15 s and on through LITTER_HOOK, sharing its limits (1 an hour,
+# 3 a day). Never while a cat is in the box (猫砂盆 camera saw a cat in the last 2 min). Still offline 10 min after the
+# restart: one more notification, no more restarts until it has been back online.
+PK_STATUS, PK_MIN = 'sensor.mao_sha_pen_er_lou_device_status', 10
+
+
+def petkit_check(st, states, L):
+    x = next((y for y in states if y['entity_id'] == PK_STATUS), None)
+    if not x:
+        L.append('PetKit 猫砂盆: %s NOT FOUND' % PK_STATUS); return
+    ts = lambda v: calendar.timegm(time.strptime(v[:19], '%Y-%m-%dT%H:%M:%S')) if v else 0
+    now = time.time(); since = ts(x.get('last_changed'))
+    L.append('PetKit 猫砂盆: %s · since %s' % (x['state'], hhmm(since)))
+    if str(x['state']).startswith('online'):
+        if st.get('pk_off'):
+            log('petkit litter box back online (offline since %s)' % hhmm(st['pk_off']))
+        for k in ('pk_off', 'pk_cyc', 'pk_after', 'pk_wait', 'pk_noted'):
+            st.pop(k, None)
+        return
+    st['pk_off'] = st.get('pk_off') or since or now
+    mins = int((now - st['pk_off']) / 60)
+    if mins < PK_MIN:
+        return
+    if st.get('pk_cyc'):
+        if now - st['pk_cyc'] >= PK_MIN * 60 and not st.get('pk_after'):
+            st['pk_after'] = 1
+            alert(st, 'petkit-after', '猫砂盆重启后还是断线', '断电重启 %d 分钟后还没连上（从 %s 开始断），可能是 PetKit 那边的问题，不再自动重启' % (int((now - st['pk_cyc']) / 60), hhmm(st['pk_off'])))
+        return
+    rv = get('/review?cameras=litter_box&after=%d&limit=20' % (now - 300))
+    cat = any('cat' in ((r.get('data') or {}).get('objects') or []) and (not r.get('end_time') or r['end_time'] > now - 120) for r in (rv if isinstance(rv, list) else []))
+    if cat:
+        if not st.get('pk_wait'):
+            log('petkit litter box offline %d min, cat in the box: power cycle waits' % mins); st['pk_wait'] = 1
+        return
+    day = [t for t in st.get('litter_cycles', []) if now - t < 86400]
+    if (day and now - day[-1] < LITTER_GAP) or len(day) >= LITTER_DAY:
+        if not st.get('pk_noted'):
+            st['pk_noted'] = 1; log('petkit litter box offline %d min, power not cycled: outlet limit (1 an hour, 3 a day)' % mins)
+            alert(st, 'petkit-off', '猫砂盆断线了', '从 %s 开始断线 %d 分钟；插座这小时 / 今天已经重启过，这次没自动重启' % (hhmm(st['pk_off']), mins))
+        return
+    st['pk_noted'] = 0
+    alert(st, 'petkit-off', '猫砂盆断线了', '从 %s 开始断线 %d 分钟，现在自动给插座断电 15 秒再通电（猫砂盆、Closet、猫砂盆摄像头一起）' % (hhmm(st['pk_off']), mins))
+    log('power cycle litter box outlet: petkit offline for %d min' % mins)
+    try:
+        req = urllib.request.Request(LITTER_HOOK, data=json.dumps({'minutes': mins, 'n': len(day) + 1, 'why': 'petkit'}).encode(),
+                                     headers={'Content-Type': 'application/json'}, method='POST')
+        urllib.request.urlopen(req, timeout=10).read()
+        log('power cycle litter box outlet: asked HA')
+    except Exception as x:
+        log('power cycle litter box outlet failed: ' + repr(x)[:150])
+    st['litter_cycles'] = day + [now]; st['pk_cyc'] = now
+
+
 # Daily fresh start at 4:00 California time (her choice): the Furbo and Xiaomi bridges, then Frigate, so stuck camera
 # sessions and decoders start clean once a day. All cameras pause about 2 minutes.
 DAILY_HOUR = 4   # turned off in Google Home on purpose; take it out of here when it is back on
