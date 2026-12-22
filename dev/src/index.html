@@ -1818,6 +1818,12 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
 .fseek .evmk svg{width:18px;height:18px}.fseek .evmk{height:24px}.fseek .evmk.nm{font-size:14px}
 /* 5.10.9: a faint track under the blue pieces, so the bar is there while its recordings are still being read */
 .fseek .ltbarin{background:rgba(255,255,255,.10);border-radius:4px}
+/* 9.3.4 her: where nothing was recorded the bar shows a dashed line (blue = recorded); her [ ] show on the bar */
+.fseek .ltbarin{background:repeating-linear-gradient(90deg,rgba(255,255,255,.38) 0 6px,transparent 6px 11px) center/100% 2px no-repeat}
+.fseek .ltbarin i{z-index:1}
+.fseek .fcr{position:absolute;top:50%;height:16px;margin-top:-8px;background:rgba(255,138,61,.22);border-radius:3px;pointer-events:none}
+.fseek .fcm{position:absolute;top:50%;margin:-14px 0 0 -6px;width:12px;height:28px;font:800 18px/28px system-ui,sans-serif;color:#FF8A3D;text-align:center;pointer-events:none;z-index:2;text-shadow:0 0 3px #000}
+.fseek .fcm.b{margin-left:-6px}
 @media (min-width:1000px) and (min-height:560px), (orientation:landscape) and (min-width:700px) and (min-height:500px){ .focus>.fseek{position:absolute;z-index:5;margin:0;max-width:none;padding:0 4px} }
 .evmk{position:absolute;top:0;transform:translateX(-50%);min-width:22px;height:22px;padding:0 4px;border:0;border-radius:11px;background:var(--chip);color:var(--text);display:flex;align-items:center;justify-content:center;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
 .evmk svg{width:15px;height:15px}.evmk.nm{padding:0 3px;font-size:13px;font-weight:700}
@@ -6759,7 +6765,7 @@ const EvDrag = { on: false };
    the line, letting go (or tapping an icon) moves the recording there. Hidden while Live or outside any alert. */
 function fJump(id, t) { if (!S.focus || S.focus.cam !== id) return; Playback._userSeekAt = performance.now(); S.camTime[id] = t; S.playing = true; paintFocus(); Playback.sync(); try { fShow(t); } catch (z) {} FSeek.tick(true); }
 const FSeek = {
-  key: null, segs: {}, busy: {},
+  key: null, segs: {}, busy: {}, segAt: {},
   /* the alert she tapped (list, ‹ ›) is the one the bar shows */
   /* 6.3.2 her 11:54 log: tapping the 17:53:25 row (played from 17:53:30, its person) kept the glow and bar on the
      overlapping 17:54:29 alert: the tapped row's own alert is now taken by its id */
@@ -6791,9 +6797,20 @@ const FSeek = {
       placeSteps(); this.load(be, id);
     }
     const bar = box.querySelector('.fsk'), sg = this.segs[be.id];
-    if (sg && !bar._filled) { bar._filled = true; const h = barPieces(sg, a, b); if (h) bar.querySelector('.ltbarin').innerHTML = h; }
+    /* 9.3.4 her 19:34 Upstairs Living: the recordings were read while the alert was still going, so the part recorded
+       after that stayed blank although it plays. Read again every 10 s until one read was made a minute after its end */
+    const sa = this.segAt[be.id];
+    if (sg && sa && sa < b + 60000 && Date.now() - sa > 10000 && !this.busy[be.id]) { delete this.segs[be.id]; this.load(be, id); }
+    if (sg && bar._sg !== sg) { bar._sg = sg; bar.querySelector('.ltbarin').innerHTML = barPieces(sg, a, b); }
     if (bar._w !== bar.clientWidth || force) { bar._w = bar.clientWidth; this.icons(be, a, b, bar); }
     if (!EvDrag.on) { const ph = bar.querySelector('.ltph'); if (ph) ph.style.left = (Math.max(0, Math.min(1, (t - a) / Math.max(1, b - a))) * 100).toFixed(1) + '%'; }
+    /* 9.3.4 her: Start [ and End ] of the download on this bar, the part between lightly marked */
+    const C = S.fclip && S.fclip.cam === id ? S.fclip : null, P = x => (Math.max(0, Math.min(1, (x - a) / Math.max(1, b - a))) * 100).toFixed(2) + '%', inb = x => x >= a && x <= b;
+    let ch = '';
+    if (C && C.a && C.b && C.b > a && C.a < b) ch += '<span class="fcr" style="left:' + P(C.a) + ';width:calc(' + P(C.b) + ' - ' + P(C.a) + ')"></span>';
+    if (C && C.a && inb(C.a)) ch += '<b class="fcm a" style="left:' + P(C.a) + '">[</b>';
+    if (C && C.b && inb(C.b)) ch += '<b class="fcm b" style="left:' + P(C.b) + '">]</b>';
+    if (bar._ch !== ch) { bar._ch = ch; bar.querySelectorAll('.fcr,.fcm').forEach(n => n.remove()); if (ch) bar.insertAdjacentHTML('beforeend', ch); }
   },
   groupBar(id, t) {
     const f = S.focus; if (!f || !f.og || !f.groups) return null;
@@ -6814,7 +6831,7 @@ const FSeek = {
       const again = () => { if (this.bkey === e.id) this.tick(true); if (e.detE && ds.length && S.focus && !fScrubbing()) render(); };   /* 6.3.8: the group's objects just read: redraw its icons and rows with their real colours and counts */
       const ds = (e.dets || []).filter(d => !Arrive.det[d]).slice(0, e.detE ? 30 : 12);
       const pIcons = ds.length ? Promise.all(ds.map(d => Frigate.get('/api/events/' + encodeURIComponent(d)).then(r => { if (r) Arrive.det[d] = Arrive.row(r); }).catch(() => {}))).then(again) : Promise.resolve();
-      const pSegs = this.segs[e.id] ? Promise.resolve() : Frigate.get('/api/' + id + '/recordings?after=' + e.vs + '&before=' + e.ve).then(rows => { if (rows) this.segs[e.id] = rows.filter(x => x.end_time > e.vs && x.start_time < e.ve).map(x => ({ a: Math.max(e.vs, x.start_time) * 1000, b: Math.min(e.ve, x.end_time) * 1000 })).sort((p, q) => p.a - q.a); }).catch(() => {});
+      const pSegs = this.segs[e.id] ? Promise.resolve() : Frigate.get('/api/' + id + '/recordings?after=' + e.vs + '&before=' + e.ve).then(rows => { this.segAt[e.id] = Date.now(); if (rows) this.segs[e.id] = rows.filter(x => x.end_time > e.vs && x.start_time < e.ve).map(x => ({ a: Math.max(e.vs, x.start_time) * 1000, b: Math.min(e.ve, x.end_time) * 1000 })).sort((p, q) => p.a - q.a); }).catch(() => {});
       await Promise.all([pIcons, pSegs]);
     } catch (z) {} finally { delete this.busy[e.id]; }
     if (this.bkey === e.id) this.tick(true);

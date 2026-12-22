@@ -1502,3 +1502,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 2026-12-21 watchdog: PetKit 猫砂盆 offline
 - petkit_check() (inside ha_check, every 110 s): sensor.mao_sha_pen_er_lou_device_status not online* for 10 min → phone alert (Mini PC Alert) and the litter outlet power cycle via LITTER_HOOK (why=petkit), sharing litter_cycles limits (1/h, 3/day); waits while the litter_box camera saw a cat in the last 2 min; still offline 10 min after: one more alert, no more cycles until back online. Mini PC Log HA section shows the status line. HA YAML Litter Box Camera Power Cycle words its silent notice by why.
 - Stalled-notification check counts only outdoor alerts after gardener mode last changed.
+
+## 9.3.4 — camera-view alert bar
+- FSeek: recordings re-read every 10 s until one read was made 1 min after the alert end (segAt); bar repaints when segs change (bar._sg). Her 19:34 Upstairs Living bar stayed blank after 19:34:20 though recorded to 19:34:54.
+- Gaps (no recording) show a dashed line; S.fclip [ ] marks and the range between are drawn on the bar (.fcm/.fcr).
