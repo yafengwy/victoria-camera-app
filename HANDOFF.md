@@ -1506,3 +1506,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.3.4 — camera-view alert bar
 - FSeek: recordings re-read every 10 s until one read was made 1 min after the alert end (segAt); bar repaints when segs change (bar._sg). Her 19:34 Upstairs Living bar stayed blank after 19:34:20 though recorded to 19:34:54.
 - Gaps (no recording) show a dashed line; S.fclip [ ] marks and the range between are drawn on the bar (.fcm/.fcr).
+
+## 9.3.5 — 猫砂盆 Home buttons
+- DEV.litter_box: type press, row "Litter Box · <sensor.mao_sha_pen_er_lou_state>", Clean (button.mao_sha_pen_er_lou_scoop), Level (..._level_litter), Spray (..._deodorize_2; ..._deodorize is unavailable). nginx: lb_clean/lb_level/lb_spray → button/press; state sensor added to /ha/dev/st allowlist.

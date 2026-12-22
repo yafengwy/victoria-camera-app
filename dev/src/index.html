@@ -6215,6 +6215,7 @@ document.addEventListener('input', ev => { const t = ev.target; if (t.classList 
 document.addEventListener('pointerup', () => { if (Dev.drag) setTimeout(() => { Dev.drag = false; }, 400); }, true);
 document.addEventListener('change', ev => { const t = ev.target; if (t.classList && t.classList.contains('dvbri')) { Dev.drag = false; Dev.bri(t.dataset.k, t.dataset.e, +t.value); } });
 const DEV_ICON = {
+  litter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 16 0v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 12a4 4 0 0 1 8 0v8H8z"/></svg>',
   light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
   cover: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18M5 4v16M19 4v16M5 20h14M8 4c0 5 1 9 4 11M16 4c0 5-1 9-4 11"/></svg>',
   gate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-5 9 5v12M6 21v-9h12v9M6 15h12M6 18h12"/></svg>',
@@ -6248,7 +6249,9 @@ const DEV = {
     { type: 'cover', icon: 'cover', e: 'cover.california_curtain_r', name: 'California Curtain', shut: 10, opts: [['cr_curtain_6', 'Close', 6], ['cr_curtain_40', '40%', 40], ['cr_curtain_75', '75%', 75]] }
   ],
   garage1: DEV_GARAGE,
-  garage2: DEV_GARAGE
+  garage2: DEV_GARAGE,
+  /* 9.3.5 her: the PetKit box's own buttons (HA button.press); the row shows what the box is doing now */
+  litter_box: [{ type: 'press', icon: 'litter', e: 'sensor.mao_sha_pen_er_lou_state', name: 'Litter Box', opts: [['lb_clean', 'Clean'], ['lb_level', 'Level'], ['lb_spray', 'Spray']] }]
 };
 const Dev = {
   st: {}, busy: {}, timer: null, arm: null,
@@ -6295,6 +6298,8 @@ const Dev = {
       if (d.type === 'lock') { const lk = st.s === 'locked', un = !!st.s && !lk;
         return '<div class="dvrow">' + name(lk || !st.s ? 'lock' : 'unlock', lk ? 'ok' : un ? 'bad' : '', d.name + (st.s && !/^(locked|unlocked)$/.test(st.s) ? ' · ' + niceName(st.s) : '')) + '<div class="dvseg">' +
           this.btn(d.lock, d.e, 'locked', 'Lock', lk, 'dvok') + this.btn(d.unlock, d.e, 'unlocked', 'Unlock', st.s === 'unlocked', 'dvbad', 1) + '</div></div>'; }
+      if (d.type === 'press') return '<div class="dvrow">' + name(d.icon, st.s && st.s !== 'idle' ? 'on' : '', d.name + (st.s ? ' · ' + niceName(st.s) : '')) + '<div class="dvseg">' +
+        d.opts.map(([k, t]) => this.btn(k, d.e, 'press', t, this.sent && this.sent.k === k && Date.now() - this.sent.at < 4000, '')).join('') + '</div></div>';
       const pos = st.pos != null ? +st.pos : st.s === 'closed' ? 0 : null, open = pos != null ? pos > d.shut : st.s === 'open' || st.s === 'opening';
       return '<div class="dvrow">' + name(d.icon || 'cover', open ? 'on' : '', d.name) + '<div class="dvseg">' + d.opts.map(([k, t, v, cf]) => this.btn(k, d.e, v, t, pos != null && (v <= d.shut ? pos <= d.shut : Math.abs(pos - v) <= 3), '', cf)).join('') + '</div></div>';
     }).join('') + '</div>';
@@ -6305,7 +6310,7 @@ const Dev = {
     }
     this.arm = null;
     const st = this.st[e] = this.st[e] || {};
-    if (to === 'scene') st.s = new Date().toISOString(); else if (to === 'on' || to === 'off' || to === 'locked' || to === 'unlocked') st.s = to; else st.pos = +to;   /* show it at once, then read it back */
+    if (to === 'press') { this.sent = { k, at: Date.now() }; setTimeout(() => render(), 4100); } else if (to === 'scene') st.s = new Date().toISOString(); else if (to === 'on' || to === 'off' || to === 'locked' || to === 'unlocked') st.s = to; else st.pos = +to;   /* show it at once, then read it back */
     render();
     try { const r = await fetch(Frigate.base() + '/ha/dev/do/' + k, { method: 'POST', credentials: 'include' }); Dbg.log('home', k, r.status); if (!r.ok) toast('Home Assistant Did Not Answer'); } catch (x) { toast('Home Assistant Did Not Answer'); }
     const cam = S.expanded; setTimeout(() => this.load(cam), 1500); setTimeout(() => this.load(cam), 6000); setTimeout(() => this.load(cam), 20000);
