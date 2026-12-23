@@ -249,7 +249,8 @@ def get(path):
 
 
 def log(msg):
-    line = time.strftime('%m-%d %H:%M ') + msg
+    # 2026-12-23 her: California time (the mini PC clock is UTC, so 10:08 showed as 18:08)
+    line = (datetime.now(TZ) if TZ else datetime.now()).strftime('%m-%d %H:%M ') + msg
     with open(LOG, 'a') as f:
         f.write(line + '\n')
     try:  # keep the log small
@@ -667,7 +668,17 @@ def health(dead, st, stats):
     except Exception:
         w = []
     L += ['', '== Camera No Picture Alerts (Phone) =='] + (down or ['None'])
-    L += ['', '== Automatic Restarts =='] + (w or ['None'])
+    L += ['', '== Automatic Restarts (California Time from 12-23 12:30, UTC before) =='] + (w or ['None'])
+    # 2026-12-23 her: Frigate froze at 07:45 and 10:08 and what froze it was gone after the restart. The 12 h of Frigate's
+    # own log saved just before a frozen restart (frigate-frozen-log.txt): its warnings and errors, and its last lines
+    try:
+        fz = os.path.join(D, 'frigate-frozen-log.txt'); txt = open(fz).read().splitlines()
+        hide = lambda l: re.sub(r'[^ /@]+:[^ /@]+@', '***@', l)[:220]
+        bad = [l for l in txt if re.search(r'ERROR|WARNING|CRITICAL|Killed|memory|Timeout|timed out|watchdog', l)]
+        L += ['', '== Frigate Log Before The Last Frozen Restart (saved %s) ==' % (datetime.fromtimestamp(os.path.getmtime(fz), TZ) if TZ else datetime.fromtimestamp(os.path.getmtime(fz))).strftime('%m-%d %H:%M'),
+              'Warnings And Errors (last 40 of %d):' % len(bad)] + [hide(l) for l in bad[-40:]] + ['Last 15 Lines:'] + [hide(l) for l in txt[-15:]]
+    except Exception:
+        pass
     try:
         u = open(os.path.join(D, 'app', 'update-log.txt')).read().strip().splitlines()[-5:]
     except Exception:

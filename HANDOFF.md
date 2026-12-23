@@ -1514,3 +1514,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - PbNet keeps the speed of full-picture pieces >=1 MB (EWMA, stored pbbw, valid 10 min). >=40 Mbit/s: no small copy, full picture loads at once (log "fast network, full picture at once"). Her 12-22 21:19 log: small copy 2.7-3.1 s vs full 0.65-1.8 s.
 - List motion pictures wait while the open camera video is starting (Playback.waiting), max 8 s.
 - ended at the same spot twice within the newest 2 min: stay, toast "Newest Recording · Tap Live For Now" (was reloading 21:19:27 3 times).
+
+## 2026-12-23 watchdog
+- log() writes California time (was UTC). Mini PC Log shows "Frigate Log Before The Last Frozen Restart": warnings/errors (last 40) and last 15 lines of frigate-frozen-log.txt (saved before each frozen restart since earlier; never shown before).
