@@ -1517,3 +1517,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 2026-12-23 watchdog
 - log() writes California time (was UTC). Mini PC Log shows "Frigate Log Before The Last Frozen Restart": warnings/errors (last 40) and last 15 lines of frigate-frozen-log.txt (saved before each frozen restart since earlier; never shown before).
+
+## 9.3.7 — phones decode one live video
+- Phones (PHONE_LIVE): no quick light stream under HD; Frigate picture shows until HD plays. HD without picture 8 s after opening (hdOpen) or a page freeze >3 s while HD loads → Live.failHd: HD closed, light stream for that camera until the app reloads (log "HD given up, light stream instead"); HD button (S.focus.hd) still forces HD. Freeze log adds "freeze HD" state. Roaming unchanged (light only). Her 12-23 14:01 Duo log: Upstairs Living HD 16x16, page stopped 9.5 s.
