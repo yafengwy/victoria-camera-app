@@ -963,7 +963,8 @@ def main():
         log('restart frigate: ' + why)
         if 'frozen' in why:   # keep Frigate's own log from before the restart, to find what froze it
             try:
-                txt = sh(['docker', 'logs', 'frigate', '--since', '12h'], 90)   # the /ws probe's HandshakeError lines left out
+                # 2026-12-23: stdout and stderr in their real order (sh() put all of stderr after stdout)
+                txt = subprocess.run(['docker', 'logs', 'frigate', '--since', '12h'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90).stdout   # the /ws probe's HandshakeError lines left out
                 keep = [l for l in txt.splitlines() if not re.search(r'HandshakeError|raise Handshake|HTTP_UPGRADE|ws4py', l)]
                 open(os.path.join(D, 'frigate-frozen-log.txt'), 'w').write('\n'.join(keep[-20000:]))
             except Exception:
