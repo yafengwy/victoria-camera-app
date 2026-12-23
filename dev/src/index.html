@@ -3534,6 +3534,15 @@ const FullFps = { n: 0, worst: 0, last: 0, at: 0,
 requestAnimationFrame(x => FullFps.tick(x));
 /* 3.7.10: hls.js problems go to the Playback Log (a clip that got its list but never its video said nothing) */
 function bufTxt(v) { const b = v.buffered, o = []; for (let i = 0; i < Math.min(b.length, 4); i++) o.push(b.start(i).toFixed(1) + '-' + b.end(i).toFixed(1)); return (o.join(' ') || 'none') + (b.length > 4 ? ' +' + (b.length - 4) : ''); }
+/* 9.3.6 her log 12-22 21:19 (Mac Mini at home): the small copy (made on the mini PC) took 2.7-3.1 s for 0.7 MB while
+   the full picture's 10.7 MB piece took 0.65-1.8 s, and the full picture waited for the small copy: ~6 s to a picture.
+   The speed of the last full-picture pieces (1 MB or more) is kept; fast (40 Mbit/s or more, measured in the last
+   10 min) → no small copy, the full picture loads at once. Slow or unknown → small copy first as before (the ship) */
+const PbNet = {
+  v: store.get('pbbw', null),
+  add(mbps) { const o = this.v && Date.now() - this.v.at < 600000 ? this.v.bw : null; this.v = { bw: +(o == null ? mbps : o * 0.6 + mbps * 0.4).toFixed(1), at: Date.now() }; store.set('pbbw', this.v); },
+  fast() { return !!(this.v && Date.now() - this.v.at < 600000 && this.v.bw >= 40); }
+};
 function hlsLog(h, H, tag) {
   let n = 0;
   h.on(H.Events.ERROR, (ev, d) => { if (d && d.details === 'mediaSourceRequiresReset' && Playback.apple()) { const m = /(?:video|clip|review video) ([a-z0-9_]+)/.exec(tag) || /^alert clip ([a-z0-9_]+)/.exec(tag); if (m && !Playback.natCam[Playback.cam0(m[1])]) { Playback.natCam[Playback.cam0(m[1])] = 1; Dbg.log(tag, 'picture size changes: built-in player for this camera from now on'); } }
@@ -3551,7 +3560,9 @@ function hlsLog(h, H, tag) {
     try { h.recoverMediaError(); } catch (x) {} if (v) setTimeout(() => { try { v.currentTime = t + 2; v.play().catch(() => {}); } catch (x) {} }, 150); });
   /* 7.10.11 her: Doorbell recordings stall (ready 1) and show things ~10 s late; each part now also says which video
      seconds it covers, and the first 8 are logged, to see whether the part at the stuck second ever arrives */
-  let f = 0; h.on(H.Events.FRAG_LOADED, (ev, d) => { if (f++ < 8) Dbg.log(tag, 'part ' + d.frag.sn + ' loaded', Math.round(d.frag.stats.loading.end - d.frag.stats.loading.start) + 'ms', Math.round((d.frag.stats.total || 0) / 1024) + ' KB', 'covers ' + (+d.frag.start).toFixed(1) + '-' + (+d.frag.start + +d.frag.duration).toFixed(1)); });
+  let f = 0; h.on(H.Events.FRAG_LOADED, (ev, d) => { const by = d.frag.stats.total || 0, ms = d.frag.stats.loading.end - d.frag.stats.loading.start;
+    if (/^video /.test(tag) && by >= 1048576 && ms > 0) PbNet.add(by * 8 / ms / 1000);
+    if (f++ < 8) Dbg.log(tag, 'part ' + d.frag.sn + ' loaded', Math.round(d.frag.stats.loading.end - d.frag.stats.loading.start) + 'ms', Math.round((d.frag.stats.total || 0) / 1024) + ' KB', 'covers ' + (+d.frag.start).toFixed(1) + '-' + (+d.frag.start + +d.frag.duration).toFixed(1)); });
   h.on(H.Events.BUFFER_APPENDED, (ev, d) => { if (f > 8) return; const v = h.media; if (!v || !d || d.type !== 'video') return; Dbg.log(tag, 'buffered', bufTxt(v)); });
 }
 const Playback = {
@@ -3689,7 +3700,8 @@ const Playback = {
         const vt0 = this.vtime(p, camT(id) == null ? t : camT(id));
         /* 8.6.3 her log (on a ship, ~4-8 Mbit/s): the full picture's 7 MB piece and the small copy loaded at the same time,
            so the small copy never got through. Now the full picture waits until the small copy plays (or fails, or 6 s) */
-        const wantLow = !Roam.low() && vt0 != null && /\/vod\//.test(url);
+        const wantLow = !Roam.low() && !PbNet.fast() && vt0 != null && /\/vod\//.test(url);
+        if (PbNet.fast() && vt0 != null && /\/vod\//.test(url)) Dbg.log('fast network, full picture at once', id, PbNet.v.bw + ' Mbit/s');
         p.h = new H({ startPosition: vt0 != null ? vt0 : -1, autoStartLoad: !wantLow, testBandwidth: false, maxBufferLength: 8, maxMaxBufferLength: 20, backBufferLength: 10, startFragPrefetch: true, manifestLoadingTimeOut: 8000, fragLoadingTimeOut: 8000 });
         v.disableRemotePlayback = true;   /* ManagedMediaSource on iPhone needs this (no AirPlay of recordings) */
         hlsLog(p.h, H, 'video ' + id);
@@ -3725,7 +3737,7 @@ const Playback = {
   },
   lowFirst(id, p, url, vt0, H, gone) {
     this.lowStop(p, true);
-    if (Roam.low() || vt0 == null || !/\/vod\//.test(url)) return;
+    if (Roam.low() || PbNet.fast() || vt0 == null || !/\/vod\//.test(url)) return;
     const hold = p.v.parentNode; if (!hold || !hold.parentNode) return;
     const lv = document.createElement('video'); lv.className = 'pbv pblow'; lv.muted = true; lv.playsInline = true; lv.setAttribute('playsinline', ''); lv.disableRemotePlayback = true;
     hold.parentNode.insertBefore(lv, hold.nextSibling);
@@ -3800,7 +3812,11 @@ const Playback = {
       });
       /* 5.3.9: the end of a recorded piece loads the next one only when the shown time was following this video;
          otherwise the same piece was loaded again every ~15 s (Garage2 10-12 15:37: 12 MB each time, the computer slow) */
-      v.addEventListener('ended', () => { const t = camT(id); if (t != null && S.camTime[id] === p.expect) { p.win = null; } else Dbg.log('ended, not reloading', id, t != null ? hms(t) : 'live'); });
+      v.addEventListener('ended', () => { const t = camT(id);
+        /* 9.3.6 her log 21:19:41-48: at 4x she reached the newest recorded second; the same spot (21:19:27) was loaded
+           again 3 times, ~3 s each. A second end at the same spot within the last 2 min: stay on the last picture */
+        if (t != null && S.camTime[id] === p.expect && t > now() - 120000 && p.endT && Math.abs(p.endT - t) < 4000) { Dbg.log('newest recording reached', id, hms(t)); toast('Newest Recording · Tap Live For Now'); return; }
+        if (t != null && S.camTime[id] === p.expect) { p.endT = t; p.win = null; } else Dbg.log('ended, not reloading', id, t != null ? hms(t) : 'live'); });
     }
     return p;
   },
@@ -8303,6 +8319,11 @@ const MoPic = {
   },
   put(id) { const v = this.got[id]; if (!v) return; document.querySelectorAll('img,video[poster]').forEach(n => { if (this.key(n) === id) n.setAttribute(n.tagName === 'VIDEO' ? 'poster' : 'src', v); }); },
   async next() {
+    /* 9.3.6: while the open camera's video is starting, the list pictures wait (they also make the mini PC cut pictures
+       out of recordings); at most 8 s, then they go on anyway */
+    const pw = Object.keys(Playback.cams()).some(id => Playback.waiting(id));
+    if (pw && this.q.length) { this.hold = this.hold || Date.now(); if (Date.now() - this.hold < 8000) { clearTimeout(this.ht); this.ht = setTimeout(() => this.next(), 400); return; } }
+    else this.hold = 0;
     while (this.busy < 2 && this.q.length) {
       const id = this.q.shift(), k = this.k[id]; if (!k || k.ask) continue; k.ask = 1; this.busy++;
       (async () => {
