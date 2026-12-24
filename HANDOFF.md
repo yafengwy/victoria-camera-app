@@ -1520,3 +1520,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.3.7 — phones decode one live video
 - Phones (PHONE_LIVE): no quick light stream under HD; Frigate picture shows until HD plays. HD without picture 8 s after opening (hdOpen) or a page freeze >3 s while HD loads → Live.failHd: HD closed, light stream for that camera until the app reloads (log "HD given up, light stream instead"); HD button (S.focus.hd) still forces HD. Freeze log adds "freeze HD" state. Roaming unchanged (light only). Her 12-23 14:01 Duo log: Upstairs Living HD 16x16, page stopped 9.5 s.
+
+## 9.3.8 — test: Upstairs Living picture only on iPhones
+- Live.el: IOS and upstairs_living(_sub) → e.media = video (go2rtc sends no audio). Only camera with AAC 8000 Hz audio; on iPhone its live video got 0 frames and the page froze. If this plays, fix the sound for good (camera 16 kHz or go2rtc transcode).

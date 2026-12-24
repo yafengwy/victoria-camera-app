@@ -3138,6 +3138,10 @@ const Live = {
     if (!e) {
       e = document.createElement('live-cam');
       e.className = 'lvc'; e.mode = 'mse,hls,mjpeg'; e.visibilityThreshold = 0.05; e.suspended = true; e.DISCONNECT_TIMEOUT = 1500;
+      /* 9.3.8 test (her 12-23 22:03, iPhone Duo): Upstairs Living's live video never played (HD and light stream, 0
+         frames, page stopped 9 s). It is the only camera whose sound is AAC at 8000 Hz; on iPhones it gets picture
+         only, to see if that sound is what stops Safari */
+      if (IOS && /^upstairs_living(_sub)?$/.test(src)) { e.media = 'video'; Dbg.log('picture only, no sound (test)', src); }
       e.src = new URL(Frigate.base() + '/live/mse/api/ws?src=' + encodeURIComponent(src), location.href).href;
       this.els[src] = e;
     }
