@@ -6119,6 +6119,7 @@ const is43 = id => id === 'doorbell' || id === 'treat_feeder';
 setInterval(() => {
   const fv = document.getElementById('fullv');
   if (!fv || !fv.classList.contains('rot')) { window._rotSig = ''; return; }
+  setVp();   /* 9.3.9: the page height can come back short without a resize */
   const vs = [...fv.querySelectorAll('video')];
   const sig = vpW() + 'x' + vpH() + '|' + vs.map(v => v.className + ':' + v.videoWidth + 'x' + v.videoHeight + ':' + (v.paused ? 0 : 1)).join(',');
   if (sig === window._rotSig) return; window._rotSig = sig;
@@ -10861,7 +10862,11 @@ let resizeTimer, lastCols = null;
 const vpW = () => document.documentElement.clientWidth || window.innerWidth, vpH = () => document.documentElement.clientHeight || window.innerHeight;
 function fullRot() { return vpH() > vpW() && vpW() < 560; }
 function fullUpTL() { const r = document.documentElement; return !!S.full && r.hasAttribute('data-foldup') && !r.hasAttribute('data-cover') && !fullRot(); }   /* 8.5.6 */
-function setVp() { document.documentElement.style.setProperty('--vpw', vpW() + 'px'); document.documentElement.style.setProperty('--vph', vpH() + 'px'); }
+/* 9.3.9 her 12-24 16:18 (Duo cover, back to the app): the page's height came back 596 instead of 678 (iOS's 82-point
+   short frame) while the screen was the full 678, so the turned full screen covered only 596 and the normal page (an
+   Amazon card, the -10s row) showed below it, upright. The turned full screen now takes the taller of the two */
+function setVp() { const h = Math.max(vpH(), window.innerHeight || 0); document.documentElement.style.setProperty('--vpw', vpW() + 'px'); document.documentElement.style.setProperty('--vph', h + 'px');
+  if (h !== vpH() && window._vphLog !== h + 'x' + vpH()) { window._vphLog = h + 'x' + vpH(); Dbg.log('page height short', vpH(), 'screen ' + h, 'full screen uses ' + h); } }
 setVp(); window.addEventListener('resize', setVp);
 function isLand() { return vpW() > vpH() && vpH() < 560; }
 /* 6.10.3 / 6.10.6: her Duo log - sideways the page got 951 x 587 while the screen is 951 x 669: iOS kept the upright screen's
@@ -10883,7 +10888,7 @@ function fixShort(why) {
      nothing in the page fixes it; only closing the app does. Log only (no reload flash). */
   Dbg.log('screen short', why, k, 'full ' + w + 'x' + full, '(iOS frame; close and reopen the app)');
 }
-window.addEventListener('pageshow', () => setTimeout(() => fixShort('shown'), 300));
+window.addEventListener('pageshow', () => setTimeout(() => { setVp(); fixShort('shown'); }, 300));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => fixShort('back'), 300); });
 setTimeout(() => fixShort('opened'), 600);
 window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => {

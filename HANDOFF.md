@@ -1523,3 +1523,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.3.8 — test: Upstairs Living picture only on iPhones
 - Live.el: IOS and upstairs_living(_sub) → e.media = video (go2rtc sends no audio). Only camera with AAC 8000 Hz audio; on iPhone its live video got 0 frames and the page froze. If this plays, fix the sound for good (camera 16 kHz or go2rtc transcode).
+
+## 9.3.9 — turned full screen covers the whole screen
+- setVp: --vph = max(clientHeight, innerHeight) (Duo cover came back with clientHeight 596, screen 678; the turned full screen covered 596 and the page showed upright below). setVp also on pageshow and every second while turned; log "page height short".
