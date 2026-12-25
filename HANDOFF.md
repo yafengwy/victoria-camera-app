@@ -1529,3 +1529,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.3.10 — 如厕记录: the box cleaning itself counts as a visit
 - /ha/litter also returns sensor.mao_sha_pen_er_lou_state; Petkit.cleans = times cleaning started. Petkit.cleanedAfter(a,b): a clean 1-10 min after the visit end and none from 6 min before to the end → a cat was really inside: not 猫砂盆转动 even with no PetKit use (her 12-24 22:39 团团 ~40 s, PetKit saved nothing, cleaned 22:45).
+
+## 9.4.1
+- 如厕记录 chips: 记录 · Closet · 猫砂盆 (Closet moved before 猫砂盆, her ask).
