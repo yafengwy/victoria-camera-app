@@ -1526,3 +1526,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.3.9 — turned full screen covers the whole screen
 - setVp: --vph = max(clientHeight, innerHeight) (Duo cover came back with clientHeight 596, screen 678; the turned full screen covered 596 and the page showed upright below). setVp also on pageshow and every second while turned; log "page height short".
+
+## 9.3.10 — 如厕记录: the box cleaning itself counts as a visit
+- /ha/litter also returns sensor.mao_sha_pen_er_lou_state; Petkit.cleans = times cleaning started. Petkit.cleanedAfter(a,b): a clean 1-10 min after the visit end and none from 6 min before to the end → a cat was really inside: not 猫砂盆转动 even with no PetKit use (her 12-24 22:39 团团 ~40 s, PetKit saved nothing, cleaned 22:45).

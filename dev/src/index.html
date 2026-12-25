@@ -4757,6 +4757,11 @@ const Petkit = {
       const fh = hs.find(h => ent(h) === 'binary_sensor.mao_sha_pen_er_lou_wastebin_filled') || [], full = [];
       fh.forEach((x, i) => { if (x.state === 'on') full.push([Date.parse(x.last_changed), fh[i + 1] ? Date.parse(fh[i + 1].last_changed) : Date.now()]); });
       this.fullNow = !!(fh.length && fh[fh.length - 1].state === 'on'); this.lastOff = this.fullNow ? 0 : (fh.length ? Date.parse(fh[fh.length - 1].last_changed) : 0);
+      /* 9.3.10 her 12-24 22:39 (团团 inside ~40 s, PetKit saved no use for any cat, then cleaned itself at 22:45): the
+         times the box starts cleaning (sensor.mao_sha_pen_er_lou_state → cleaning) */
+      const sh = hs.find(h => ent(h) === 'sensor.mao_sha_pen_er_lou_state') || [], cleans = [];
+      sh.forEach((x, i) => { if (x.state === 'cleaning' && !(sh[i - 1] && sh[i - 1].state === 'cleaning')) cleans.push(Date.parse(x.last_changed)); });
+      this.cleans = cleans;
       this.uses = uses.sort((a, b) => a.t - b.t); this.off = off; this.full = full; this.t0 = t0;
       Dbg.log('petkit uses', uses.length, 'offline stretches', off.length, 'bin full stretches', full.length);
       if (S.modal === 'litter') render();
@@ -4776,6 +4781,9 @@ const Petkit = {
     const mid = g[g.length >> 1], at = this.lastOff + mid, h = Math.round(mid / 3600000 * 10) / 10;
     return '<div class="ltbin">上次倒空 / 晃过 ' + hm(this.lastOff) + ' · 一般 ' + h + ' 小时后又满 · 大约 ' + (Litter.dayKey(at) !== Litter.dayKey(Date.now()) ? Litter.dayName(at) + ' ' : '') + hm(at) + ' 该晃一晃</div>';
   },
+  /* 9.3.10: the box cleaned itself 1-10 min after the cat left (it waits ~5 min after a cat) = a cat really was inside,
+     even when PetKit saved no use for any cat; never counted while the box was already cleaning at the visit */
+  cleanedAfter(a, b) { const c = this.cleans || []; return c.some(t => t >= b + MIN && t <= b + 10 * MIN) && !c.some(t => t >= a - 6 * MIN && t <= b); },
   isFull(a, b) { return this.full.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); },
   online(a, b) { return !!this.uses && a > this.t0 && !this.off.some(([x, y]) => x < b + 2 * MIN && y > a - MIN); }
 };
@@ -4879,7 +4887,7 @@ const Litter = {
           if (wn && !cut && !ps.some(p => marks[p.id] === 'visit') && G.name !== wn) { G.name = wn; G.byLb = true; } }
         /* 9.1.7 her: a visit she named in 是谁 is never "turning" (mark "visit" on its alerts) */
         else if (Petkit.isFull(G.t, G.end)) G.full = true;
-        else if (!cut && !Petkit.match(G.t, G.end) && !motion && !g.hand && !ps.some(p => marks[p.id] === 'visit') && G.end < now() - 2 * MIN && Petkit.online(G.t, G.end)) { G.rot = true; G.visit = false; }
+        else if (!cut && !Petkit.match(G.t, G.end) && !Petkit.cleanedAfter(G.t, G.end) && !motion && !g.hand && !ps.some(p => marks[p.id] === 'visit') && G.end < now() - 2 * MIN && Petkit.online(G.t, G.end)) { G.rot = true; G.visit = false; }
       }
       return G;
     }).filter((g, i, A) => tab !== 'all' || g.cut || g.id === S.ltSel || !A.some(c => c.cut && c.cam === g.cam && c.t < g.end && c.end > g.t))   /* 7.9.10: on 全部 her cut pieces stand in for what they were cut from */
