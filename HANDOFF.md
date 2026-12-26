@@ -1532,3 +1532,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.4.1
 - 如厕记录 chips: 记录 · Closet · 猫砂盆 (Closet moved before 猫砂盆, her ask).
+
+## 9.4.2
+- 如厕记录 "猫砂盆转动" now only when the PetKit state was cleaning during the visit (±1 min), from Petkit.cleanIv (sensor.mao_sha_pen_er_lou_state history). Before that history starts, the 9.3.10 rule (no clean 1-10 min after) stays. Her 12-25 12:31 胖胖 2-min visit: no PetKit use, no clean after, box idle → was wrongly "turning".
