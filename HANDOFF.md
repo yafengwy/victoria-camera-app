@@ -1535,3 +1535,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.4.2
 - 如厕记录 "猫砂盆转动" now only when the PetKit state was cleaning during the visit (±1 min), from Petkit.cleanIv (sensor.mao_sha_pen_er_lou_state history). Before that history starts, the 9.3.10 rule (no clean 1-10 min after) stays. Her 12-25 12:31 胖胖 2-min visit: no PetKit use, no clean after, box idle → was wrongly "turning".
+
+## Watchdog: stuck camera (2026-12-26)
+- New check in frigate-watchdog.py: an enabled camera whose stats still show >= 1 fps while the ffmpeg_pid in its stats is gone from the frigate container (/proc), 5 checks in a row = stuck (her doorbell 11:22-18:26: Frigate killed its ffmpeg, capture thread exited, stats froze at 100 fps). Restarts Frigate (30 min gap, max 4/day for this) and sends a Mini PC Alert naming the camera. Offline cameras (0 fps) are not counted.
