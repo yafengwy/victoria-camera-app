@@ -2513,7 +2513,8 @@ function objChips(f, act, grpAct, anyAct) {
   let last = -1;
   return '<div class="objchips">' + b(' oany', anyAct, '*', all, 'Any Object') +
     OBJ_GROUPS.filter(g => list.some(g[2])).map(g => b(' ogrp', grpAct, g[0], !all && list.filter(g[2]).every(o => objOn(f, o)), g[1])).join('') +
-    list.map(o => { const k = objSet(o), br = k !== last ? '<i class="objbr' + (last === -1 ? ' objdiv' : '') + '"></i>' : ''; last = k; return br + b(' oone', act, o, !all && objOn(f, o), objName(o)); }).join('') + '</div>';
+    list.map(o => { const k = objSet(o), br = k !== last ? '<i class="objbr' + (last === -1 ? ' objdiv' : '') + '"></i>' : ''; last = k; return br + b(' oone', act, o, !all && objOn(f, o), objName(o)); }).join('') +
+    (act === 'obj' ? '<i class="objbr"></i>' + b(' odrk', 'objdrink', '1', !!f.drink, '💧 Drinking') : '') + '</div>';   /* 9.4.9 her: the drinking cards only */
 }
 /* cameras the same way: All Cameras and each group "Only" on top (filled), then each group's cameras on its own row
    (picked = outlined). on(id) says whether a camera is picked; state is 'all', a group name, or 'custom' */
@@ -3499,7 +3500,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.4.8 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.4.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -7069,6 +7070,7 @@ function viewEvents() {
     if (!gs) { EVK[e.id] = { e, g: null }; cards.push({ k: e.id, e, g: null, st: e.t }); }
     else gs.forEach((g, i) => { const k = e.id + '~' + i; EVK[k] = { e, g }; cards.push({ k, e, g, st: g.t }); }); });
   cards.sort((a, b) => b.st - a.st);
+  if (f.drink) { const keep = cards.filter(cd => Drink.ofCard(cd.e, cd.g, f)); cards.length = 0; keep.forEach(cd => cards.push(cd)); }   /* 9.4.9: Objects → 💧 Drinking */
   const byHour = {};
   cards.forEach(c => { const hr = new Date(c.st).getHours(); (byHour[hr] = byHour[hr] || []).push(c); });
   /* wide screens (computer): the chosen alert plays big on the left, the day's alerts are a compact list on the right */
@@ -7160,7 +7162,7 @@ function evStrip() {
   const off = Data.cams.filter(c => f.off[c.id]).length, objAll = OBJS().every(o => objOn(f, o));
   return '<button class="chip sm rvib" data-act="filtreset" aria-label="Reset Filters" title="Reset Filters">' + I.reset + '</button>' +
     ib('evpop', 'cam', S.evPop === 'cam' || off > 0, 'Cameras', I.camsel, off ? '<span class="rvibn">' + (Data.cams.length - off) + '</span>' : '') +
-    ib('evpop', 'obj', S.evPop === 'obj' || !objAll || !f.int || f.unint || !!f.motion, 'Objects', I.filter);
+    ib('evpop', 'obj', S.evPop === 'obj' || !objAll || !f.int || f.unint || !!f.motion || !!f.drink, 'Objects', I.filter);
 }
 function evBarOne(n) {
   const f = S.filt, camsOn = Data.cams.filter(c => !f.off[c.id]), objsOn = OBJS().filter(o => objOn(f, o)), allObj = objsOn.length === OBJS().length;
@@ -7171,7 +7173,7 @@ function evBarOne(n) {
   return '<span class="evttl">Alerts</span>' +
     '<button class="chip sm rvib" data-act="filtreset" aria-label="Reset Filters" title="Reset Filters">' + I.reset + '</button>' +
     '<button class="chip sm rvf" data-act="evpop" data-v="cam" aria-pressed="' + (S.evPop === 'cam' || camsOn.length !== Data.cams.length) + '" aria-label="Cameras"><span>' + esc(camLab) + '</span>' + dd(S.evPop === 'cam') + '</button>' +
-    '<button class="chip sm rvf" data-act="evpop" data-v="obj" aria-pressed="' + (S.evPop === 'obj' || !allObj || !f.int || f.unint || !!f.motion) + '" aria-label="Objects"><span>' + esc(objLab) + '</span>' + dd(S.evPop === 'obj') + '</button>' +
+    '<button class="chip sm rvf" data-act="evpop" data-v="obj" aria-pressed="' + (S.evPop === 'obj' || !allObj || !f.int || f.unint || !!f.motion || !!f.drink) + '" aria-label="Objects"><span>' + esc(objLab) + '</span>' + dd(S.evPop === 'obj') + '</button>' +
     (Data.source === 'frigate' ? '<button class="chip sm bxchip" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') +
     '<span style="flex:1"></span><button class="ic" style="color:var(--head-fg)" data-act="go" data-v="home" aria-label="Close">' + I.x + '</button>';
 }
@@ -8379,8 +8381,10 @@ function focusFix(cid, cls) {
 function evE(k) { const c = EVK[k]; if (c) return c.e; const id = String(k).split('~')[0]; return Data.events.find(x => x.id === id); }
 function evP(k, f) {
   const c = EVK[k];
-  if (c && c.g) { const x = c.g.ps.slice().sort((a, b) => objRank(a.label) - objRank(b.label))[0]; return { label: x.label, t: c.g.t, d: c.g.ps[0].d, moved: c.g.t - c.e.t > 3000 }; }
-  const e = evE(k); return e ? pick(e, f) : null;
+  /* 9.4.9 her: a Drinking card's picture is the drinker's own best picture (it at the water), not the alert's first frame */
+  if (c && c.g) { const x = c.g.ps.slice().sort((a, b) => objRank(a.label) - objRank(b.label))[0], dk = Drink.ofCard(c.e, c.g, f || S.filt); return { label: x.label, t: c.g.t, d: dk || c.g.ps[0].d, moved: !!dk || c.g.t - c.e.t > 3000 }; }
+  const e = evE(k); if (!e) return null; const p = pick(e, f), dk = !e.members && Drink.ofCard(e, null, f || S.filt);
+  return dk && p ? Object.assign({}, p, { d: dk, moved: true }) : p;
 }
 function evEnd(k) { const c = EVK[k], e = evE(k); return c && c.g ? c.g.en : (e && (e.end || e.t + 20000)); }
 /* 2.10.9 Motion on the Alerts page (Alert Level → Motion, off by default): stretches of plain motion with no alert,
@@ -9065,7 +9069,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.4.8 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.4.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9457,7 +9461,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.4.8');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.4.9');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9474,7 +9478,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.4.8\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.4.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9501,7 +9505,7 @@ const ACT = {
   moreclose() { S.more = false; render(); },
   layoutset(d) { S.layout = d.v; Fold.set('layout', S.layout); S.more = false; render(); },
   soon() { toast('Coming Soon'); },
-  filtreset() { S.filt.objs = {}; S.filt.off = {}; S.filt.camTick = false; S.filt.zones = {}; S.filt.int = true; S.filt.unint = false; S.filt.motion = false; MotionList.n = 50; saveFilt(); render(); toast('Filters Reset'); },
+  filtreset() { S.filt.drink = false; S.filt.objs = {}; S.filt.off = {}; S.filt.camTick = false; S.filt.zones = {}; S.filt.int = true; S.filt.unint = false; S.filt.motion = false; MotionList.n = 50; saveFilt(); render(); toast('Filters Reset'); },
   boxes() { Box.set(!Box.on); Dbg.log('boxes', Box.on ? 'on' : 'off', S.view); document.querySelectorAll('[data-act="boxes"]').forEach(b => b.setAttribute('aria-pressed', String(Box.on))); toast(Box.on ? 'Object Boxes On' : 'Object Boxes Off'); },
   snzopen() {
     S.more = false; S.snzWho = Snz.me(); S.snzDur = S.snzDur || '60'; S.modal = 'snooze'; render(); if (Snz.missing) toast('Mute Is Not Set Up In Home Assistant Yet');
@@ -10020,6 +10024,7 @@ const ACT = {
     else { objToggle(f, d.v); if (OBJS().every(o => !objOn(f, o))) f.objs = {}; }
     saveFilt(); render();
   },
+  objdrink() { S.filt.drink = !S.filt.drink; saveFilt(); render(); },
   /* "All" shows no boxes ticked: the first tap starts a pick with just that camera; unticking the last one goes back to All */
   camf(d) {
     const f = S.filt;
@@ -11031,7 +11036,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.4.8';
+    const BUILD = '9.4.9';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

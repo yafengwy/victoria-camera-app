@@ -1551,3 +1551,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.4.7/9.4.8
 - Bedroom Furbo Drinking: an animal detection with box area (Arrive.row ar = data.box w*h) >= 0.8 and >= 10 s → "💧 Drinking" chip after the card time (Drink.ofCard/Drink.chip). An alert with other objects is split: drinker gets its own card (evGroups). Tap chip → modalDrink: Drinking / Not Drinking; answers kept on mini PC as marks "<detId>-dk" = yes/no (Drink.sync), Not Drinking removes the chip. Threshold stays 80% for now; she will ask later to learn from the marks.
 - HA automation "Bedroom Furbo Cat Drinking" (id 1798495097525, helper input_text.cat_drinking): same 80% / 10 s rule from frigate/events, Victoria only.
+
+## 9.4.9
+- Objects filter: "💧 Drinking" chip at the end (f.drink) shows only Drinking cards; Reset clears it.
+- A Drinking card picture = the drinker detection snapshot (evP gives d = drinker, moved = true).
+- 12-28 13:53:20 胖胖 not Drinking: its best box was 70% of the picture (< 80%).
