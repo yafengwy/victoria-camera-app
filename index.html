@@ -824,6 +824,8 @@ img.rf{opacity:0}
 .evh{height:34px;padding:0 0 0 10px}
 .evt{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
 .evt b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.drk{margin-left:6px;padding:1px 7px;border-radius:10px;border:1.5px solid #3b82f6;background:#dbeafe;color:#1d4ed8;font-size:11.5px;font-weight:800;white-space:nowrap;vertical-align:middle;cursor:pointer}
+.drkno{background:#fee2e2!important;color:#b91c1c!important;border:1.5px solid #ef4444!important}
 .evt span{font-size:11px;font-weight:600;opacity:.85;overflow:hidden;text-overflow:ellipsis}
 .evh .ic{width:34px;height:34px}
 .evh .ic svg{width:18px;height:18px}
@@ -2676,7 +2678,7 @@ const Frigate = {
     this.loadRev(t0, subsP);
     const cfg = await this.get('/api/config');
     Dbg.log('start config ready', (Date.now() - t0) + 'ms');
-    fetch('ctl/litter?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.json() : null).then(st => { if (st) { Litter.st = st; Rel.sync(st); } }).catch(() => {});   /* 6.2.4: animals she re-marked */
+    fetch('ctl/litter?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.json() : null).then(st => { if (st) { Litter.st = st; Rel.sync(st); Drink.sync(st); } }).catch(() => {});   /* 6.2.4: animals she re-marked */
     const groups = cfg.camera_groups || {};
     const groupOf = id => { for (const g in groups) if ((groups[g].cameras || []).includes(id)) return g; return id === 'doorbell' ? 'Outside' : 'Cameras'; };   /* 7.5.5 her: the Reolink doorbell is Outside (first) even before it is in Frigate's Outside group */
     this.streams = {}; Object.keys((cfg.go2rtc && cfg.go2rtc.streams) || {}).forEach(k => { this.streams[k] = 1; });
@@ -3497,7 +3499,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.4.6 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.4.8 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -4363,6 +4365,30 @@ const Rel = {
   async set(ids, l) { ids.forEach(d => { this.m[d] = l; }); store.set('rel', this.m); try { await Litter.post('mark', ids, 'is:' + l); return true; } catch (x) { Dbg.log('relabel not kept on mini PC', String(x && x.message || x)); return false; } },
   sync(st) { const m = {}; Object.entries((st && st.marks) || {}).forEach(([k, v]) => { if (String(v).startsWith('is:')) m[k] = String(v).slice(3); }); this.m = m; store.set('rel', m); }
 };
+/* 9.4.7 her: a cat (or dog) at the Bedroom Furbo water whose box covers at least 80% of the picture and that stays at
+   least 10 s is drinking: its card says 💧 Drinking (an alert with another cat in it is split: one card for the drinker,
+   one for the rest). Tapping it asks Drinking / Not Drinking; her answers are kept on the mini PC (marks
+   "<object id>-dk") so the 80% can be learned from them later. HA's own Drinking notification uses the same rule. */
+const Drink = {
+  m: (() => { const v = store.get('drink', {}); return v && typeof v === 'object' ? v : {}; })(),
+  of(d) { return this.m[d] || ''; },
+  sync(st) { const m = {}; Object.entries((st && st.marks) || {}).forEach(([k, v]) => { if (k.endsWith('-dk')) m[k.slice(0, -3)] = String(v); }); this.m = m; store.set('drink', m); },
+  async set(d, v) { this.m[d] = v; store.set('drink', this.m); try { await Litter.post('mark', [d + '-dk'], v); } catch (x) { Dbg.log('drinking answer not kept on mini PC', String(x && x.message || x)); } },
+  is(x, cam) { const r = x && (Arrive.det[x.d] || x); if (!r || cam !== 'bedroom_furbo' || r.fp || !(isAnimal(r.l) || r.sub)) return false; if (this.of(x.d) === 'no') return false;
+    return (r.ar || 0) >= 0.8 && ((r.en || now()) - r.t) >= 10000; },
+  /* the drinking object of a card (its group, or the whole alert), or '' */
+  ofCard(e, g, f) { if (e.cam !== 'bedroom_furbo' || e.motion || Data.source !== 'frigate') return ''; const ps = g ? g.ps : Arrive.parts(e, f); const x = ps.find(p => this.is(p, e.cam)); return x ? x.d : ''; },
+  chip(d, k) { return d ? '<button class="drk" data-act="drinkask" data-v="' + esc(d) + '" data-k="' + esc(k) + '">💧 Drinking</button>' : ''; }
+};
+function modalDrink() {
+  const c = EVK[S.drinkK], e = c && c.e; if (!e) return ''; const x = Arrive.det[S.drinkD] || {}, nm = x.sub && !/^unknown$/i.test(x.sub) ? niceName(x.sub) : objName(x.l || 'cat');
+  return '<div class="scrim" data-act="close" role="presentation"><div class="dialog sm snzd" role="dialog" aria-label="Drinking" data-stop="1">' +
+    '<div class="dhead">' + esc(nm) + ' Drinking?<button class="ic" style="color:var(--head-fg)" data-act="close" aria-label="Close">' + I.x + '</button></div><div class="dbody">' +
+    '<img class="whoimg" src="' + evImg(e, evP(S.drinkK, S.filt)) + '" alt="">' +
+    '<button class="btn solid snzgo drkyes" data-act="drinkset" data-v="yes">💧 Drinking</button>' +
+    '<button class="btn snzgo drkno" style="margin-top:6px" data-act="drinkset" data-v="no">Not Drinking</button>' +
+    '</div></div></div>';
+}
 function fixPets(e) {
   /* 3.1.7: any detection marked wrong here (Not Cat, Not Car, Not Person…) leaves its alert */
   /* always start from what Frigate said, so undoing a name (Not Ours) brings the dog / raccoon back */
@@ -5926,6 +5952,7 @@ function render0() {
   if (S.modal === 'fix') h += modalFix();
   if (S.modal === 'cofix') h += modalCoFix();
   if (S.modal === 'del') h += modalDel();
+  if (S.modal === 'drink') h += modalDrink();
   if (S.modal === 'people') h += modalPeople();
   if (S.modal === 'cats') h += modalCats();
   if (S.modal === 'pplus') h += modalPPlus();
@@ -6505,7 +6532,7 @@ const Arrive = {
           if (this.grew && S.view === 'events' && !S.modal && !S.evPlay && !S.filtersOpen) render(); } });
     }
   },
-  row(r) { let sb = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label; if (sb && petOut(r.camera) && isAnimal(r.label) && !isLogo(sb)) sb = ''; return { id: r.id, l: String(r.label || '').toLowerCase(), t: r.start_time * 1000, en: r.end_time ? r.end_time * 1000 : null, sub: sb ? String(sb) : '', fp: !!r.false_positive, z: r.zones || [] }; },
+  row(r) { let sb = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label; if (sb && petOut(r.camera) && isAnimal(r.label) && !isLogo(sb)) sb = ''; return { id: r.id, l: String(r.label || '').toLowerCase(), t: r.start_time * 1000, en: r.end_time ? r.end_time * 1000 : null, sub: sb ? String(sb) : '', fp: !!r.false_positive, z: r.zones || [], ar: r.data && Array.isArray(r.data.box) ? r.data.box[2] * r.data.box[3] : 0 }; },   /* 9.4.7: ar = how much of the picture its box covers */
   /* the separate objects inside one alert (the Weee driver, the package, the cars on the street), first seen first.
      Interesting = an alert label of this camera inside its required zones; Uninteresting ones only with that filter */
   parts(e, f) {
@@ -7053,7 +7080,7 @@ function viewEvents() {
     h += '<div class="evwrap wide"><div class="evplayer" id="evplayer">';
     if (sel) {
       const sc = Data.cam(sel.cam), sp = evP(sk, f);
-      h += '<article class="evcard big' + (sel.interesting || sel.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + (sel.motion ? '<i class="modot"></i>Motion' : '<i class="lico">' + objIcon(ico(sel, sp)) + '</i>' + ttlHtml(sk, sc0.g ? labGroup(sc0.g) : labAll(sel, sp, f)) + evCnt(sel)) + ' At ' + evWhen(sel, sp) + '</b></div><span class="evx">' +
+      h += '<article class="evcard big' + (sel.interesting || sel.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + (sel.motion ? '<i class="modot"></i>Motion' : '<i class="lico">' + objIcon(ico(sel, sp)) + '</i>' + ttlHtml(sk, sc0.g ? labGroup(sc0.g) : labAll(sel, sp, f)) + evCnt(sel)) + ' At ' + evWhen(sel, sp) + '</b>' + Drink.chip(Drink.ofCard(sel, sc0.g, f), sk) + '</div><span class="evx">' +
         (sel.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(sel, sk) ? '<button class="whob" data-act="fixopen" data-v="' + esc(sel.members ? evMem(sel, sk).id : sk) + '">Fix</button>' : (coOf(sel) && Data.source === 'frigate' && !sel.motion) || hasPkg(sel) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +
         evWhoBtn(sel, sk) +
@@ -7082,7 +7109,7 @@ function viewEvents() {
           '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(k) + '">' + I.dl + '</button></article>';
         return;
       }
-      h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCnt(e)) + ' At </span>' + evWhen(e, p) + '</b></div><span class="evx">' +
+      h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCnt(e)) + ' At </span>' + evWhen(e, p) + '</b>' + Drink.chip(Drink.ofCard(e, cd.g, f), k) + '</div><span class="evx">' +
         (e.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(e, k) ? '<button class="whob" data-act="fixopen" data-v="' + esc(e.members ? evMem(e, k).id : k) + '">Fix</button>' : (coOf(e) && Data.source === 'frigate' && !e.motion) || hasPkg(e) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +
         evWhoBtn(e, k) +
@@ -8319,9 +8346,10 @@ function labAll(e, p, f) {
 function evGroups(e, f) {
   if (Data.source !== 'frigate') return null;
   const ps = Arrive.parts(e, f); if (ps.length < 2) return null;
-  const gs = [];
-  ps.forEach(x => { const en = x.en || e.end || now(), g = gs[gs.length - 1];
+  const gs = [], dk = ps.filter(x => Drink.is(x, e.cam));   /* 9.4.7: a drinking cat gets its own card */
+  ps.filter(x => !dk.includes(x)).forEach(x => { const en = x.en || e.end || now(), g = gs[gs.length - 1];
     if (g && x.t <= g.en + 2000) { g.ps.push(x); g.en = Math.max(g.en, en); } else gs.push({ t: x.t, en, ps: [x] }); });
+  dk.forEach(x => gs.push({ t: x.t, en: x.en || e.end || now(), ps: [x] })); gs.sort((a, b) => a.t - b.t);
   return gs.length < 2 ? null : gs;
 }
 function labGroup(g) {
@@ -9037,7 +9065,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.4.6 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.4.8 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9429,7 +9457,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.4.6');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.4.8');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9446,7 +9474,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.4.6\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.4.8\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9486,6 +9514,8 @@ const ACT = {
     if (ok) { S.modal = null; render(); toast((who === 'both' ? 'Both' : who === 'james' ? 'James' : 'Victoria') + ' Muted'); } else render();
   },
   evdelask(d) { S.delId = d.v; S.modal = 'del'; render(); },
+  drinkask(d) { S.drinkD = d.v; S.drinkK = d.k; S.modal = 'drink'; render(); },
+  async drinkset(d) { const id = S.drinkD; S.modal = null; render(); if (!id) return; await Drink.set(id, d.v); Dbg.log('drinking answer', id, d.v); toast(d.v === 'no' ? 'Marked Not Drinking' : 'Kept As Drinking'); render(); },
   async evdel() {
     const e = evE(S.delId); if (!e || S.delBusy) return;
     S.delBusy = true; const h = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '1' };
@@ -11001,7 +11031,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.4.6';
+    const BUILD = '9.4.8';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
