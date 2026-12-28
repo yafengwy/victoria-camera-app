@@ -3497,7 +3497,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.4.2 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.4.3 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -4516,7 +4516,7 @@ function modalDel() {
   const e = evE(S.delId); if (!e) return '';
   const c = Data.cam(e.cam);
   return '<div class="scrim" data-act="close" role="presentation"><div class="dialog sm snzd" role="dialog" aria-label="Delete Alert" data-stop="1">' +
-    '<div class="dhead">' + (e.motion ? 'Delete This Motion?' : 'Delete This Alert?') + '<button class="ic" style="color:var(--head-fg)" data-act="close" aria-label="Close">' + I.x + '</button></div><div class="dbody">' +
+    '<div class="dhead">' + (e.motion ? 'Delete This Motion?' : e.members ? 'Delete These ' + e.members.length + ' Alerts?' : 'Delete This Alert?') + '<button class="ic" style="color:var(--head-fg)" data-act="close" aria-label="Close">' + I.x + '</button></div><div class="dbody">' +
     '<img class="whoimg" src="' + e.img + '" alt="">' +
     '<div class="wtnote" style="margin:6px 2px 0">' + esc(lab(e)) + ' · ' + esc(c ? c.name : e.cam) + ' · ' + hms(e.t) + (e.end && e.motion ? '–' + hms(e.end) : '') + '<br>' + (e.motion ? 'Deletes The Video Of This Time On This Camera From Frigate (Video With An Alert In It Is Kept). This Can&#39;t Be Undone.' : 'Deletes The Alert, Its Pictures And The Video Of This Time On This Camera From Frigate. This Can&#39;t Be Undone.') + '</div>' +
     '<button class="btn solid snzgo delgo" data-act="evdel">Delete</button>' +
@@ -6700,7 +6700,7 @@ function evMedia(e, k) { const c = Data.cam(e.cam); return evMedia0(e, k == null
 function evMedia0(e, k) {
   const playing = S.evPlay === k, p = evP(k, S.filt) || pick(e, S.filt);
   if (Data.source === 'frigate') {
-    const at = S.evAt && S.evAt.k === k ? S.evAt.t : (p.moved ? p.t : e.t) - 1000;   /* opens 1 s before the alert (or its picked object, or a title word tapped) */
+    const at = S.evAt && S.evAt.k === k ? S.evAt.t : (p.moved && !e.members ? p.t : e.t) - 1000;   /* 9.4.3: a joined card opens at its first alert */   /* opens 1 s before the alert (or its picked object, or a title word tapped) */
     if (playing) return '<img src="' + evImg(e, p) + '" alt="" loading="lazy"><video class="evv" data-hls="' + e.vod + '" data-cam="' + e.cam + '" data-vs="' + e.vs + '" data-ve="' + e.ve + '" data-at="' + at + '" autoplay muted controls playsinline style="opacity:0"></video><div class="evclk" hidden></div>' +
       '<button class="skip5 b10" data-act="evskip" data-v="-10" aria-label="Back 10 Seconds">' + I.back10c + '</button><button class="skip5 b" data-act="evskip" data-v="-5" aria-label="Back 5 Seconds">' + I.back5 + '</button><button class="skip5 f" data-act="evskip" data-v="5" aria-label="Forward 5 Seconds">' + I.fwd5 + '</button><button class="skip5 f10" data-act="evskip" data-v="10" aria-label="Forward 10 Seconds">' + I.fwd10c + '</button>';   /* 3.3.2: on iPhone too (its inline player has no skip buttons; only full screen does) */
     return '<img src="' + evImg(e, p) + '" alt="" loading="lazy">';
@@ -6949,8 +6949,32 @@ function wireEvPreviews() {
   vids.forEach(v => evIO.observe(v));
 }
 function evWide() { return window.innerWidth >= 1000; }
+/* 9.4.3 her (Garage2 19:17:47-19:19:09, six cards of one person walking around): alerts of the same camera that start
+   within 1 min of the one before ending are one card. The card says how many and from when to when ("Person ×6 At
+   19:17:47–19:19"), plays from the first start to the last end, and its bar shows every alert's objects as icons. */
+const EV_CHAIN = MIN;
+function evChains(list) {
+  const by = {}, out = [];
+  list.filter(e => !e.motion).sort((a, b) => a.t - b.t).forEach(e => (by[e.cam] = by[e.cam] || []).push(e));
+  Object.values(by).forEach(es => { let cur = null, en = 0;
+    es.forEach(e => { const ee = e.end || e.t; if (cur && e.t <= en + EV_CHAIN) { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
+  return out;
+}
+function evMerge(es) {
+  const f0 = es[0], pri = es.find(e => e.interesting) || f0, t = f0.t, end = Math.max(...es.map(e => e.end || e.t));
+  const vs = Math.min(...es.map(e => e.vs)), ve = Math.max(...es.map(e => e.ve)), base = String(f0.vod || '').split('/vod/')[0];
+  const uq = a => [...new Set(a)];
+  return Object.assign({}, pri, { t, end, vs, ve, members: es, interesting: es.some(e => e.interesting),
+    dets: uq(es.flatMap(e => e.dets || [])), objs: uq(es.flatMap(e => e.objs || [])), zones: uq(es.flatMap(e => e.zones || [])),
+    subs: uq(es.flatMap(e => e.subs || [])), who: uq(es.flatMap(e => String(e.who || '').split(' · ')).filter(Boolean)).join(' · '),
+    vod: base + '/vod/' + f0.cam + '/start/' + vs + '/end/' + ve + '/index.m3u8',
+    clip: base + '/api/' + f0.cam + '/start/' + Math.floor(t / 1000 - 1) + '/end/' + Math.ceil(end / 1000 + 2) + '/clip.mp4' });
+}
+/* the time on a card: a joined card shows its count and from when to when */
+function evWhen(e, p) { return e.members ? hms(e.t) + '–' + hm(e.end) : hms(p.t); }
+function evCnt(e) { return e.members ? ' ×' + e.members.length : ''; }
 function dayN(d0, visible) {
-  const f = S.filt, a = d0 + DAY <= Frigate.from && Data.source === 'frigate' ? null : visible.filter(e => e.t >= d0 && e.t < d0 + DAY).length;
+  const f = S.filt, a = d0 + DAY <= Frigate.from && Data.source === 'frigate' ? null : evChains(visible.filter(e => e.t >= d0 && e.t < d0 + DAY)).length;   /* 9.4.3: joined alerts count once */
   const mo = MotionList.get(d0), m = !f.motion || Data.source !== 'frigate' ? 0 : mo ? mo.filter(x => !f.off[x.cam]).length : null;
   return a == null || m == null ? (a || m ? (a || 0) + (m || 0) : null) : a + m;
 }
@@ -6993,7 +7017,9 @@ function viewEvents() {
     all.slice(0, MotionList.n).forEach(m => { EVK[m.id] = { e: m, g: null }; cards.push({ k: m.id, e: m, g: null, st: m.t }); });
     moLeft = Math.max(0, all.length - MotionList.n);
   }
-  list.forEach(e => { const gs = evGroups(e, f);
+  evChains(list).forEach(ch => { if (ch.length < 2) return; const m = evMerge(ch), k = ch[0].id + '~m'; EVK[k] = { e: m, g: null }; cards.push({ k, e: m, g: null, st: m.t }); });
+  const joined = new Set(cards.filter(c => c.e.members).flatMap(c => c.e.members.map(x => x.id)));
+  list.forEach(e => { if (joined.has(e.id)) return; const gs = evGroups(e, f);
     if (!gs) { EVK[e.id] = { e, g: null }; cards.push({ k: e.id, e, g: null, st: e.t }); }
     else gs.forEach((g, i) => { const k = e.id + '~' + i; EVK[k] = { e, g }; cards.push({ k, e, g, st: g.t }); }); });
   cards.sort((a, b) => b.st - a.st);
@@ -7003,12 +7029,12 @@ function viewEvents() {
   const wide = evWide();
   let sel = null;
   if (wide) {
-    const sc0 = cards.find(c => c.k === S.evSel) || cards.find(c => c.e.id === String(S.evSel).split('~')[0]) || cards[0] || null;
+    const sid = String(S.evSel).split('~')[0], sc0 = cards.find(c => c.k === S.evSel) || cards.find(c => c.e.id === sid || (c.e.members && c.e.members.some(x => x.id === sid))) || cards[0] || null;
     sel = sc0 ? sc0.e : null; const sk = sc0 ? sc0.k : null; S.evSel = sk;
     h += '<div class="evwrap wide"><div class="evplayer" id="evplayer">';
     if (sel) {
       const sc = Data.cam(sel.cam), sp = evP(sk, f);
-      h += '<article class="evcard big' + (sel.interesting || sel.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + (sel.motion ? '<i class="modot"></i>Motion' : '<i class="lico">' + objIcon(ico(sel, sp)) + '</i>' + ttlHtml(sk, sc0.g ? labGroup(sc0.g) : labAll(sel, sp, f))) + ' At ' + hms(sp.t) + '</b></div><span class="evx">' +
+      h += '<article class="evcard big' + (sel.interesting || sel.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + (sel.motion ? '<i class="modot"></i>Motion' : '<i class="lico">' + objIcon(ico(sel, sp)) + '</i>' + ttlHtml(sk, sc0.g ? labGroup(sc0.g) : labAll(sel, sp, f)) + evCnt(sel)) + ' At ' + evWhen(sel, sp) + '</b></div><span class="evx">' +
         (sel.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(sel, sk) ? '<button class="whob" data-act="fixopen" data-v="' + esc(sk) + '">Fix</button>' : (coOf(sel) && Data.source === 'frigate' && !sel.motion) || hasPkg(sel) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +
         (hasPerson(sel) && Data.source === 'frigate' ? '<button class="whob" data-act="whoopen" data-v="' + esc(sel.id) + '">' + (sel.who ? 'Edit Name' : 'Who?') + '</button>' : '') +
@@ -7033,11 +7059,11 @@ function viewEvents() {
       const dur = cd.g ? (s => s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' sec' : s + ' sec')(Math.max(1, Math.round((cd.g.en - cd.g.t) / 1000))) : durLabel(e);
       if (wide) {
         h += '<article class="evrow' + (e.interesting || e.motion ? '' : ' dim') + (S.evSel === k ? ' sel' : '') + '" data-act="evsel" data-v="' + esc(k) + '"><img src="' + evImg(e, p) + '" alt="" loading="lazy">' +
-          '<div class="evt"><b>' + icn + esc(ttl) + ' At ' + hms(p.t) + '</b><span>' + esc(cam ? cam.name : e.cam) + ' · ' + dur + '</span></div>' +
+          '<div class="evt"><b>' + icn + esc(ttl + evCnt(e)) + ' At ' + evWhen(e, p) + '</b><span>' + esc(cam ? cam.name : e.cam) + ' · ' + dur + '</span></div>' +
           '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(k) + '">' + I.dl + '</button></article>';
         return;
       }
-      h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl)) + ' At </span>' + hms(p.t) + '</b></div><span class="evx">' +
+      h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCnt(e)) + ' At </span>' + evWhen(e, p) + '</b></div><span class="evx">' +
         (e.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(e, k) ? '<button class="whob" data-act="fixopen" data-v="' + esc(k) + '">Fix</button>' : (coOf(e) && Data.source === 'frigate' && !e.motion) || hasPkg(e) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +
         (hasPerson(e) && Data.source === 'frigate' ? '<button class="whob" data-act="whoopen" data-v="' + esc(e.id) + '">' + (e.who ? 'Edit Name' : 'Who?') + '</button>' : '') +
@@ -8992,7 +9018,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.4.2 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.4.3 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9384,7 +9410,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.4.2');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.4.3');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9401,7 +9427,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.4.2\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.4.3\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9455,11 +9481,12 @@ const ACT = {
         S.modal = null; S.delId = null; S.delBusy = false; render(); toast('Motion Video Deleted'); return;
       }
       /* the objects first (their snapshots and crops), then the alert itself, which also removes that camera's video of it */
+      const ids = e.members ? e.members.map(x => x.id) : [e.id];   /* 9.4.3: a joined card deletes all its alerts */
       if (e.dets.length) await fetch(Frigate.base() + '/api/events/', { method: 'DELETE', credentials: 'include', headers: h, body: JSON.stringify({ event_ids: e.dets }) });
-      const r = await fetch(Frigate.base() + '/api/reviews/delete', { method: 'POST', credentials: 'include', headers: h, body: JSON.stringify({ ids: [e.id] }) });
+      const r = await fetch(Frigate.base() + '/api/reviews/delete', { method: 'POST', credentials: 'include', headers: h, body: JSON.stringify({ ids }) });
       if (!r.ok) throw new Error(r.status);
       if (S.evPlay && evE(S.evPlay) === e) evStop();
-      Data.events = Data.events.filter(x => x.id !== e.id); S.modal = null; S.delId = null; render(); toast('Alert Deleted');
+      Data.events = Data.events.filter(x => !ids.includes(x.id)); S.modal = null; S.delId = null; render(); toast(ids.length > 1 ? ids.length + ' Alerts Deleted' : 'Alert Deleted');
     } catch (x) { toast('Could Not Delete'); }
     S.delBusy = false;
   },
@@ -9765,7 +9792,7 @@ const ACT = {
   },
   evdl(d) {
     const e = evE(d.v); if (!e) return;
-    const p = evP(d.v, S.filt), aS = Math.floor(p.t / 1000) - 2, bS = Math.ceil(evEnd(d.v) / 1000) + 2;   /* from where the picked object shows up */
+    const p = evP(d.v, S.filt), aS = Math.floor((e.members ? e.t : p.t) / 1000) - 2, bS = Math.ceil(evEnd(d.v) / 1000) + 2;   /* from where the picked object shows up */
     saveClip(e.clip, (Data.cam(e.cam) ? Data.cam(e.cam).name : e.cam) + ' ' + objName(p.label) + ' ' + fileTime(p.t) + '.mp4', bS - aS, e.cam, aS, bS);
   },
   /* wide screens: pick an alert in the list to play it in the big player */
@@ -10955,7 +10982,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.4.2';
+    const BUILD = '9.4.3';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

@@ -1538,3 +1538,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## Watchdog: stuck camera (2026-12-26)
 - New check in frigate-watchdog.py: an enabled camera whose stats still show >= 1 fps while the ffmpeg_pid in its stats is gone from the frigate container (/proc), 5 checks in a row = stuck (her doorbell 11:22-18:26: Frigate killed its ffmpeg, capture thread exited, stats froze at 100 fps). Restarts Frigate (30 min gap, max 4/day for this) and sends a Mini PC Alert naming the camera. Offline cameras (0 fps) are not counted.
+
+## 9.4.3
+- Alerts page: same-camera alerts starting within 1 min (EV_CHAIN) of the previous one ending are one card (evChains/evMerge, key <firstId>~m). Title "Person ×6 At 19:17:47–19:19"; plays first start → last end; bar icons from all members (dets joined); interesting if any member is; picture/label from the first Interesting member. Day chip counts cards. Delete removes all members; download covers the whole range. Fix/Who act on the card's main alert. Notifications unchanged.
