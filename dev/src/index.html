@@ -4376,7 +4376,7 @@ const Drink = {
   sync(st) { const m = {}; Object.entries((st && st.marks) || {}).forEach(([k, v]) => { if (k.endsWith('-dk')) m[k.slice(0, -3)] = String(v); }); this.m = m; store.set('drink', m); },
   async set(d, v) { this.m[d] = v; store.set('drink', this.m); try { await Litter.post('mark', [d + '-dk'], v); } catch (x) { Dbg.log('drinking answer not kept on mini PC', String(x && x.message || x)); } },
   is(x, cam) { const r = x && (Arrive.det[x.d] || x); if (!r || cam !== 'bedroom_furbo' || r.fp || !(isAnimal(r.l) || r.sub)) return false; if (this.of(x.d) === 'no') return false;
-    return (r.ar || 0) >= 0.75 && ((r.en || now()) - r.t) >= 10000; },   /* 9.4.10 her: 75% */
+    return (r.ar || 0) >= 0.7 && ((r.en || now()) - r.t) >= 10000; },   /* 9.4.11 her: 70% */
   /* the drinking object of a card (its group, or the whole alert), or '' */
   ofCard(e, g, f) { if (e.cam !== 'bedroom_furbo' || e.motion || Data.source !== 'frigate') return ''; const ps = g ? g.ps : Arrive.parts(e, f); const x = ps.find(p => this.is(p, e.cam)); return x ? x.d : ''; },
   chip(d, k) { return d ? '<button class="drk" data-act="drinkask" data-v="' + esc(d) + '" data-k="' + esc(k) + '">💧 Drinking</button>' : ''; }
