@@ -1541,3 +1541,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.4.3
 - Alerts page: same-camera alerts starting within 1 min (EV_CHAIN) of the previous one ending are one card (evChains/evMerge, key <firstId>~m). Title "Person ×6 At 19:17:47–19:19"; plays first start → last end; bar icons from all members (dets joined); interesting if any member is; picture/label from the first Interesting member. Day chip counts cards. Delete removes all members; download covers the whole range. Fix/Who act on the card's main alert. Notifications unchanged.
+
+## 9.4.4
+- Joined cards: only alerts with a person and nothing else join (car, package, animal, person+car keep their own cards; a mixed alert breaks the chain). In a joined card Who? / Edit Name acts on the member alert playing (EvMem, updated by the 250 ms clock tick, so tapping a bar icon switches it); before playing, the first alert.

@@ -6731,7 +6731,7 @@ setInterval(() => {
   if (bar && !bar._filled && v._segs) { bar._filled = true; const h = barPieces(v._segs, +bar.dataset.a, +bar.dataset.b); if (h) bar.querySelector('.ltbarin').innerHTML = h; }
   if (bar && bar._w !== bar.clientWidth) { bar._w = bar.clientWidth; EvMk.paint(S.evPlay); }
   if (!(v.currentTime > 0)) { c.hidden = true; return; }
-  const t = vodReal(v, v.currentTime); c.hidden = false; c.textContent = ymdhms(t);
+  const t = vodReal(v, v.currentTime); c.hidden = false; c.textContent = ymdhms(t); evMemTick(S.evPlay, e, t);
   if (bar && !EvDrag.on) { const ph = bar.querySelector('.ltph'); if (ph) ph.style.left = (Math.max(0, Math.min(1, (t - +bar.dataset.a) / Math.max(1, +bar.dataset.b - +bar.dataset.a))) * 100).toFixed(1) + '%'; }
 }, 250);
 /* 5.9.4 her rule: tapping another alert stops the one before at once — its video is let go (no download left running
@@ -6955,9 +6955,12 @@ function evWide() { return window.innerWidth >= 1000; }
 const EV_CHAIN = MIN;
 function evChains(list) {
   const by = {}, out = [];
+  /* 9.4.4 her: only people join (a car, a package or an animal always keeps its own card), and only an alert with a
+     person and nothing else, so a person with a car stays separate */
+  const solo = e => !e.motion && /^person$/i.test(e.label) && (e.objs || []).length > 0 && (e.objs || []).every(o => /^person$/i.test(o));
   list.filter(e => !e.motion).sort((a, b) => a.t - b.t).forEach(e => (by[e.cam] = by[e.cam] || []).push(e));
   Object.values(by).forEach(es => { let cur = null, en = 0;
-    es.forEach(e => { const ee = e.end || e.t; if (cur && e.t <= en + EV_CHAIN) { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
+    es.forEach(e => { const ee = e.end || e.t; if (!solo(e)) { out.push([e]); cur = null; return; } if (cur && e.t <= en + EV_CHAIN) { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
   return out;
 }
 function evMerge(es) {
@@ -6973,6 +6976,16 @@ function evMerge(es) {
 /* the time on a card: a joined card shows its count and from when to when */
 function evWhen(e, p) { return e.members ? hms(e.t) + '–' + hm(e.end) : hms(p.t); }
 function evCnt(e) { return e.members ? ' ×' + e.members.length : ''; }
+/* 9.4.4 her: in a joined card, Who? / Edit Name works on the alert that is playing (tap an icon on its bar to go to
+   one); before playing, on the card's first alert */
+const EvMem = {};
+function evMem(e, k) { if (!e.members) return e; const id = EvMem[k]; return e.members.find(x => x.id === id) || e.members[0]; }
+function evWhoBtn(e, k) { const m = evMem(e, k); return hasPerson(m) && Data.source === 'frigate' ? '<button class="whob" data-act="whoopen" data-v="' + esc(m.id) + '">' + (m.who ? 'Edit Name' : 'Who?') + '</button>' : ''; }
+function evMemTick(k, e, t) {
+  if (!e || !e.members) return; const m = e.members.find(x => t >= x.t - 2000 && t <= (x.end || x.t) + 2000); if (!m || EvMem[k] === m.id) return;
+  EvMem[k] = m.id; const host = document.getElementById('evm-' + k), card = host && host.closest('article'), b = card && card.querySelector('.whob[data-act="whoopen"]');
+  if (b) b.outerHTML = evWhoBtn(e, k); Dbg.log('joined card now on', hms(m.t));
+}
 function dayN(d0, visible) {
   const f = S.filt, a = d0 + DAY <= Frigate.from && Data.source === 'frigate' ? null : evChains(visible.filter(e => e.t >= d0 && e.t < d0 + DAY)).length;   /* 9.4.3: joined alerts count once */
   const mo = MotionList.get(d0), m = !f.motion || Data.source !== 'frigate' ? 0 : mo ? mo.filter(x => !f.off[x.cam]).length : null;
@@ -7037,7 +7050,7 @@ function viewEvents() {
       h += '<article class="evcard big' + (sel.interesting || sel.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + (sel.motion ? '<i class="modot"></i>Motion' : '<i class="lico">' + objIcon(ico(sel, sp)) + '</i>' + ttlHtml(sk, sc0.g ? labGroup(sc0.g) : labAll(sel, sp, f)) + evCnt(sel)) + ' At ' + evWhen(sel, sp) + '</b></div><span class="evx">' +
         (sel.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(sel, sk) ? '<button class="whob" data-act="fixopen" data-v="' + esc(sk) + '">Fix</button>' : (coOf(sel) && Data.source === 'frigate' && !sel.motion) || hasPkg(sel) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +
-        (hasPerson(sel) && Data.source === 'frigate' ? '<button class="whob" data-act="whoopen" data-v="' + esc(sel.id) + '">' + (sel.who ? 'Edit Name' : 'Who?') + '</button>' : '') +
+        evWhoBtn(sel, sk) +
         /* 5.1.10 (her choice): Review at this moment instead of Open Camera (a double tap on the picture already opens it) */
         '<button class="ic" aria-label="All Cameras At This Time" data-act="evreview" data-v="' + esc(sk) + '">' + I.review + '</button>' +
         '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(sk) + '">' + I.dl + '</button>' +
@@ -7066,7 +7079,7 @@ function viewEvents() {
       h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCnt(e)) + ' At </span>' + evWhen(e, p) + '</b></div><span class="evx">' +
         (e.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(e, k) ? '<button class="whob" data-act="fixopen" data-v="' + esc(k) + '">Fix</button>' : (coOf(e) && Data.source === 'frigate' && !e.motion) || hasPkg(e) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +
-        (hasPerson(e) && Data.source === 'frigate' ? '<button class="whob" data-act="whoopen" data-v="' + esc(e.id) + '">' + (e.who ? 'Edit Name' : 'Who?') + '</button>' : '') +
+        evWhoBtn(e, k) +
         '<button class="ic" aria-label="All Cameras At This Time" data-act="evreview" data-v="' + esc(k) + '">' + I.review + '</button>' +
         '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(k) + '">' + I.dl + '</button>' +
         (Data.source === 'frigate' ? '<button class="ic" aria-label="Delete" data-act="evdelask" data-v="' + esc(k) + '">' + I.trash + '</button>' : '') +
