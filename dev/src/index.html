@@ -4376,7 +4376,7 @@ const Drink = {
   sync(st) { const m = {}; Object.entries((st && st.marks) || {}).forEach(([k, v]) => { if (k.endsWith('-dk')) m[k.slice(0, -3)] = String(v); }); this.m = m; store.set('drink', m); },
   async set(d, v) { this.m[d] = v; store.set('drink', this.m); try { await Litter.post('mark', [d + '-dk'], v); } catch (x) { Dbg.log('drinking answer not kept on mini PC', String(x && x.message || x)); } },
   is(x, cam) { const r = x && (Arrive.det[x.d] || x); if (!r || cam !== 'bedroom_furbo' || r.fp || !(isAnimal(r.l) || r.sub)) return false; if (this.of(x.d) === 'no') return false;
-    return (r.ar || 0) >= 0.8 && ((r.en || now()) - r.t) >= 10000; },
+    return (r.ar || 0) >= 0.75 && ((r.en || now()) - r.t) >= 10000; },   /* 9.4.10 her: 75% */
   /* the drinking object of a card (its group, or the whole alert), or '' */
   ofCard(e, g, f) { if (e.cam !== 'bedroom_furbo' || e.motion || Data.source !== 'frigate') return ''; const ps = g ? g.ps : Arrive.parts(e, f); const x = ps.find(p => this.is(p, e.cam)); return x ? x.d : ''; },
   chip(d, k) { return d ? '<button class="drk" data-act="drinkask" data-v="' + esc(d) + '" data-k="' + esc(k) + '">💧 Drinking</button>' : ''; }
@@ -9505,7 +9505,7 @@ const ACT = {
   moreclose() { S.more = false; render(); },
   layoutset(d) { S.layout = d.v; Fold.set('layout', S.layout); S.more = false; render(); },
   soon() { toast('Coming Soon'); },
-  filtreset() { S.filt.drink = false; S.filt.objs = {}; S.filt.off = {}; S.filt.camTick = false; S.filt.zones = {}; S.filt.int = true; S.filt.unint = false; S.filt.motion = false; MotionList.n = 50; saveFilt(); render(); toast('Filters Reset'); },
+  filtreset() { if (S.view === 'events') Dbg.log('reset pressed', 'cards ' + document.querySelectorAll('.evcard').length, 'alerts ' + Data.events.length, 'win ' + (S.evWin ? 'yes' : 'no'), 'filter ' + JSON.stringify(S.filt)); S.filt.drink = false; S.filt.objs = {}; S.filt.off = {}; S.filt.camTick = false; S.filt.zones = {}; S.filt.int = true; S.filt.unint = false; S.filt.motion = false; MotionList.n = 50; saveFilt(); render(); toast('Filters Reset'); },
   boxes() { Box.set(!Box.on); Dbg.log('boxes', Box.on ? 'on' : 'off', S.view); document.querySelectorAll('[data-act="boxes"]').forEach(b => b.setAttribute('aria-pressed', String(Box.on))); toast(Box.on ? 'Object Boxes On' : 'Object Boxes Off'); },
   snzopen() {
     S.more = false; S.snzWho = Snz.me(); S.snzDur = S.snzDur || '60'; S.modal = 'snooze'; render(); if (Snz.missing) toast('Mute Is Not Set Up In Home Assistant Yet');
@@ -11023,7 +11023,13 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   if (PHONE_LIVE()) setTimeout(() => Live.sweepStart('start'), 300);
   if (PHONE_LIVE()) Dbg.log('kept frames', Object.keys(Live.fz).length + ' saved', document.querySelectorAll('img[data-frozen]').length + ' shown');
   if (back && back.f && Data.cam(back.f) && !location.hash.includes('cam=')) { S.camTime[back.f] = null; openFocus(back.f); }
-  if (Data.evReady) Data.evReady.then(() => { if (Data.source === 'frigate') { Motion.seed(); LastMo.load(); } if (!S.dragging && !S.modal) render(); else if (S.expanded) refreshTrack(); });
+  /* 9.4.10 her (again): Alerts opened before the week arrived stayed empty until Reset. The arrival redraw was skipped
+     while a box was open or the timeline was held, and nothing redrew later; now it waits for that and redraws, and the
+     log says what the Alerts page showed after it */
+  const evCards = () => { const cs = [...document.querySelectorAll('.evcard')]; return cs.length + ' shown ' + cs.filter(c => { const r = c.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }).length; };
+  if (Data.evReady) Data.evReady.then(() => { if (Data.source === 'frigate') { Motion.seed(); LastMo.load(); }
+    const draw = () => { render(); if (S.view === 'events') setTimeout(() => Dbg.log('alerts drawn after arriving', 'alerts ' + Data.events.length, 'passing ' + Data.events.filter(passes).length, 'cards ' + evCards(), 'day ' + S.evDay, 'win ' + (S.evWin ? 'yes' : 'no')), 300); };
+    if (!S.dragging && !S.modal) draw(); else { if (S.expanded) refreshTrack(); Dbg.log('alerts arrived, redraw waits', S.modal || 'dragging'); let n = 0; const w = setInterval(() => { if (++n > 120 || (!S.dragging && !S.modal)) { clearInterval(w); draw(); } }, 500); } });
   if (Data.source === 'frigate') {
     Diag.run(); setTimeout(() => Devs.hello(), 4000);   /* 8.2.0: tell the sign-in service what this device is (after the first screen) */
     /* 8.2.2 her: right after signing in, ask Victoria or James (the sign-in page leaves a note for it) */

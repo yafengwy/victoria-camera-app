@@ -1556,3 +1556,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 - Objects filter: "💧 Drinking" chip at the end (f.drink) shows only Drinking cards; Reset clears it.
 - A Drinking card picture = the drinker detection snapshot (evP gives d = drinker, moved = true).
 - 12-28 13:53:20 胖胖 not Drinking: its best box was 70% of the picture (< 80%).
+
+## 9.4.10
+- Drinking threshold 75% (app Drink.is and HA Bedroom Furbo Cat Drinking).
+- Alerts empty until Reset (her 12-28 14:47 log): the week-arrived redraw now waits out an open box / held timeline instead of being skipped; logs "alerts drawn after arriving" (cards/shown/win) and "reset pressed" (cards before Reset) to find the cause if it happens again.
