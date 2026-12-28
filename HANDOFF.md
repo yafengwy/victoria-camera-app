@@ -1544,3 +1544,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.4.4
 - Joined cards: only alerts with a person and nothing else join (car, package, animal, person+car keep their own cards; a mixed alert breaks the chain). In a joined card Who? / Edit Name acts on the member alert playing (EvMem, updated by the 250 ms clock tick, so tapping a bar icon switches it); before playing, the first alert.
+
+## 9.4.6
+- Joined cards also for 胖胖饭桶 (fishtofu_furbo): animal-only alerts join within 1 min, one card at most 30 min from its first start (then a new card). People and animals never mix in one card. In joined cards Fix (animals) follows the playing member like Who? does. Other cameras: still people only.

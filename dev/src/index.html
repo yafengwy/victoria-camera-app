@@ -6957,10 +6957,15 @@ function evChains(list) {
   const by = {}, out = [];
   /* 9.4.4 her: only people join (a car, a package or an animal always keeps its own card), and only an alert with a
      person and nothing else, so a person with a car stays separate */
-  const solo = e => !e.motion && /^person$/i.test(e.label) && (e.objs || []).length > 0 && (e.objs || []).every(o => /^person$/i.test(o));
+  /* 9.4.6 her: 胖胖饭桶 too, for animals (胖胖 lies in it for an hour waiting for food): its animal-only alerts join the
+     same way, but one card covers at most 30 min from its first start, then a new card begins */
+  const kind = e => { const os = e.objs || []; if (e.motion || !os.length) return '';
+    if (/^person$/i.test(e.label) && os.every(o => /^person$/i.test(o))) return 'p';
+    const pet = o => isAnimal(o) || ['胖胖', '团团', ...CatFix.names].includes(String(o)); if (e.cam === 'fishtofu_furbo' && os.every(pet) && (isAnimal(e.label) || pet(e.label))) return 'a'; return ''; };
+  const solo = e => !!kind(e);
   list.filter(e => !e.motion).sort((a, b) => a.t - b.t).forEach(e => (by[e.cam] = by[e.cam] || []).push(e));
   Object.values(by).forEach(es => { let cur = null, en = 0;
-    es.forEach(e => { const ee = e.end || e.t; if (!solo(e)) { out.push([e]); cur = null; return; } if (cur && e.t <= en + EV_CHAIN) { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
+    es.forEach(e => { const ee = e.end || e.t, kd = kind(e); if (!kd) { out.push([e]); cur = null; return; } if (cur && kind(cur[0]) === kd && e.t <= en + EV_CHAIN && !(kd === 'a' && e.t - cur[0].t >= 30 * MIN)) { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
   return out;
 }
 function evMerge(es) {
@@ -6984,7 +6989,8 @@ function evWhoBtn(e, k) { const m = evMem(e, k); return hasPerson(m) && Data.sou
 function evMemTick(k, e, t) {
   if (!e || !e.members) return; const m = e.members.find(x => t >= x.t - 2000 && t <= (x.end || x.t) + 2000); if (!m || EvMem[k] === m.id) return;
   EvMem[k] = m.id; const host = document.getElementById('evm-' + k), card = host && host.closest('article'), b = card && card.querySelector('.whob[data-act="whoopen"]');
-  if (b) b.outerHTML = evWhoBtn(e, k); Dbg.log('joined card now on', hms(m.t));
+  if (b) b.outerHTML = evWhoBtn(e, k); const fx = card && card.querySelector('.whob[data-act="fixopen"]'); if (fx) fx.dataset.v = m.id;   /* 9.4.6: Fix too */
+  Dbg.log('joined card now on', hms(m.t));
 }
 function dayN(d0, visible) {
   const f = S.filt, a = d0 + DAY <= Frigate.from && Data.source === 'frigate' ? null : evChains(visible.filter(e => e.t >= d0 && e.t < d0 + DAY)).length;   /* 9.4.3: joined alerts count once */
@@ -7049,7 +7055,7 @@ function viewEvents() {
       const sc = Data.cam(sel.cam), sp = evP(sk, f);
       h += '<article class="evcard big' + (sel.interesting || sel.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + (sel.motion ? '<i class="modot"></i>Motion' : '<i class="lico">' + objIcon(ico(sel, sp)) + '</i>' + ttlHtml(sk, sc0.g ? labGroup(sc0.g) : labAll(sel, sp, f)) + evCnt(sel)) + ' At ' + evWhen(sel, sp) + '</b></div><span class="evx">' +
         (sel.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
-        (isPet(sel, sk) ? '<button class="whob" data-act="fixopen" data-v="' + esc(sk) + '">Fix</button>' : (coOf(sel) && Data.source === 'frigate' && !sel.motion) || hasPkg(sel) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +
+        (isPet(sel, sk) ? '<button class="whob" data-act="fixopen" data-v="' + esc(sel.members ? evMem(sel, sk).id : sk) + '">Fix</button>' : (coOf(sel) && Data.source === 'frigate' && !sel.motion) || hasPkg(sel) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +
         evWhoBtn(sel, sk) +
         /* 5.1.10 (her choice): Review at this moment instead of Open Camera (a double tap on the picture already opens it) */
         '<button class="ic" aria-label="All Cameras At This Time" data-act="evreview" data-v="' + esc(sk) + '">' + I.review + '</button>' +
@@ -7078,7 +7084,7 @@ function viewEvents() {
       }
       h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCnt(e)) + ' At </span>' + evWhen(e, p) + '</b></div><span class="evx">' +
         (e.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
-        (isPet(e, k) ? '<button class="whob" data-act="fixopen" data-v="' + esc(k) + '">Fix</button>' : (coOf(e) && Data.source === 'frigate' && !e.motion) || hasPkg(e) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +
+        (isPet(e, k) ? '<button class="whob" data-act="fixopen" data-v="' + esc(e.members ? evMem(e, k).id : k) + '">Fix</button>' : (coOf(e) && Data.source === 'frigate' && !e.motion) || hasPkg(e) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +
         evWhoBtn(e, k) +
         '<button class="ic" aria-label="All Cameras At This Time" data-act="evreview" data-v="' + esc(k) + '">' + I.review + '</button>' +
         '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(k) + '">' + I.dl + '</button>' +
