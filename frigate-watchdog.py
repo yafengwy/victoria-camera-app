@@ -893,7 +893,7 @@ def main():
     except Exception as x:
         log('doorbell warm-up error: ' + repr(x)[:150])
     if started_ago() < 600:          # just (re)started: give it time
-        st.update(dead_runs=0, gpu_runs=0, api_runs=0, frozen_runs=0, cache_runs=0, mqtt_runs=0, last_uptime=None, stuck_runs={})
+        st.update(dead_runs=0, gpu_runs=0, api_runs=0, frozen_runs=0, cache_runs=0, mqtt_runs=0, last_uptime=None, stuck_runs={}, rec0_runs={})
         health([], st, None); json.dump(st, open(STATE, 'w')); return
 
     try:
@@ -955,6 +955,21 @@ def main():
                 if runs[cam] == 1: log('%s: stats say %s fps but its ffmpeg (pid %s) is gone, watching' % (cam, s.get('camera_fps'), pid))
             for cam in list(runs):
                 if cam not in (cfg.get('cameras') or {}) or not runs[cam]: del runs[cam]
+        # 2026-12-29 (her FedEx at 10:46 that would not play on the Doorbell): from about 10:14 to 11:44 the Doorbell's
+        # recording pieces were all 0 s long (a piece every 2 s, start = end), so its alerts had no video, and Frigate's
+        # own check (no new pieces at all) only acted after 12:00. Every 5 min: an enabled camera whose last 10 min
+        # are 5+ pieces that are all shorter than 0.5 s counts as broken; twice in a row → restart Frigate (30 min gap,
+        # at most 4 a day for this) and a phone alert. 21 small recording lists every 5 min.
+        if time.time() - st.get('rec0_at', 0) >= 290:
+            st['rec0_at'] = time.time(); r0 = st.setdefault('rec0_runs', {}); t1 = int(time.time())
+            for cam, c in (cfg.get('cameras') or {}).items():
+                if c.get('enabled', True) is False or not (c.get('record') or {}).get('enabled', True): r0.pop(cam, None); continue
+                try: rs = get('/%s/recordings?after=%d&before=%d' % (cam, t1 - 600, t1))
+                except Exception: continue
+                bad = len(rs) >= 5 and all((x.get('end_time') or 0) - (x.get('start_time') or 0) < 0.5 for x in rs)
+                r0[cam] = r0.get(cam, 0) + 1 if bad else 0
+                if r0[cam] == 1: log('%s: its last 10 min of recording are %d pieces of 0 s (no video), watching' % (cam, len(rs)))
+                if not r0[cam]: r0.pop(cam, None)
     except Exception:
         st['api_runs'] += 1
     if stats is not None:
@@ -982,6 +997,16 @@ def main():
         elif not st.get('stuck_noted'):
             log('camera still stuck (%s), not restarted: already 4 restarts for it today' % ', '.join(stuck)); st['stuck_noted'] = 1
             alert(st, 'stuck-max', '摄像头在 Frigate 里卡住了', ', '.join(stuck) + ' 今天已经自动重启 4 次，还是卡住，不再重启')
+    elif any(v >= 2 for v in (st.get('rec0_runs') or {}).values()):
+        bad = sorted(c for c, v in st['rec0_runs'].items() if v >= 2)
+        day = [t for t in st.get('rec0_restarts', []) if time.time() - t < 86400]
+        if len(day) < 4:
+            why = 'recording pieces of 0 s for 10 min (no video): ' + ', '.join(bad); st['rec0_restarts'] = day + [time.time()]
+            names = ', '.join((st.get('names') or {}).get(c, c) for c in bad)
+            alert(st, 'rec0-' + '-'.join(bad), names + ' 的录像是空的', '10 分钟的录像都是 0 秒，alert 会播不出来，已自动重启 Frigate（约 1 分钟没画面）')
+        elif not st.get('rec0_noted'):
+            log('recording still 0 s (%s), not restarted: already 4 restarts for it today' % ', '.join(bad)); st['rec0_noted'] = 1
+            alert(st, 'rec0-max', '摄像头录像是空的', ', '.join(bad) + ' 今天已经自动重启 4 次，录像还是 0 秒，不再重启')
     elif st.get('mqtt_runs', 0) >= 5:
         day = [t for t in st.get('mqtt_restarts', []) if time.time() - t < 86400]
         if len(day) < 4: why = 'MQTT disconnected for 5 min: Home Assistant gets no alerts (no notifications)'; st['mqtt_restarts'] = day + [time.time()]
@@ -999,7 +1024,7 @@ def main():
                 pass
         r = subprocess.run(['docker', 'restart', 'frigate'], capture_output=True, text=True, timeout=180)
         log('restart done' if r.returncode == 0 else 'restart failed: ' + (r.stderr or '').strip()[:200])
-        st.update(last_restart=time.time(), dead_runs=0, gpu_runs=0, api_runs=0, frozen_runs=0, cache_runs=0, mqtt_runs=0, stuck_runs={})
+        st.update(last_restart=time.time(), dead_runs=0, gpu_runs=0, api_runs=0, frozen_runs=0, cache_runs=0, mqtt_runs=0, stuck_runs={}, rec0_runs={})
         hk = (datetime.now(TZ) if TZ else datetime.now()).strftime('%m-%d %Hh'); st.setdefault('hist', {}).setdefault(hk, {'dec': {}, 'crash': {}, 'disc': {}, 'nofr': 0, 'load': 0, 'mem': 999})['rs'] = 1
     elif why and not st.get('noted'):
         log('would restart (waiting, restarted < 30 min ago): ' + why)
@@ -1008,6 +1033,8 @@ def main():
         st['noted'] = 0
     if not any(st.get('stuck_runs') or {}):
         st['stuck_noted'] = 0
+    if not any(st.get('rec0_runs') or {}):
+        st['rec0_noted'] = 0
     if stats is not None and not why:
         furbo_fix(dead, st)
         xiaomi_fix(dead, st)
