@@ -6993,6 +6993,9 @@ function evWide() { return window.innerWidth >= 1000; }
    within 1 min of the one before ending are one card. The card says how many and from when to when ("Person ×6 At
    19:17:47–19:19"), plays from the first start to the last end, and its bar shows every alert's objects as icons. */
 const EV_CHAIN = MIN;
+/* 9.6.2 her (胖胖 in the bowl 11:20-12:23 showed a gap 11:29-11:44): Frigate ends an alert when the cat lies still, but
+   keeps tracking it (11:29:23-11:44:31). An alert counts as lasting while any of its objects is still tracked */
+function evTail(e) { return Math.max(e.end || e.t, ...(e.dets || []).map(d => Arrive.det[d] && !Arrive.det[d].fp && Arrive.det[d].en || 0)); }
 function evChains(list) {
   const by = {}, out = [];
   /* 9.4.4 her: only people join (a car, a package or an animal always keeps its own card), and only an alert with a
@@ -7005,12 +7008,12 @@ function evChains(list) {
   const solo = e => !!kind(e);
   list.filter(e => !e.motion).sort((a, b) => a.t - b.t).forEach(e => (by[e.cam] = by[e.cam] || []).push(e));
   Object.values(by).forEach(es => { let cur = null, en = 0;
-    es.forEach(e => { const ee = e.end || e.t, kd = kind(e); if (!kd) { out.push([e]); cur = null; return; } if (cur && kind(cur[0]) === kd && e.t <= en + (kd === 'a' ? 10 * MIN : EV_CHAIN) && e.t - cur[0].t < 30 * MIN)   /* 9.5.7 her: people too, at most 30 min per card */   /* 9.5.2 her: 胖胖 lying in the bowl gives alerts 2-6 min apart (12-28 21:58-22:11), so the bowl joins within 10 min (9.5.5 her: back to 10) */ { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
+    es.forEach(e => { const ee = evTail(e), kd = kind(e); if (!kd) { out.push([e]); cur = null; return; } if (cur && kind(cur[0]) === kd && e.t <= en + (kd === 'a' ? 10 * MIN : EV_CHAIN) && e.t - cur[0].t < 30 * MIN)   /* 9.5.7 her: people too, at most 30 min per card */   /* 9.5.2 her: 胖胖 lying in the bowl gives alerts 2-6 min apart (12-28 21:58-22:11), so the bowl joins within 10 min (9.5.5 her: back to 10) */ { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
   return out;
 }
 function evMerge(es) {
-  const f0 = es[0], pri = es.find(e => e.interesting) || f0, t = f0.t, end = Math.max(...es.map(e => e.end || e.t));
-  const vs = Math.min(...es.map(e => e.vs)), ve = Math.max(...es.map(e => e.ve)), base = String(f0.vod || '').split('/vod/')[0];
+  const f0 = es[0], pri = es.find(e => e.interesting) || f0, t = f0.t, end = Math.max(...es.map(evTail));
+  const vs = Math.min(...es.map(e => e.vs)), ve = Math.max(...es.map(e => e.ve), Math.ceil(end / 1000) + 10), base = String(f0.vod || '').split('/vod/')[0];
   const uq = a => [...new Set(a)];
   return Object.assign({}, pri, { t, end, vs, ve, members: es, interesting: es.some(e => e.interesting),
     dets: uq(es.flatMap(e => e.dets || [])), objs: uq(es.flatMap(e => e.objs || [])), zones: uq(es.flatMap(e => e.zones || [])),

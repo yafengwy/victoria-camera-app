@@ -1595,3 +1595,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.5.11
 - Bin Full chip in 如厕记录 was empty and fell back to 记录: Litter.groups read tab "full" as a camera. groups() now treats "full" as 记录, then the list keeps only the Bin Full ones.
+
+## 9.6.2
+- Joining counts an alert as lasting while its objects are still tracked (evTail: max of alert end and its detections' en). Frigate ends an alert when the cat lies still but keeps tracking it (12-29 胖胖饭桶 11:29:42 alert end vs object to 11:44:31) — that made a 15-min gap between cards. Note: evEnd(k) already exists (card end by key), so the new helper is evTail(e).
