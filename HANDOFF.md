@@ -1563,3 +1563,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.4.11
 - Drinking threshold 70% (app and HA).
+
+## 9.5.2
+- 胖胖饭桶 cards join alerts up to 10 min apart (was 1 min): lying in the bowl gives alerts 2-6 min apart (12-28 21:58-22:11 never joined). Still at most 30 min per card. People elsewhere still 1 min.
