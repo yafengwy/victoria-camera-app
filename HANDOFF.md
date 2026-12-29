@@ -1569,3 +1569,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.5.3
 - Joined card bar: one icon per member alert start when no object icon is within 3 s of it (a still cat is one tracked object across several alerts: 胖胖 ×4 showed 2 icons).
+
+## 9.5.4
+- 胖胖饭桶 join gap 5 min (her), max 30 min per card.
