@@ -1572,3 +1572,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.5.4
 - 胖胖饭桶 join gap 5 min (her), max 30 min per card.
+
+## 9.5.5
+- 胖胖饭桶 join gap back to 10 min (her), max 30 min per card.

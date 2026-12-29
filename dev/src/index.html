@@ -6997,7 +6997,7 @@ function evChains(list) {
   const solo = e => !!kind(e);
   list.filter(e => !e.motion).sort((a, b) => a.t - b.t).forEach(e => (by[e.cam] = by[e.cam] || []).push(e));
   Object.values(by).forEach(es => { let cur = null, en = 0;
-    es.forEach(e => { const ee = e.end || e.t, kd = kind(e); if (!kd) { out.push([e]); cur = null; return; } if (cur && kind(cur[0]) === kd && e.t <= en + (kd === 'a' ? 5 * MIN : EV_CHAIN) && !(kd === 'a' && e.t - cur[0].t >= 30 * MIN))   /* 9.5.2 her: 胖胖 lying in the bowl gives alerts 2-6 min apart (12-28 21:58-22:11), so the bowl joins within 5 min (9.5.4 her: 5) */ { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
+    es.forEach(e => { const ee = e.end || e.t, kd = kind(e); if (!kd) { out.push([e]); cur = null; return; } if (cur && kind(cur[0]) === kd && e.t <= en + (kd === 'a' ? 10 * MIN : EV_CHAIN) && !(kd === 'a' && e.t - cur[0].t >= 30 * MIN))   /* 9.5.2 her: 胖胖 lying in the bowl gives alerts 2-6 min apart (12-28 21:58-22:11), so the bowl joins within 10 min (9.5.5 her: back to 10) */ { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
   return out;
 }
 function evMerge(es) {
