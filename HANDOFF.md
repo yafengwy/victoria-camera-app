@@ -1566,3 +1566,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.5.2
 - 胖胖饭桶 cards join alerts up to 10 min apart (was 1 min): lying in the bowl gives alerts 2-6 min apart (12-28 21:58-22:11 never joined). Still at most 30 min per card. People elsewhere still 1 min.
+
+## 9.5.3
+- Joined card bar: one icon per member alert start when no object icon is within 3 s of it (a still cat is one tracked object across several alerts: 胖胖 ×4 showed 2 icons).

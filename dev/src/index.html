@@ -6836,7 +6836,11 @@ const EvMk = {
     this.paint(k); },
   paint(k) {
     const e = evE(k), box = k && document.querySelector('#evb-' + CSS.escape(k) + ' .evmks'), bar = k && document.querySelector('#evb-' + CSS.escape(k) + ' .evseek'); if (!e || !box || !bar) return;
-    const a = +bar.dataset.a, b = +bar.dataset.b, W = bar.clientWidth || 300, xs = (e.dets || []).map(d => relX(Arrive.det[d] && Object.assign({ d }, Arrive.det[d]))).filter(x => x && !x.fp && x.t >= a - 1000 && x.t <= b).sort((p, q) => p.t - q.t);
+    const a = +bar.dataset.a, b = +bar.dataset.b, W = bar.clientWidth || 300, xs = (e.dets || []).map(d => relX(Arrive.det[d] && Object.assign({ d }, Arrive.det[d]))).filter(x => x && !x.fp && x.t >= a - 1000 && x.t <= b);
+    /* 9.5.3 her (胖胖 ×4 showed 2 icons): a cat lying still stays one tracked object over several alerts, so a joined card
+       also gets an icon at each of its alerts' starts that has none within 3 s (that alert's object, at that time) */
+    if (e.members) e.members.forEach(m => { if (xs.some(x => Math.abs(x.t - m.t) <= 3000)) return; const d = (m.dets || []).find(d => Arrive.det[d] && !Arrive.det[d].fp); const x = d && relX(Object.assign({ d }, Arrive.det[d])); if (x) xs.push(Object.assign({}, x, { t: m.t, _e: m })); });
+    xs.sort((p, q) => p.t - q.t);
     const h = mkIcons(xs, a, b, W, 'evmk', ' data-k="' + esc(k) + '"', e);
     if (box._h !== h) { box._h = h; box.innerHTML = h; }
   }
