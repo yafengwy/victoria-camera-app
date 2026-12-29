@@ -1584,3 +1584,8 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.5.8
 - evGroups keeps a single group when it is joined pieces (n > 1), so the card shows ×n (Right Yard Front 18:01:58 showed no count).
+
+## 9.5.9
+- Pause (camera view / full screen): Playback.stop(id, "paused") keeps the video frame on screen (p.on stays true) and sets camTime from that frame (wall(currentTime)); a jump while paused still shows the picture for the new time. Was: video hidden and the picture of the last timeupdate time (up to 0.25 s old, plus the frame API) shown, 0.3-1 s back.
+- Send To Frigate+ in the camera view takes the time of the frame on screen (then the usual −0.3 s).
+- Alert card pause logs "alert clip moved after pause" if the paused clip moves.

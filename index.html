@@ -3500,7 +3500,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.5.8 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.5.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -3840,7 +3840,15 @@ const Playback = {
     }
     return p;
   },
-  stop(id, why) { const p = this.st[id]; if (!p) return; if (why !== 'paused') { p.hdGo = null; this.lowStop(p); } if (!p.v.paused && (p.win || p.loading)) Dbg.log('stop', id, why || ''); p.on = false; p.v.pause(); this.paintVis(id); },
+  stop(id, why) { const p = this.st[id]; if (!p) return;
+    /* 9.5.9 her: pausing jumped back 0.3-1 s. The video was hidden and the picture for the last time the video had
+       reported (up to a quarter second old) was shown instead. Now pausing keeps the video's own frame on screen and the
+       time is taken from that frame; only a jump while paused (−5 s, the line) shows a picture for the new time */
+    if (why === 'paused' && p.on && p.win && p.v.readyState >= 2) {
+      if (!p.v.paused) { p.v.pause(); const t = this.wall(p, p.v.currentTime); if (t) { S.camTime[id] = t; p.expect = t; p.lastSet = t; } Dbg.log('paused on the shown frame', id, t ? hms(t) + '.' + String(Math.round(t % 1000)).padStart(3, '0') : ''); if (S.focus && S.focus.cam === id) paintFocus(); return; }
+      const t = this.wall(p, p.v.currentTime), c = camT(id); if (t && c != null && Math.abs(c - t) < 300) return;
+    }
+    if (why !== 'paused') { p.hdGo = null; this.lowStop(p); } if (!p.v.paused && (p.win || p.loading)) Dbg.log('stop', id, why || ''); p.on = false; p.v.pause(); this.paintVis(id); },
   paintVis(id) { const p = this.st[id]; document.querySelectorAll('[data-pb="' + id + '"]').forEach(h => { h.classList.toggle('wait', !(p && p.on)); }); },
   mount() {
     if (Data.source !== 'frigate') return;
@@ -9082,7 +9090,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.5.8 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.5.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9474,7 +9482,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.5.8');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.5.9');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9491,7 +9499,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.5.8\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.5.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9914,7 +9922,7 @@ const ACT = {
     /* 5.1.6 (her choice): the title row's ⏸ pauses the clip where it is, ▶ goes on from there (it used to stop it and
        go back to the picture). v._up = paused by her, so nothing else starts it again */
     if (S.evPlay === d.v && !d.jump) { const pm = document.getElementById('evm-' + d.v), pv = pm && pm.querySelector('video.evv');
-      if (pv) { if (pv._up) { pv._up = false; pv.play().catch(() => {}); Dbg.log('alert clip resumed', d.v); } else { pv._up = true; pv.pause(); Dbg.log('alert clip paused', d.v, 'at ' + pv.currentTime.toFixed(1)); } evIcons(); return; } }
+      if (pv) { if (pv._up) { pv._up = false; pv.play().catch(() => {}); Dbg.log('alert clip resumed', d.v); } else { pv._up = true; pv.pause(); const c0 = pv.currentTime; Dbg.log('alert clip paused', d.v, 'at ' + c0.toFixed(2)); setTimeout(() => { if (Math.abs(pv.currentTime - c0) > 0.05) Dbg.log('alert clip moved after pause', d.v, c0.toFixed(2) + ' → ' + pv.currentTime.toFixed(2)); }, 600); } evIcons(); return; } }   /* 9.5.9: logs if the paused clip moves */
     const was = S.evPlay; evStop();
     if (was === d.v) { const m = document.getElementById('evm-' + d.v); const e = evE(d.v); if (m && e) { relIn(m); m.innerHTML = evMedia(e, d.v); } evIcons(); return; }
     if (was) { const om = document.getElementById('evm-' + was), oe = evE(was); if (om && oe) { relIn(om); om.innerHTML = evMedia(oe, was); } }   /* the one that was playing goes back to its picture */
@@ -10313,7 +10321,8 @@ const ACT = {
         if (S.moFix !== F) return; const r = (rows || []).filter(x => x.end_time * 1000 > t).sort((x, y) => x.start_time - y.start_time)[0];
         if (r && r.start_time * 1000 > t) { F.t = Math.round(r.start_time * 1000 + 500); F.off = 0; Dbg.log('motion fix frame moved to recording', e.cam, hms(F.t)); render(); }
         else if (!r) Dbg.log('motion fix: no recording after', e.cam, hms(t)); }).catch(() => {}); } },
-  mofixnow(d) { const t = camT(d.v); if (t == null) return;   /* 8.3.5: camera view, the second on screen (−0.3 s, as measured for the alert cards) */
+  mofixnow(d) { let t = camT(d.v); if (t == null) return;
+    { const p = Playback.st && Playback.st[d.v]; if (p && p.on && p.win && p.v.readyState >= 2) { const vt = Playback.wall(p, p.v.currentTime); if (vt) t = vt; } }   /* 9.5.9: the frame on screen, not the last reported time */   /* 8.3.5: camera view, the second on screen (−0.3 s, as measured for the alert cards) */
     /* 8.4.9 her log (Entry Room 18:14, "卡死了"): the video kept playing behind the Send To Frigate+ box, ran into the
        end of its recording piece and was loaded again every 5 s, and the redraws swallowed her taps. Pause it first. */
     S.playing = false; { const p = Playback.st && Playback.st[d.v]; if (p && p.v && !p.v.paused) { p.v._up = true; p.v.pause(); } }
@@ -11055,7 +11064,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.5.8';
+    const BUILD = '9.5.9';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
