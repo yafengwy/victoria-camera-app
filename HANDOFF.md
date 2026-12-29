@@ -1592,3 +1592,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.5.10
 - 如厕记录 chips: 记录 · 猫砂盆 · Closet (her).
+
+## 9.5.11
+- Bin Full chip in 如厕记录 was empty and fell back to 记录: Litter.groups read tab "full" as a camera. groups() now treats "full" as 记录, then the list keeps only the Bin Full ones.

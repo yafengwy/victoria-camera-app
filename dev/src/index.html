@@ -4881,7 +4881,7 @@ const Litter = {
   tab() { return S.ltCam || 'all'; },
   groups(tab) {
     if (!this.rows) return [];
-    tab = tab || this.tab();
+    tab = tab || this.tab(); if (tab === 'full') tab = 'all';   /* 9.5.11: Bin Full is a part of 记录 (opening one, Fix, select all work there too) */
     const rm = new Set(this.st.removed || []), solo = new Set(this.st.solo || []), used = new Set(), gs = [];
     /* 7.9.10 her design: "poop" = the litter box turning (she checks the droppings), "cut|<end>|<who>" on ids
        mo-cut-<camera>-<start> = a piece she cut out and named (a cat or poop); both live in marks on the mini PC */
@@ -5078,7 +5078,7 @@ function modalLitter() {
     '<div class="dhead"><span class="ltttl">' + title + '</span>' +
     '<button class="ic" style="color:var(--head-fg)" data-act="' + (back || 'cathub') + '" aria-label="Back">' + I.x + '</button></div><div class="dbody">' + body + '</div></div></div>';
   if (!Litter.rows) return shell('如厕记录', '<div class="wtnote" style="margin:0">加载中…</div>');
-  const all = Litter.groups();
+  const all = Litter.groups();   /* 9.5.11 her: Bin Full showed nothing (its list was read as a camera called "full") and fell back to 记录 */
   if (Litter.tab() === 'litter_box' && Litter.moDays < 7) Litter.loadMotion(7);
   if (S.ltSel) {
     const g = all.find(x => x.id === S.ltSel);
