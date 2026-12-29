@@ -1581,3 +1581,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.5.7
 - People cards (joined alerts and joined pieces) also at most 30 min from their first start, like 胖胖饭桶.
+
+## 9.5.8
+- evGroups keeps a single group when it is joined pieces (n > 1), so the card shows ×n (Right Yard Front 18:01:58 showed no count).

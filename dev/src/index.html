@@ -8365,7 +8365,7 @@ function evGroups(e, f) {
   gs.forEach(g => { const l = out[out.length - 1], kd = kindG(g);
     if (l && kd && kindG(l) === kd && g.t <= l.en + (kd === 'a' ? 10 * MIN : MIN) && g.t - l.t < 30 * MIN) { l.ps = l.ps.concat(g.ps); l.en = Math.max(l.en, g.en); l.n = (l.n || 1) + 1; }
     else out.push(Object.assign({}, g, { n: 1 })); });
-  return out.length < 2 ? null : out;
+  return out.length < 2 && !(out[0] && out[0].n > 1) ? null : out;   /* 9.5.8 her (Right Yard Front 18:01:58): one card of joined pieces still shows ×2 */
 }
 function labGroup(g) {
   const names = [], kinds = [];
