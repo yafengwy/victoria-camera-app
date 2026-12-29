@@ -1575,3 +1575,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.5.5
 - 胖胖饭桶 join gap back to 10 min (her), max 30 min per card.
+
+## 9.5.6
+- evGroups: pieces of ONE alert with people only that come back within 1 min join into one card (胖胖饭桶 animals 10 min / 30 min max), g.n counts them; evCnt/evWhen take the card key so group cards show "×n" and a time range. Her 12-28 Driveway 18:02:26/37/51 and Right Yard Front 18:01:58/18:02:16 were pieces of one alert each, so alert joining never applied.
