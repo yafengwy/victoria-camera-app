@@ -3500,7 +3500,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.6.3 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.6.5 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -6523,7 +6523,9 @@ const Arrive = {
   want(evs, all) {
     if (Data.source !== 'frigate' || !evs.length) return;
     evs.forEach(e => {
-      if ((!evInt(e) && !all) || !e.dets || (e.dets.length < 2 && (e.objs || []).length < 2 && !(e.subs || []).length)) return;
+      /* 9.6.4 her (Dec 29 showed no Drinking): a Bedroom Furbo animal alert needs its object's box size for 💧 Drinking, even with one object */
+      const dk = e.cam === 'bedroom_furbo' && (e.objs || []).some(isAnimal);
+      if ((!evInt(e) && !all && !dk) || !e.dets || (!dk && e.dets.length < 2 && (e.objs || []).length < 2 && !(e.subs || []).length)) return;
       e.dets.slice(0, 8).forEach(d => { if (!this.det[d] && !this.asked[d]) { this.asked[d] = 1; this.q.push(d); } });
     });
     this.pump();
@@ -7037,7 +7039,7 @@ function evMemTick(k, e, t) {
   Dbg.log('joined card now on', hms(m.t));
 }
 function dayN(d0, visible) {
-  const f = S.filt, a = d0 + DAY <= Frigate.from && Data.source === 'frigate' ? null : evChains(visible.filter(e => e.t >= d0 && e.t < d0 + DAY)).length;   /* 9.4.3: joined alerts count once */
+  const f = S.filt, a = d0 + DAY <= Frigate.from && Data.source === 'frigate' ? null : (f.drink ? visible.filter(e => e.t >= d0 && e.t < d0 + DAY && Drink.ofCard(e, null, f)).length : evChains(visible.filter(e => e.t >= d0 && e.t < d0 + DAY)).length);   /* 9.4.3: joined alerts count once; 9.6.4: with 💧 Drinking on, the Drinking alerts */
   const mo = MotionList.get(d0), m = !f.motion || Data.source !== 'frigate' ? 0 : mo ? mo.filter(x => !f.off[x.cam]).length : null;
   return a == null || m == null ? (a || m ? (a || 0) + (m || 0) : null) : a + m;
 }
@@ -7063,6 +7065,7 @@ function viewEvents() {
   /* 4.10.7 her rule: an animal notification opens here with only its cameras and its 20 minutes (Show All goes back) */
   const W = S.evWin;
   const list = W ? Data.events.filter(e => W.cams.includes(e.cam) && e.t >= W.a && e.t <= W.b) : visible.filter(e => e.t >= d0 && e.t < d0 + DAY); Arrive.want(list); Arrive.recheck(list);
+  if (f.drink) Arrive.want(visible.filter(e => e.cam === 'bedroom_furbo'));   /* 9.6.4: the other days' Drinking counts need their box sizes too */
   const EONE = !COVER && rvOneRow();   /* computer: one row like Review — Reset, Cameras, Objects, Boxes on the left */
   let h = EONE ? '<div class="evtop"><div class="evbar one">' + evBarOne(visible.length) + '</div>' : '<div class="evtop"><div class="evbar"><span style="flex:1">Alerts</span>' + (COVER ? evStrip() : '') + (Data.source === 'frigate' ? '<button class="ic bxbtn2" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') + '<button class="ic" style="color:var(--head-fg)" data-act="go" data-v="home" aria-label="' + (COVER ? 'Back' : 'Close') + '">' + (COVER ? I.back : I.x) + '</button></div>';   /* 5.5.4: cover strip uses the same back arrow as Review */
   if (!COVER && !EONE) h += '<button class="fbtn" data-act="filters" aria-expanded="' + S.filtersOpen + '"><span>Filters</span><span class="fcount">' + visible.length + ' In ' + Math.max(7, Math.round((now() - Frigate.from) / DAY)) + ' Days</span><span style="color:var(--sub);display:flex">' + (S.filtersOpen ? I.up : I.down) + '</span></button>';
@@ -9093,7 +9096,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.6.3 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.6.5 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9485,7 +9488,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.6.3');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.6.5');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9502,7 +9505,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.6.3\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.6.5\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -11067,7 +11070,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.6.3';
+    const BUILD = '9.6.5';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

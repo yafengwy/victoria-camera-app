@@ -1601,3 +1601,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## Watchdog: 0 s recordings (2026-12-29)
 - Every 5 min: an enabled, recording camera whose last 10 min are 5+ recording pieces all < 0.5 s (no video) counts as broken; 2 checks in a row → restart Frigate (30 min gap, max 4/day for this) + Mini PC Alert. Her Doorbell 12-29 ~10:14-11:44 had only 0 s pieces (FedEx 10:46 clip 404); Frigate's own record watchdog only acted after 12:00.
+
+## 9.6.4/9.6.5
+- Arrive.want also loads objects of Bedroom Furbo animal alerts with one object (their box size decides 💧 Drinking; Dec 29 showed none). With the Drinking filter on, the loaded week of Bedroom Furbo alerts is loaded, and day chips count Drinking alerts.
