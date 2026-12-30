@@ -1859,6 +1859,7 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
 .ltfximg{width:100%;max-height:200px;object-fit:contain;border-radius:10px;background:#000;margin:4px 0}
 .mofximg{display:block;width:100%;max-height:44vh;object-fit:contain;border-radius:10px;background:#000;margin:4px 0 8px}
 .mofxnudge{margin-bottom:12px}
+.mofxsl{margin:0 0 8px}.mofxsl input{width:100%;margin:0;accent-color:var(--accent,#1f3a6b)}.mofxsll{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:2px}
 .mofxt{display:flex;flex-direction:column;gap:3px;padding:3px;border-radius:9px;background:var(--chip);color:var(--text);font-size:11px;font-weight:700;text-align:center}
 .mofxt img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:#000}
 .mofxt[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--strong);background:var(--strong);color:var(--strong-fg)}
@@ -9067,15 +9068,23 @@ function filterZones() {
 }
 /* 6.6.7 her request: Fix on a Motion card (Frigate missed the animal / person): the frame on screen when Fix was tapped,
    or one 0.5 / 1 s before or after (like 猫砂盆's Fix), goes to Frigate+; she draws the box on the Frigate+ site */
+const MOFX_SPAN = 3 * MIN;
+function moFixOff(o) { if (!o) return 'This Frame'; const a = Math.abs(o) / 1000, sg = o > 0 ? '+' : '−'; return sg + (a >= 60 ? Math.floor(a / 60) + 'm ' + (a % 60).toFixed(1) + 's' : a.toFixed(1) + ' s'); }
+document.addEventListener('input', ev => { const t = ev.target; if (!t || t.id !== 'mofxsl' || !S.moFix) return; const F = S.moFix; F.off = +t.value;
+  const tt = document.getElementById('mofxt'), to = document.getElementById('mofxo'); if (tt) tt.textContent = hms(F.t + F.off); if (to) to.textContent = moFixOff(F.off);
+  clearTimeout(F.slTm); F.slTm = setTimeout(() => { const im = document.getElementById('mofximg'); if (im && S.moFix === F) im.src = Frigate.base() + '/api/' + F.cam + '/recordings/' + ((F.t + F.off) / 1000).toFixed(2) + '/snapshot.jpg?height=480'; }, 250); });
 function modalMoFix() {
   /* 6.6.8 her rule: like 猫砂盆, the buttons keep moving the frame (−1 s −1 s −1 s…, ±0.3 s), not five fixed pictures */
   const F = S.moFix, img = ms => Frigate.base() + '/api/' + F.cam + '/recordings/' + ((F.t + ms) / 1000).toFixed(2) + '/snapshot.jpg?height=';
   const nb = (ms, l) => '<button class="chip sm" data-act="mofixpick" data-v="' + ms + '">' + l + '</button>';
   return '<div class="scrim" data-act="close" role="presentation"><div class="dialog sm" role="dialog" aria-label="Fix This Motion" data-stop="1">' +
     '<div class="dhead">Send To Frigate+<button class="ic" style="color:var(--head-fg)" data-act="close" aria-label="Close">' + I.x + '</button></div><div class="dbody">' +
-    '<div class="wtnote" style="margin:0 0 6px">' + esc((Data.cam(F.cam) || { name: F.cam }).name) + ' · ' + hms(F.t + F.off) + ' · This picture goes to Frigate+, where you draw the box.</div>' +
-    '<img class="mofximg" src="' + img(F.off) + '480" alt="">' +
-    '<div class="ltfxnudge mofxnudge">' + nb(-1000, '−1 s') + nb(-300, '−0.3') + '<span>' + (F.off ? (F.off > 0 ? '+' : '−') + (Math.abs(F.off) / 1000).toFixed(1) + ' s' : 'This Frame') + '</span>' + nb(300, '+0.3') + nb(1000, '+1 s') + '</div>' +
+    '<div class="wtnote" style="margin:0 0 6px">' + esc((Data.cam(F.cam) || { name: F.cam }).name) + ' · <span id="mofxt">' + hms(F.t + F.off) + '</span> · This picture goes to Frigate+, where you draw the box.</div>' +
+    '<img class="mofximg" id="mofximg" src="' + img(F.off) + '480" alt="">' +
+    /* 9.6.6 her (Garage1 12:00:29: Fix opened 2 s off, the recording's piece times are off by 2 s): a 3 min before / after
+       slider to find the frame; the picture loads only when the finger rests (0.25 s), one picture each time */
+    '<div class="mofxsl"><input id="mofxsl" type="range" min="' + MOFX_SPAN * -1 + '" max="' + MOFX_SPAN + '" step="100" value="' + Math.max(-MOFX_SPAN, Math.min(MOFX_SPAN, F.off)) + '" aria-label="Move The Frame"><div class="mofxsll"><span>−3 Min</span><span>Fix Tapped</span><span>+3 Min</span></div></div>' +
+    '<div class="ltfxnudge mofxnudge">' + nb(-1000, '−1 s') + nb(-300, '−0.3') + '<span id="mofxo">' + moFixOff(F.off) + '</span>' + nb(300, '+0.3') + nb(1000, '+1 s') + '</div>' +
     '<div class="ltcf"><button class="btn" data-act="close">Cancel</button><button class="btn solid" data-act="mofixgo"' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? 'Sending…' : 'Send To Frigate+') + '</button></div>' +
     '</div></div></div>';
 }

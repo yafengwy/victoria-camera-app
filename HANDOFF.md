@@ -1604,3 +1604,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.6.4/9.6.5
 - Arrive.want also loads objects of Bedroom Furbo animal alerts with one object (their box size decides 💧 Drinking; Dec 29 showed none). With the Drinking filter on, the loaded week of Bedroom Furbo alerts is loaded, and day chips count Drinking alerts.
+
+## 9.6.6 (2026-12-30)
+- Send To Frigate+ (Fix on Motion / camera view): a slider 3 min before → 3 min after the frame where Fix was tapped. The time updates while dragging; the picture loads once the finger rests 0.25 s (one snapshot each time). ±1 s / ±0.3 buttons still fine-tune. Reason: Garage1's recording piece start times are off by ~2 s (alternating 2 s gaps / overlaps), so the player's time and Frigate's snapshot time disagree by ~2 s.
