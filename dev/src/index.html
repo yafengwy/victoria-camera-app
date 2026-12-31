@@ -6518,7 +6518,7 @@ function paintPanel() {
 let lastTouch = 0;
 ['touchstart', 'pointerdown'].forEach(ev => document.addEventListener(ev, () => { lastTouch = Date.now(); }, { capture: true, passive: true }));
 const Arrive = {
-  det: {}, asked: {}, q: [], busy: 0, got: 0, tm: 0,
+  det: {}, asked: {}, rdAt: {}, q: [], busy: 0, got: 0, tm: 0,
   /* Only Interesting alerts with more than one object need this, and only the ones on screen; each object is one
      small request, three at a time (asking Frigate for a whole day of objects froze the iPhone) */
   want(evs, all) {
@@ -6527,7 +6527,10 @@ const Arrive = {
       /* 9.6.4 her (Dec 29 showed no Drinking): a Bedroom Furbo animal alert needs its object's box size for 💧 Drinking, even with one object */
       const dk = e.cam === 'bedroom_furbo' && (e.objs || []).some(isAnimal);
       if ((!evInt(e) && !all && !dk) || !e.dets || (!dk && e.dets.length < 2 && (e.objs || []).length < 2 && !(e.subs || []).length)) return;
-      e.dets.slice(0, 8).forEach(d => { if (!this.det[d] && !this.asked[d]) { this.asked[d] = 1; this.q.push(d); } });
+      /* 9.6.10 her (Master Bedroom 14:21, a person grey in an Interesting alert): an object read while it was still being
+         followed had no zone yet, and was never read again; one still open is read again after 20 s */
+      e.dets.slice(0, 8).forEach(d => { const x = this.det[d];
+        if ((!x && !this.asked[d]) || (x && x.en == null && now() - (this.rdAt[d] || 0) > 20000 && !this.q.includes(d))) { this.asked[d] = 1; this.rdAt[d] = now(); this.q.push(d); } });
     });
     this.pump();
   },

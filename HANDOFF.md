@@ -1617,3 +1617,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.6.9 (2026-12-31)
 - Inside camera order (her list): Garage1, Garage2, Prep Kitchen, Entry Room, 团团 Treat, 胖胖 Treat, Living Room, Upstairs Living, Master Bedroom, Bedroom Furbo, 胖胖饭桶, 团团饭桶, Closet, 猫砂盆.
+
+## 9.6.10 (2026-12-31)
+- Arrive.want: a detection read while still open (no zone yet) is read again every 20 s until it ends (Master Bedroom 14:21 person showed grey in an Interesting alert).
