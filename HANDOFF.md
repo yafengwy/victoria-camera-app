@@ -1607,3 +1607,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.6.6 (2026-12-30)
 - Send To Frigate+ (Fix on Motion / camera view): a slider 3 min before → 3 min after the frame where Fix was tapped. The time updates while dragging; the picture loads once the finger rests 0.25 s (one snapshot each time). ±1 s / ±0.3 buttons still fine-tune. Reason: Garage1's recording piece start times are off by ~2 s (alternating 2 s gaps / overlaps), so the player's time and Frigate's snapshot time disagree by ~2 s.
+
+## 9.6.7 (2026-12-31)
+- New camera master_bedroom (Tapo C125, 192.168.1.224) added to Frigate (record main stream, detect/audio sub stream; person, cat, dog) and to the Inside group; app order puts it last.
