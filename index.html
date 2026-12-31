@@ -1859,6 +1859,7 @@ video::-webkit-media-controls{display:none!important}   /* not display:none: iPh
 .ltfximg{width:100%;max-height:200px;object-fit:contain;border-radius:10px;background:#000;margin:4px 0}
 .mofximg{display:block;width:100%;max-height:44vh;object-fit:contain;border-radius:10px;background:#000;margin:4px 0 8px}
 .mofxnudge{margin-bottom:12px}
+.dk.fhot,.dk.fhot svg{color:#FF8A1F!important}   /* 9.6.11: a filter is on */
 .mofxsl{margin:0 0 8px}.mofxsl input{width:100%;margin:0;accent-color:var(--accent,#1f3a6b)}.mofxsll{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:2px}
 .mofxt{display:flex;flex-direction:column;gap:3px;padding:3px;border-radius:9px;background:var(--chip);color:var(--text);font-size:11px;font-weight:700;text-align:center}
 .mofxt img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:#000}
@@ -3501,7 +3502,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.6.10 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.7.1 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -5490,6 +5491,12 @@ const S = {
   objOpen: false, rv: { sel: null, pick: false, t: null, cols: Fold.get('rvcols', 0), lay: Fold.get('rvlay', store.get('rvbig', true) ? 'big' : 'grid'),   /* 7.4.4 her: Review layout kept apart for cover / upright / sideways */ feat: null, autoFeat: null, span: store.get('rvspan', 2 * HOUR), f: store.get('rvf', { int: true, unint: false, objs: {} }), zones: store.get('rvzones', {}), fopen: false, zopen: null, colsOpen: false, list: Fold.get('rvlist', false) }, flist: false,
   evDay: 0, filtersOpen: false, modal: null, focus: null, full: false, dragging: false
 };
+/* 9.6.11 her (camera view, every device): any filter other than the default (Interesting, every camera, every object)
+   turns the Filter icon orange and shows Reset next to it */
+function filtSet() { const f = S.filt; return !f.int || !!f.unint || !!f.motion || !!f.drink || Object.values(f.off || {}).some(Boolean) ||
+  Object.values(f.zones || {}).some(z => z && z.length) || OBJS().some(o => !objOn(f, o)); }
+function filtBtns(cls) { const on = filtSet(); return '<button class="' + cls + (on ? ' fhot' : '') + '" data-act="modal" data-v="filter" aria-label="Alert Settings">' + I.filter + '</button>' +
+  (on ? '<button class="' + cls + '" data-act="filtreset" aria-label="Reset Filters">' + I.reset + '</button>' : ''); }
 function passes(e) {
   const f = S.filt;
   if (evInt(e) ? !f.int : !f.unint) return false;
@@ -7594,16 +7601,16 @@ function viewFocus() {
       '<button class="dk solid" data-act="fclipdl" aria-label="Download"' + (S.fclip.a && S.fclip.b ? '' : ' style="opacity:.45"') + '>' + I.dl + '</button>';
   const top = '<div class="fov"><button class="dk" data-act="unfocus" aria-label="Back">' + I.back + '</button><div class="pillk ftm" id="ftm">' + dtHdr(shownT(c.id, c.id)) + '</div>' +
     /* 8.7.9 her: the two "settings" buttons - Alert Types and List / Timeline - sit right of the time; actions stay on the right */
-    '<span class="fcv fl"><button class="dk" data-act="modal" data-v="filter" aria-label="Alert Settings">' + I.filter + '</button></span>' +
-    '<span class="fcv fl"><button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button></span>' +
-    (isDuoScreen() ? '' : qualBtn()) + '<div class="fovsp" style="flex:1"></div>' + (FSIDE && FCLIP ? '<span class="fctl fclipin">' + fClipBtns() + '</span>' + Snd.btn('dk') : '<span id="ffix" class="ffixw">' + focusFix(c.id) + '</span>' +
+    '<span class="fcv fl">' + filtBtns('dk') + '</span>' +
+    (isDuoScreen() ? '' : qualBtn()) + '<div class="fovsp" style="flex:1"></div>' + (FSIDE && FCLIP ? '<span class="fctl fclipin">' + fClipBtns() + '</span>' + Snd.btn('dk') + '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>' : '<span id="ffix" class="ffixw">' + focusFix(c.id) + '</span>' +
     /* 8.4.5 her order (every screen): Fix / Who?, Objects, List / Timeline, All Cameras At This Time, Boxes, Download, Sound.
        Objects, List and Download sit up here only on the Duo / foldable screens (.fcv); other phones keep them in the row under the picture */
     /* 8.6.11 her: All Cameras At This Time before List / Timeline */
     (frig ? '<button class="dk" data-act="focusreview" data-id="' + c.id + '" aria-label="All Cameras At This Time">' + I.review + '</button>' : '') +
     (frig ? '<button class="dk bxbtn" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') +
     (frig ? '<span class="fcv"><button class="dk" data-act="fclip" aria-label="Download Video">' + I.dl + '</button></span>' : '') +
-    Snd.btn('dk')) +
+    /* 9.6.11 her (every device): Alert List / Timeline is the last button on the right, after Sound */
+    Snd.btn('dk') + '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>') +
     '</div><div class="pillk fnmbr' + rcnA(c.id) + '>' + esc(c.name) + '</div>' +
     /* 7.9.1 her (Duo screens): Low / HD sits at the picture's bottom right, across from the camera's name, so the top row is not so crowded */
     (isDuoScreen() ? '<span class="fqb">' + qualBtn() + '</span>' : '');   /* top row: back, the picture's time, buttons; the camera name sits in the picture's bottom-left corner (Loading shows bottom-right), the object tag just above it */
@@ -7616,8 +7623,7 @@ function viewFocus() {
       '<button class="dk fbk' + (S.fclip.a ? ' set' : '') + '" data-act="fclipmark" data-v="a" aria-label="Set Start Here">[</button><button class="dk fbk' + (S.fclip.b ? ' set' : '') + '" data-act="fclipmark" data-v="b" aria-label="Set End Here">]</button>' +
       '<button class="dk solid" data-act="fclipdl" aria-label="Download"' + (S.fclip.a && S.fclip.b ? '' : ' style="opacity:.45"') + '>' + I.dl + '</button></div>' :
     dtOver('<button class="fday" data-act="fdate">' + I.cal + (S.flist ? 'Today' : dayLabel(shownT(c.id, c.id))) + '</button>', 'focus') + '<div style="flex:1"></div>' +
-    '<button class="dk" data-act="modal" data-v="filter" aria-label="Alert Settings">' + I.filter + '</button>' +
-    '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>' +
+    filtBtns('dk') +
     (Data.source === 'frigate' ? '<button class="dk" data-act="fclip" aria-label="Download Video">' + I.dl + '</button>' : '') + '</div>') +
     '<div class="fscroll"><div class="pullhint"></div>' + body + '</div>' +
     '<div class="fsteps"><button class="fstep" data-act="fstep" data-v="-10" aria-label="Back 10 Seconds">−10s</button>' +
@@ -7689,12 +7695,11 @@ function viewFull(c, t, f) {
     /* 6.5.4 her order: Exit, Live / time right of it; 8.6.11 on the right Fix, Alert Settings, Alerts / Timeline, Boxes, Sound */
     (S.fui ? '<div class="fuitop"><button class="dk" data-act="unfull" aria-label="Exit Full Screen">' + I.shrink + '</button>' +   /* 8.8.4 her: no time at the top left in full screen (every device) - the bottom-right corner already shows it */
       /* 8.7.9 her: Alert Types and Alerts / Timeline right of the time, as in the camera view */
-      (S.fpanel ? '<button class="dk fl" data-act="modal" data-v="filter" aria-label="Alert Settings">' + I.filter + '</button>' : '') +
-      '<button class="dk fl' + (S.fpanel ? ' on' : '') + '" data-act="fpanel" aria-label="' + (S.fpanel ? 'Show Timeline' : 'Show Alerts') + '">' + (S.fpanel ? I.tline : I.bellO) + '</button>' +
+      (S.fpanel ? filtBtns('dk fl') : '') +
       qualBtn() + '<div style="flex:1"></div>' +
       '<span id="fullfix" class="ffixw">' + focusFix(c.id) + '</span>' +   /* 6.5.8 her request: Fix / Who? on full screen too, left of Sound */
       /* 8.6.11 her: the same order as the camera view - Fix, Objects, List / Timeline, Boxes, Sound */
-      (Data.source === 'frigate' ? '<button class="dk bxbtn" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') + Snd.btn('dk') + '</div>' : '') +
+      (Data.source === 'frigate' ? '<button class="dk bxbtn" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') + Snd.btn('dk') + '<button class="dk' + (S.fpanel ? ' on' : '') + '" data-act="fpanel" aria-label="' + (S.fpanel ? 'Show Timeline' : 'Show Alerts') + '">' + (S.fpanel ? I.tline : I.bellO) + '</button>' + '</div>' : '') +
     '</div>' + side + '</div>';
 }
 /* The objects in a group of alerts on the camera view, newest first. An Interesting alert lists its own objects
@@ -9108,7 +9113,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.6.10 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.7.1 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9500,7 +9505,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.6.10');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.7.1');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9517,7 +9522,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.6.10\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.7.1\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -11082,7 +11087,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.6.10';
+    const BUILD = '9.7.1';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

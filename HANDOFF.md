@@ -1620,3 +1620,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.6.10 (2026-12-31)
 - Arrive.want: a detection read while still open (no zone yet) is read again every 20 s until it ends (Master Bedroom 14:21 person showed grey in an Interesting alert).
+
+## 9.7.1 (2026-12-31)
+- Camera view + full screen (every device): Filter icon turns orange when any filter differs from the default (Interesting, all cameras, all objects), with a Reset button next to it (filtreset). Alert List / Timeline toggle moved to the far right, after Sound.
