@@ -1614,3 +1614,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.6.8 (2026-12-31)
 - Master Bedroom power button = its Tapo switch (nginx mb_cam_on/off -> switch.master_bedroom), like Prep Kitchen. nest_master_bedroom dropped.
 - Frigate: master_bedroom alerts need whole-picture zone "room"; frigate-watchdog.py sets the zone objects from input_select.camera_mode every minute (Sleep = animals only, so people are Uninteresting; otherwise person + animals). Car tracked, never an alert.
+
+## 9.6.9 (2026-12-31)
+- Inside camera order (her list): Garage1, Garage2, Prep Kitchen, Entry Room, 团团 Treat, 胖胖 Treat, Living Room, Upstairs Living, Master Bedroom, Bedroom Furbo, 胖胖饭桶, 团团饭桶, Closet, 猫砂盆.
