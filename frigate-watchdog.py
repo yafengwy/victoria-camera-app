@@ -851,6 +851,31 @@ def nest_fix(dead, st):
     log('nest streams reset: ' + out[:150])
 
 
+# 2026-12-31 her rule for the new Master Bedroom (Tapo C125): in Sleep a person there is Uninteresting, animals stay
+# Interesting; in every other mode people are Interesting too. Frigate can't do this by mode on its own, so its alerts
+# need the whole-picture zone "room", and this sets which objects count in that zone from Home Assistant's
+# input_select.camera_mode (checked every minute; Frigate applies a zone change at once, no restart).
+MB_ANIMALS = ['cat', 'dog', 'raccoon', 'rabbit', 'squirrel', 'fox']
+
+
+def mb_mode_zone(st):
+    mode = ha_get('/api/states/input_select.camera_mode').get('state')
+    if mode in (None, 'unknown', 'unavailable'):
+        return
+    cam = (get('/config').get('cameras') or {}).get('master_bedroom')
+    if not cam or 'room' not in (cam.get('zones') or {}):
+        return
+    want = MB_ANIMALS if mode == 'Sleep' else ['person'] + MB_ANIMALS
+    if list(cam['zones']['room'].get('objects') or []) == want:
+        return
+    body = json.dumps({'requires_restart': 0, 'update_topic': 'config/cameras/master_bedroom/zones',
+                       'config_data': {'cameras': {'master_bedroom': {'zones': {'room': {'objects': want}}}}}}).encode()
+    req = urllib.request.Request(API + '/config/set', data=body, method='PUT',
+                                 headers={'Content-Type': 'application/json', 'X-CSRF-TOKEN': '1'})
+    urllib.request.urlopen(req, timeout=15).read()
+    log('master bedroom: mode %s, people %s' % (mode, 'Uninteresting' if mode == 'Sleep' else 'Interesting'))
+
+
 def main():
     try:
         st = json.load(open(STATE))
@@ -862,6 +887,10 @@ def main():
         furbo360()
     except Exception as x:
         log('furbo 360 switch error: ' + repr(x)[:150])
+    try:
+        mb_mode_zone(st)
+    except Exception as x:
+        log('master bedroom mode zone error: ' + repr(x)[:150])
     # Settings → 猫砂盆 Restart (her request, 2026-10-11): clipwait writes the time of the ask; restart only the xiaomi
     # container once per ask (asks older than 5 min are dropped). Not counted in the automatic 3-a-day limit.
     try:

@@ -106,7 +106,7 @@ PY
     mv -f "$A.tmp" "$A"
   fi
   echo "AlertsToday $(cat "$A" 2>/dev/null | head -c 600)"
-  echo "MasterBedroom $(docker logs frigate --since 3h 2>&1 | grep -i nest_master_bedroom | sed -E 's#[^ /@]+:[^ /@]+@#***@#g' | tail -4 | cut -c1-200 | tr '\n' ' ')"
+  echo "MasterBedroom $(docker logs frigate --since 3h 2>&1 | grep -i master_bedroom | sed -E 's#[^ /@]+:[^ /@]+@#***@#g' | tail -4 | cut -c1-200 | tr '\n' ' ')"
   echo "Watchdog $(tail -4 "$D/watchdog-log.txt" 2>/dev/null | tr '\n' ' ')"
   echo "Restarts $(grep -E 'restart|would restart|frozen|power cycle' "$D/watchdog-log.txt" 2>/dev/null | tail -4 | tr '\n' ' ')"
 } > "$D/app/diag.tmp" 2>&1 && mv -f "$D/app/diag.tmp" "$D/app/diag.txt"   # whole file at once: the app never reads a half-written one

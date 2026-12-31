@@ -1610,3 +1610,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.6.7 (2026-12-31)
 - New camera master_bedroom (Tapo C125, 192.168.1.224) added to Frigate (record main stream, detect/audio sub stream; person, cat, dog) and to the Inside group; app order puts it last.
+
+## 9.6.8 (2026-12-31)
+- Master Bedroom power button = its Tapo switch (nginx mb_cam_on/off -> switch.master_bedroom), like Prep Kitchen. nest_master_bedroom dropped.
+- Frigate: master_bedroom alerts need whole-picture zone "room"; frigate-watchdog.py sets the zone objects from input_select.camera_mode every minute (Sleep = animals only, so people are Uninteresting; otherwise person + animals). Car tracked, never an alert.
