@@ -1655,3 +1655,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.8.1 (2027-01-01)
 - hls.js: a part the mini PC answers 404 for is skipped (jump past it, keep playing) instead of retrying forever (computer, long joined cards).
+
+## 9.8.2 (2027-01-01)
+- Joined card title: object name + ×count together in darker orange (#D95A00), on one line (evJoinH).
