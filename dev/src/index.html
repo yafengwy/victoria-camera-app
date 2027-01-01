@@ -9630,7 +9630,13 @@ const ACT = {
       const r = await fetch(Frigate.base() + '/api/reviews/delete', { method: 'POST', credentials: 'include', headers: h, body: JSON.stringify({ ids }) });
       if (!r.ok) throw new Error(r.status);
       if (S.evPlay && evE(S.evPlay) === e) evStop();
-      Data.events = Data.events.filter(x => !ids.includes(x.id)); S.modal = null; S.delId = null; render(); toast(ids.length > 1 ? ids.length + ' Alerts Deleted' : 'Alert Deleted');
+      /* 9.8.4 her (computer, deleting 04:18 inside an open joined card jumped to the newest alert): the card shown next is
+         the one just after it in time (the one above it in the list), or the one below if it was the newest */
+      let nx = null; if (evWide() && S.evSel === S.delId) { const ks = [...document.querySelectorAll('.evlist [data-act="evsel"]')].map(n => n.dataset.v), i = ks.indexOf(S.delId);
+        nx = i > 0 ? ks[i - 1] : i >= 0 && i + 1 < ks.length ? ks[i + 1] : null; }
+      { const o = S.evOpen && EVK[S.evOpen] && EVK[S.evOpen].e.members; if (o && ids.includes(o[0].id)) { const rest = o.filter(x => !ids.includes(x.id)); S.evOpen = rest.length > 1 ? rest[0].id + '~m' : null; if (nx === (o[0].id + '~m')) nx = S.evOpen; } }   /* the open joined card stays open */
+      Data.events = Data.events.filter(x => !ids.includes(x.id)); S.modal = null; S.delId = null; if (nx) { S.evSel = nx; Dbg.log('deleted, now on', nx); } render(); if (nx) ACT.evplay({ v: nx });
+      toast(ids.length > 1 ? ids.length + ' Alerts Deleted' : 'Alert Deleted');
     } catch (x) { toast('Could Not Delete'); }
     S.delBusy = false;
   },

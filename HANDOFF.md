@@ -1661,3 +1661,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.8.3 (2027-01-01)
 - Computer: tapping the big player of a joined card shows its buttons (±5/10 s) instead of closing the joined group.
+
+## 9.8.5 (2027-01-01)
+- Computer: after deleting the selected alert, the one just after it in time (above it in the list) is selected and plays, not the newest; an open joined card stays open even when its first alert is deleted.
