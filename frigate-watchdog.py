@@ -869,8 +869,9 @@ def mode_log(mode):
         L = json.load(open(path))
     except Exception:
         L = []
+    seeded = False
     if not L or L[-1][0] < (time.time() - 2 * 86400) * 1000:   # missing, or last filled wrong (history read only 1 day)
-        L = []
+        L = []; seeded = True
         try:
             since = time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime(time.time() - 10 * 86400))
             h = ha_get('/api/history/period/' + since + '?end_time=' + urllib.parse.quote(time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime())) + '&filter_entity_id=input_select.camera_mode&minimal_response&no_attributes')
@@ -883,7 +884,7 @@ def mode_log(mode):
                     L.append([ms, m])
         except Exception as x:
             log('mode history error: ' + repr(x)[:120])
-    if L and L[-1][1] == mode and os.path.exists(path) and L[-1][0] >= (time.time() - 2 * 86400) * 1000:
+    if not seeded and L and L[-1][1] == mode:
         return
     if not L or L[-1][1] != mode:
         L.append([int(time.time() * 1000), mode])
