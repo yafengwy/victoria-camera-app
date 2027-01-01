@@ -1032,6 +1032,7 @@ input,select,textarea{font-size:16px}
 .whoimg.crop{aspect-ratio:auto;max-height:46vh;object-fit:contain}
 .ppfr{display:flex;gap:6px;margin:0 0 8px}.ppdd{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px 4px;font:inherit;font-size:13px;font-weight:600}
 .ppdd[aria-expanded="true"]{border-color:var(--strong);box-shadow:0 0 0 1px var(--strong)}.ppdd i{font-style:normal;font-size:10px;font-weight:600;background:var(--chip);border-radius:8px;padding:0 5px}.ppdd svg{width:14px;height:14px}
+.pplist.two{display:grid;grid-template-columns:1fr 1fr}.pplist.two .ppi{min-width:0}   /* 9.7.6 her: cameras two per row */
 .pplist{background:var(--card);border:1px solid var(--line);border-radius:10px;max-height:46vh;overflow:auto;padding:4px 0;margin-bottom:6px}
 .ppi{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;color:var(--text);font:inherit;font-size:13px;padding:7px 12px;text-align:left}
 .ppi .box{width:16px;height:16px;border:1.5px solid var(--sub);border-radius:4px;display:flex;align-items:center;justify-content:center}.ppi[aria-pressed="true"] .box{background:var(--strong);border-color:var(--strong);color:var(--strong-fg)}.ppi .box svg{width:12px;height:12px}
@@ -3502,7 +3503,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.7.5 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.7.6 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -4204,7 +4205,7 @@ function modalPPlus() {
     const list = open === 'cams' ? [['', 'All Cameras']].concat(Data.cams.map(c => [c.id, c.name]))
       : open === 'areas' ? [['', 'All Areas']].concat(P.AREAS)
       : [['', 'All Objects'], ['g:carriers', 'All Carriers'], ['g:animals', 'All Animals']].concat(OBJS().map(o => [o, objName(o)]));
-    h += '<div class="pplist">' + list.map(([v, t]) => ck(open, v, t, v === '' ? !sl[open].length : sl[open].includes(v))).join('') + '</div><button class="btn solid ppdone" data-act="ppdd" data-v="' + open + '">Done</button>';
+    h += '<div class="pplist' + (open === 'cams' ? ' two' : '') + '">' + list.map(([v, t]) => ck(open, v, t, v === '' ? !sl[open].length : sl[open].includes(v))).join('') + '</div><button class="btn solid ppdone" data-act="ppdd" data-v="' + open + '">Done</button>';
   }
   const nm = (k, all) => sl[k].length ? sl[k].map(v => k === 'cams' ? (Data.cam(v) || { name: v }).name : k === 'areas' ? (P.AREAS.find(a => a[0] === v) || [0, v])[1] : v === 'g:carriers' ? 'All Carriers' : v === 'g:animals' ? 'All Animals' : objName(v)).join(', ') : all;
   h += '<div class="ppsum"><div class="ppst">' + esc(nm('cams', 'All Cameras')) + ' · ' + esc(nm('areas', 'All Areas')) + ' · ' + esc(nm('objs', 'All Objects')) + '<br>';
@@ -5979,7 +5980,8 @@ function render0() {
   const fo = document.getElementById('fsc'), fscTop = fo && S.focus ? fo.scrollTop : null;
   const keep = {}; ['thumbs', 'flist'].forEach(id => { const n = document.getElementById(id); if (n) keep[id] = [n.scrollLeft, n.scrollTop]; });
   /* scrolled lists inside open menus and dialogs keep their place when a tap redraws the page */
-  const LISTS = '.ddl,.ddlist,.rvdd,.dbody,.moredd', lk = [...document.querySelectorAll(LISTS)].map(n => n.scrollTop);
+  const LISTS = '.ddl,.ddlist,.rvdd,.dbody,.moredd,.pplist',   /* 9.7.6: + Frigate+ pickers (her: the camera list jumped back while the video redrew the page) */
+    lk = [...document.querySelectorAll(LISTS)].map(n => n.scrollTop);
   /* every other scrolled strip or list (day chips, hour rail, alert strips and panels, camera pickers, the review list,
      dialogs) and the page itself keep their place too: a tap that redraws the page must not make anything jump.
      The page keeps its place only on the same page (a new page starts at its top as before). */
@@ -9125,7 +9127,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.7.5 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.7.6 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9517,7 +9519,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.7.5');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.7.6');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9534,7 +9536,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.7.5\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.7.6\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -11099,7 +11101,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.7.5';
+    const BUILD = '9.7.6';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

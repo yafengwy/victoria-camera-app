@@ -1635,3 +1635,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.7.5 (2027-01-01)
 - Drinking filter: Arrive.bulk reads every bedroom_furbo object since the oldest visible alert in ONE /api/events call (at most once a minute) instead of one call per object (~10 s before).
+
+## 9.7.6 (2027-01-01)
+- Pictures For Frigate+: picker lists keep their scroll place when the page redraws (.pplist added to the kept lists); Cameras list two per row.
