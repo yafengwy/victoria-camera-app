@@ -1652,3 +1652,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.7.10 (2027-01-01)
 - Joined cards back to normal card size (no full row); the ×count is orange bold (evCntH). Sleep hourly joining also for Bedroom Furbo (each camera separately).
+
+## 9.8.1 (2027-01-01)
+- hls.js: a part the mini PC answers 404 for is skipped (jump past it, keep playing) instead of retrying forever (computer, long joined cards).

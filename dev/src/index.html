@@ -3577,6 +3577,12 @@ function hlsLog(h, H, tag) {
     setTimeout(() => { if (!h.media || v._up || Math.abs(v.currentTime - t0) > 0.05 || (h._stf = (h._stf || 0) + 1) > 5) return;
       Dbg.log(tag, 'stuck after stall, nudged on', 'at ' + t0.toFixed(1), v.paused ? 'was paused' : 'was playing', 'loaded ' + bufTxt(v));
       try { v.currentTime = t0 + 0.1; v.play().catch(() => {}); } catch (x) {} }, 1000); });
+  /* 9.7.10 her (computer, Master Bedroom joined card 03:52-04:52 stuck at 142 s): over an hour of motion-only recording
+     the mini PC answered 404 for one part (part 15) again and again; the clip now jumps past a part it cannot get */
+  h.on(H.Events.ERROR, (ev, d) => { if (!d || d.details !== 'fragLoadError' || !d.frag || !(d.response && d.response.code === 404)) return; const v = h.media; if (!v) return;
+    h._skip = h._skip || {}; if (h._skip[d.frag.sn]) return; h._skip[d.frag.sn] = 1; const to = +d.frag.start + +d.frag.duration + 0.05;
+    Dbg.log(tag, 'part ' + d.frag.sn + ' missing (404), jumped past it', 'to ' + to.toFixed(1));
+    try { v.currentTime = to; if (!v._up) v.play().catch(() => {}); h.startLoad(to); } catch (x) {} });
   /* 4.5.5: a broken piece in the middle of a recording (Doorbell 15:25: "Failed to send video packet for decoding")
      stopped the clip for good. Up to 3 times: reset the decoder and go on 2 s later, past the broken piece. */
   h.on(H.Events.ERROR, (ev, d) => { if (!d || !d.fatal || d.type !== 'mediaError') return; h._rec = (h._rec || 0) + 1; if (h._rec > 3) return;
