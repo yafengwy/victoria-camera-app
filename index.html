@@ -978,6 +978,7 @@ img.rf{opacity:0}
 .snzdur button small{font-size:10px;font-weight:600;opacity:.75;margin-top:3px;white-space:nowrap}
 .snzdur button[aria-pressed="true"]{background:var(--strong);color:var(--strong-fg)}
 .snzgo{width:100%;margin-top:14px}
+.snzd .snzrow{display:flex;gap:6px;margin-top:14px}.snzd .snzl{margin-top:6px;max-height:260px}   /* 9.8.10 */
 .snzdur button{min-width:0}
 .snzat{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--track);font-size:13px;font-weight:700;color:var(--head-fg)}
 .snzat input{font:inherit;font-size:16px;font-weight:800;border:0;background:var(--card);color:var(--head-fg);border-radius:8px;padding:6px 10px}
@@ -2525,12 +2526,12 @@ function objChips(f, act, grpAct, anyAct) {
 /* cameras the same way: All Cameras and each group "Only" on top (filled), then each group's cameras on its own row
    (picked = outlined). on(id) says whether a camera is picked; state is 'all', a group name, or 'custom' */
 const camAllMode = f => !Data.cams.some(c => f.off[c.id]) && !f.camTick;
-function camChips(on, state, quickAct, camAct, idAttr, noQuick) {
+function camChips(on, state, quickAct, camAct, idAttr, noQuick, ff) {
   const groups = [...new Set(Data.cams.map(c => c.group))];
   const b = (cls, a, attr, v, pressed, label) => '<button class="chip sm' + cls + '" data-act="' + a + '" ' + attr + '="' + esc(v) + '" aria-pressed="' + pressed + '">' + esc(label) + '</button>';
   /* 3.2.10 Alerts: Outside / Inside can both be on (each ticks its cameras, so some can then be unticked); All Cameras
      ticks nothing and the first camera tapped is picked alone, as before */
-  const al = quickAct === 'allcams', allMode = al ? camAllMode(S.filt) : state === 'all';
+  const al = quickAct === 'allcams' || quickAct === 'snzallcams', allMode = al ? camAllMode(ff || S.filt) : state === 'all';
   const gOn = g => al ? !allMode && Data.cams.filter(c => c.group === g).every(c => on(c.id)) : state === g;
   return '<div class="objchips">' + (noQuick ? '' : b(' oany', quickAct, 'data-v', al ? '1' : 'all', allMode, 'All Cameras') +
     groups.map(g => b(' ogrp', quickAct, 'data-v', al ? 'g:' + g : g, gOn(g), al ? g : g + ' Only')).join('')) +
@@ -3506,7 +3507,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.8.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.9.1 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -4010,13 +4011,15 @@ function setImg(img, src) {
    The Mute 30 Min / 1 Hr / 2 Hr buttons on a notification mute the person whose phone was pressed (HA "Camera Mute Buttons"). */
 const SNZ_WHO = [['victoria', 'Victoria', '/ha/snooze', 'input_text.camera_snooze'], ['james', 'James', '/ha/snoozej', 'input_text.camera_snooze_james']];
 const Snz = {
-  by: { victoria: { until: 0, mode: 't', cams: [] }, james: { until: 0, mode: 't', cams: [] } }, missing: false, miss: {},
+  by: { victoria: { until: 0, mode: 't', cams: [], objs: ['all'] }, james: { until: 0, mode: 't', cams: [], objs: ['all'] } }, missing: false, miss: {},
   me() { return Roam.who === 'james' ? 'james' : 'victoria'; },
   get st() { return this.by[this.me()]; },
   on(w) { const x = this.by[w]; return !!x && x.cams.length > 0 && x.until * 1000 > Date.now(); },
   active() { return this.on(this.me()); },
-  has(id) { return this.active() && (this.st.cams.includes('all') || this.st.cams.includes(id)); },
-  parse(v) { const p = String(v || '').split('|'); return p.length === 3 ? { until: +p[0] || 0, mode: p[1] === 'c' ? 'c' : 't', cams: p[2].split(',').filter(Boolean) } : { until: 0, mode: 't', cams: [] }; },
+  has(id) { return this.active() && snzIn(this.st.cams, id); },
+  /* 9.8.10 her: a mute can be for some cameras and some objects: "UNTIL|MODE|cams|objs"; each list is "all", ids, or
+     "!ids" (every one but these, kept short for the 255-character helper). An old three-part value means all objects. */
+  parse(v) { const p = String(v || '').split('|'); return p.length === 3 || p.length === 4 ? { until: +p[0] || 0, mode: p[1] === 'c' ? 'c' : 't', cams: p[2].split(',').filter(Boolean), objs: (p[3] || 'all').split(',').filter(Boolean) } : { until: 0, mode: 't', cams: [], objs: ['all'] }; },
   async get() {
     if (Data.source !== 'frigate') return;
     let changed = false;
@@ -4034,16 +4037,30 @@ const Snz = {
   },
   async put(w, st) {
     const ent = SNZ_WHO.find(x => x[0] === w)[3];
-    const v = st.cams.length ? Math.round(st.until) + '|' + st.mode + '|' + st.cams.join(',') : '';
+    const objs = st.objs && st.objs.length ? st.objs : ['all'];
+    const v = st.cams.length ? Math.round(st.until) + '|' + st.mode + '|' + st.cams.join(',') + '|' + objs.join(',') : '';
     this.setAt = Date.now();
     try {
       const r = await fetch(Frigate.base() + '/ha/snoozeset', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entity_id: ent, value: v }) });
       if (!r.ok) { toast(r.status === 400 || r.status === 404 ? (w === 'james' ? 'James\'s Mute Is Not Set Up In Home Assistant Yet' : 'Mute Is Not Set Up In Home Assistant Yet') : 'Could Not Reach Home Assistant'); return false; }
-      this.by[w] = { until: st.until, mode: st.mode, cams: st.cams.slice() }; return true;
+      this.by[w] = { until: st.until, mode: st.mode, cams: st.cams.slice(), objs: objs.slice() }; return true;
     } catch (e) { toast('Could Not Reach Home Assistant'); return false; }
   },
   left(w) { const x = this.by[w || this.me()], m = Math.max(0, Math.round((x.until * 1000 - Date.now()) / 60000)); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; }
 };
+/* 9.8.10: is this id in a mute list ("all", ids, or "!" + the ids left out) */
+function snzIn(list, id) { const l = list || []; if (!l.length || l[0] === 'all') return true; if (String(l[0]).startsWith('!')) return !l.map((x, i) => i ? x : x.slice(1)).includes(id); return l.includes(id); }
+/* write a picked list as the shorter of "these" and "all but these" */
+function snzList(on, all) { if (on.length === all.length) return ['all']; const off = all.filter(x => !on.includes(x)); return on.length <= off.length ? on : ['!' + off[0]].concat(off.slice(1)); }
+/* the mute picker's own filter (same shape as the Alerts filter, so the same chips work) */
+const snzNew = () => ({ off: {}, objs: {}, camTick: false });
+function snzSum(x) {
+  const cl = Data.cams.map(c => c.id).filter(id => snzIn(x.cams, id)), ol = OBJS().filter(o => snzIn(x.objs, String(o).toLowerCase()));
+  const grp = [...new Set(Data.cams.map(c => c.group))].find(g => { const gc = Data.cams.filter(c => c.group === g).map(c => c.id); return gc.length === cl.length && gc.every(id => cl.includes(id)); });
+  const c = cl.length === Data.cams.length ? 'All Cameras' : grp ? grp : cl.length === 1 ? ((Data.cams.find(c => c.id === cl[0]) || {}).name || cl[0]) : cl.length + ' Cameras';
+  const o = ol.length === OBJS().length ? 'Any Object' : ol.length <= 2 ? ol.map(objName).join(', ') : ol.length + ' Objects';
+  return c + ' · ' + o;
+}
 /* Today's Waiting: expecting a delivery. Frigate+ tags a car with the company's logo (amazon, usps, ups, fedex, dhl) on
    Front Door, Driveway, Garage1 and Garage2. Normally that car is Uninteresting; while waiting, a car carrying a picked
    company becomes Interesting here, and Home Assistant sends a notification ("Camera Waiting Delivery" automation).
@@ -5222,19 +5239,29 @@ function modalWaitStop() {   /* 8.3.4 her: Stop on the banner asks once */
 }
 function snoozeBanner() {
   return SNZ_WHO.filter(x => Snz.on(x[0])).map(([w, nm]) => { const x = Snz.by[w];
-    const back = x.mode === 'c' ? 'Until Quiet For 10 Min' : 'Back On At ' + hm(x.until * 1000) + ' · ' + Snz.left(w) + ' Left';
+    const what = snzIn(x.cams, '\u0000') && snzIn(x.objs, '\u0000') ? '' : snzSum(x) + ' · ';   /* 9.8.10: says what is muted when it is not everything */
+    const back = what + (x.mode === 'c' ? 'Until Quiet For 10 Min' : 'Back On At ' + hm(x.until * 1000) + ' · ' + Snz.left(w) + ' Left');
     return '<div class="snzban">' + I.snooze + '<div class="snzt"><b>' + nm + '\'s Notifications Muted</b><span>' + back + '</span></div><button data-act="snzresume" data-v="' + w + '">Resume</button></div>'; }).join('');
 }
 const SNZ_DUR = [['30', '30 Min']].concat([1, 2, 3, 4, 5, 6, 7, 8].map(h => [String(h * 60), h + (h === 1 ? ' Hour' : ' Hours')]));
 function modalSnooze() {
-  const who = S.snzWho || Snz.me(), dur = S.snzDur || '60', dl = (SNZ_DUR.find(o => o[0] === dur) || SNZ_DUR[2])[1];
-  const st = SNZ_WHO.filter(x => Snz.on(x[0])).map(x => x[1] + ' Muted · ' + Snz.left(x[0]) + ' Left').join('<br>');
+  /* 9.8.10 her layout: Mute For · How Long · Cameras / Objects / Reset (like the Alerts filter, but what is picked is muted) · Mute */
+  const who = S.snzWho || Snz.me(), dur = S.snzDur || '60', dl = (SNZ_DUR.find(o => o[0] === dur) || SNZ_DUR[2])[1], f = S.snzF || (S.snzF = snzNew());
+  const camsOn = Data.cams.filter(c => !f.off[c.id]), objsOn = OBJS().filter(o => objOn(f, o)), allObj = objsOn.length === OBJS().length;
+  const grpOn = [...new Set(Data.cams.map(c => c.group))].find(g => { const gc = Data.cams.filter(c => c.group === g); return gc.length === camsOn.length && gc.every(c => camsOn.includes(c)); });
+  const camSum = camsOn.length === Data.cams.length ? 'All Cameras' : grpOn ? grpOn + ' Only' : camsOn.length + (camsOn.length === 1 ? ' Camera' : ' Cameras');
+  const objSum = allObj ? 'Any Object' : objsOn.map(objName).join(', ');
   return '<div class="scrim" data-act="close" role="presentation"><div class="dialog sm snzd" role="dialog" aria-label="Mute Notifications" data-stop="1">' +
     '<div class="dhead">Mute Notifications<button class="ic" style="color:var(--head-fg)" data-act="close" aria-label="Close">' + I.x + '</button></div><div class="dbody">' +
-    '<div class="wtnote" style="margin:0 0 10px">Mutes Camera Notifications And Camera Cat Names, All Cameras. Closet Poop, Poop Spot, Waiting Delivery And Back Yard Gate Still Come.' + (st ? '<br><b>' + st + '</b>' : '') + '</div>' +
     '<div class="lbl" style="margin-top:0">Mute For</div><div class="chips">' +
     [['victoria', 'Victoria'], ['james', 'James'], ['both', 'Both']].map(o => '<button class="chip sm" data-act="snzwho" data-v="' + o[0] + '" aria-pressed="' + (who === o[0]) + '">' + o[1] + '</button>').join('') + '</div>' +
     '<div class="lbl">How Long</div><select class="field" id="snzsel">' + SNZ_DUR.map(o => '<option value="' + o[0] + '"' + (o[0] === dur ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+    '<div class="frow snzrow">' +
+    '<button class="dd2" data-act="snzdd" data-v="cam" aria-expanded="' + (S.snzDd === 'cam') + '"><span>' + esc(camSum) + '</span>' + (S.snzDd === 'cam' ? I.up : I.down) + '</button>' +
+    '<button class="dd2" data-act="snzdd" data-v="obj" aria-expanded="' + (S.snzDd === 'obj') + '"><span>' + esc(objSum) + '</span>' + (S.snzDd === 'obj' ? I.up : I.down) + '</button>' +
+    '<button class="ddreset" data-act="snzreset" aria-label="Reset To All Cameras And All Objects">' + I.reset + '</button></div>' +
+    (S.snzDd === 'cam' ? '<div class="ddl snzl">' + camChips(id => !f.off[id], camsOn.length === Data.cams.length ? 'all' : grpOn || 'custom', 'snzallcams', 'snzcamf', 'data-id', false, f) + '</div>' : '') +
+    (S.snzDd === 'obj' ? '<div class="ddl snzl">' + objChips(f, 'snzobj', 'snzobjgrp', 'snzanyobj') + '</div>' : '') +
     '<button class="btn solid snzgo" data-act="snzgo">Mute ' + (who === 'both' ? 'Both' : who === 'james' ? 'James' : 'Victoria') + ' · ' + dl + '</button>' +
     '</div></div></div>';
 }
@@ -9166,7 +9193,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.8.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.9.1 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9558,7 +9585,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.8.9');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.9.1');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9575,7 +9602,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.8.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.9.1\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -9605,13 +9632,17 @@ const ACT = {
   filtreset() { if (S.view === 'events') Dbg.log('reset pressed', 'cards ' + document.querySelectorAll('.evcard').length, 'alerts ' + Data.events.length, 'win ' + (S.evWin ? 'yes' : 'no'), 'filter ' + JSON.stringify(S.filt)); S.filt.drink = false; S.filt.objs = {}; S.filt.off = {}; S.filt.camTick = false; S.filt.zones = {}; S.filt.int = true; S.filt.unint = false; S.filt.motion = false; MotionList.n = 50; saveFilt(); render(); toast('Filters Reset'); },
   boxes() { Box.set(!Box.on); Dbg.log('boxes', Box.on ? 'on' : 'off', S.view); document.querySelectorAll('[data-act="boxes"]').forEach(b => b.setAttribute('aria-pressed', String(Box.on))); toast(Box.on ? 'Object Boxes On' : 'Object Boxes Off'); },
   snzopen() {
-    S.more = false; S.snzWho = Snz.me(); S.snzDur = S.snzDur || '60'; S.modal = 'snooze'; render(); if (Snz.missing) toast('Mute Is Not Set Up In Home Assistant Yet');
+    S.more = false; S.snzWho = Snz.me(); S.snzDur = S.snzDur || '60'; S.snzDd = null; S.snzF = snzNew();
+    const x = Snz.by[S.snzWho]; if (Snz.on(S.snzWho)) { Data.cams.forEach(c => { if (!snzIn(x.cams, c.id)) S.snzF.off[c.id] = true; }); if (Data.cams.some(c => S.snzF.off[c.id])) S.snzF.camTick = true; OBJS().forEach(o => { if (!snzIn(x.objs, String(o).toLowerCase())) S.snzF.objs[o] = false; }); if (Object.keys(S.snzF.objs).length) OBJS().forEach(o => { if (S.snzF.objs[o] === undefined) S.snzF.objs[o] = true; }); }
+    S.modal = 'snooze'; render(); if (Snz.missing) toast('Mute Is Not Set Up In Home Assistant Yet');
   },
   snzwho(d) { S.snzWho = d.v; render(); },
   async snzgo() {
     const who = S.snzWho || Snz.me(), mins = +(S.snzDur || '60'), until = Date.now() / 1000 + mins * 60;
     const ws = who === 'both' ? ['victoria', 'james'] : [who]; let ok = true;
-    for (const w of ws) ok = (await Snz.put(w, { until, mode: 't', cams: ['all'] })) && ok;
+    const f = S.snzF || snzNew(), ids = Data.cams.map(c => c.id), obs = OBJS().map(o => String(o).toLowerCase());
+    const cams = camAllMode(f) ? ['all'] : snzList(ids.filter(id => !f.off[id]), ids), objs = snzList(OBJS().filter(o => objOn(f, o)).map(o => String(o).toLowerCase()), obs);
+    for (const w of ws) ok = (await Snz.put(w, { until, mode: 't', cams, objs })) && ok;
     if (ok) { S.modal = null; render(); toast((who === 'both' ? 'Both' : who === 'james' ? 'James' : 'Victoria') + ' Muted'); } else render();
   },
   evdelask(d) { S.delId = d.v; S.modal = 'del'; render(); },
@@ -10125,22 +10156,22 @@ const ACT = {
     S.filt[d.v] = !S.filt[d.v]; if (d.v === 'motion') S.moCtx = S.filt.motion ? moCtx() : null; saveFilt(); render();
   },
   /* Any Object shows no boxes ticked: the first tap picks just that object; unticking the last one goes back to Any */
-  obj(d) {
-    const f = S.filt, all = OBJS().every(o => objOn(f, o));
+  obj(d, ff) {
+    const f = ff && ff.off ? ff : S.filt, all = OBJS().every(o => objOn(f, o));
     if (all) { f.objs = {}; OBJS().forEach(o => { f.objs[o] = o === d.v; }); }
     else { objToggle(f, d.v); if (OBJS().every(o => !objOn(f, o))) f.objs = {}; }
-    saveFilt(); render();
+    if (f === S.filt) saveFilt(); render();
   },
   objdrink() { S.filt.drink = !S.filt.drink; saveFilt(); render(); },
   /* "All" shows no boxes ticked: the first tap starts a pick with just that camera; unticking the last one goes back to All */
-  camf(d) {
-    const f = S.filt;
+  camf(d, ff) {
+    const f = ff && ff.off ? ff : S.filt;
     if (camAllMode(f)) { f.off = {}; Data.cams.forEach(c => { if (c.id !== d.id) f.off[c.id] = true; }); }
     else { f.off[d.id] = !f.off[d.id]; if (Data.cams.every(c => f.off[c.id])) { f.off = {}; f.camTick = false; } else if (!Data.cams.some(c => f.off[c.id])) f.camTick = true; }
-    saveFilt(); render();
+    if (f === S.filt) saveFilt(); render();
   },
-  allcams(d) {
-    const f = S.filt;
+  allcams(d, ff) {
+    const f = ff && ff.off ? ff : S.filt;
     if (String(d.v).startsWith('g:')) {
       /* Outside / Inside: each turns its own cameras on or off; both on = every camera ticked */
       const gc = Data.cams.filter(c => c.group === d.v.slice(2));
@@ -10148,8 +10179,16 @@ const ACT = {
       else if (gc.every(c => !f.off[c.id])) { gc.forEach(c => { f.off[c.id] = true; }); if (Data.cams.every(c => f.off[c.id])) { f.off = {}; f.camTick = false; } }
       else { gc.forEach(c => { delete f.off[c.id]; }); f.camTick = !Data.cams.some(c => f.off[c.id]); }
     } else { f.off = {}; f.camTick = false; if (d.v === '0') Data.cams.forEach(c => { f.off[c.id] = true; }); }
-    saveFilt(); render();
+    if (f === S.filt) saveFilt(); render();
   },
+  /* 9.8.10: the Mute picker uses the same taps on its own filter (nothing saved to the Alerts filter) */
+  snzcamf(d) { ACT.camf(d, S.snzF); },
+  snzallcams(d) { ACT.allcams(d, S.snzF); },
+  snzobj(d) { ACT.obj(d, S.snzF); },
+  snzobjgrp(d) { objGroup(S.snzF, d.v); render(); },
+  snzanyobj() { S.snzF.objs = {}; render(); },
+  snzdd(d) { S.snzDd = S.snzDd === d.v ? null : d.v; render(); },
+  snzreset() { S.snzF = snzNew(); render(); },
   filters() { S.filtersOpen = !S.filtersOpen; render(); },
   evpop(d) { S.evPop = S.evPop === d.v ? null : d.v; render(); },
   evpclose() { S.evPop = null; render(); },
@@ -11150,7 +11189,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.8.9';
+    const BUILD = '9.9.1';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
