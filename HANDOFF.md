@@ -1667,3 +1667,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.8.6
 - Alerts: option B - a thin hour line with "HH:00" above each hour; inside an open joined card a line also marks where its alerts cross into another hour (.hsep; the line inside a group carries data-grp so scroll-to-close counts it).
+
+## 9.8.7
+- Alerts: an open joined card and all its alerts sit in one blue frame (.evbox, same per-row counts as the list); no hour lines inside it. Hour lines stay elsewhere.
