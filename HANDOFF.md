@@ -1629,3 +1629,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.7.3 (2027-01-01)
 - Arrive.parts: at bedroom_furbo an animal followed up to 30 s before the alert opened still belongs to it (胖胖 18:18:04 vs alert 18:18:09 was dropped, so Drinking showed 0).
+
+## 9.7.4 (2027-01-01)
+- Drinking (Bedroom Furbo): box >= 55% of the picture for >= 6 s (was 70% / 10 s); a Drinking mark now forces it on. HA automation Bedroom Furbo Cat Drinking changed the same way.
