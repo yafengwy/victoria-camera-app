@@ -9931,7 +9931,8 @@ const ACT = {
     const t = tapTime(ev);
     if (evTapLast.id === d.v && t - evTapLast.at < 420) { clearTimeout(evTapTimer); evTapLast = { id: null, at: 0 }; evStop(); ACT.focusat({ id: e.cam, t: evP(d.v, S.filt).t }); return; }
     evTapLast = { id: d.v, at: t };   /* single tap: play it here (Frigate); double tap: open the camera */
-    if (e.members) { clearTimeout(evTapTimer); evTapTimer = setTimeout(() => { evTapLast = { id: null, at: 0 }; ACT.evgrp({ v: d.v }); }, 430); return; }   /* 9.7.9: a joined card opens / closes */
+    if (e.members && !(ev && ev.target && ev.target.closest && ev.target.closest('.evcard.big'))) { clearTimeout(evTapTimer);   /* 9.8.3 her: not on the computer's big player - a tap there shows its buttons */
+      evTapTimer = setTimeout(() => { evTapLast = { id: null, at: 0 }; ACT.evgrp({ v: d.v }); }, 430); return; }   /* 9.7.9: a joined card opens / closes */
     if (Data.source === 'frigate' && S.evPlay !== d.v) ACT.evplay({ v: d.v }, ev);
     else ctlToggle('ev~' + d.v, ev);   /* 5.3.1: a tap on the playing clip shows / hides its buttons */
   },

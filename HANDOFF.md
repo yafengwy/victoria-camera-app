@@ -1658,3 +1658,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.8.2 (2027-01-01)
 - Joined card title: object name + ×count together in darker orange (#D95A00), on one line (evJoinH).
+
+## 9.8.3 (2027-01-01)
+- Computer: tapping the big player of a joined card shows its buttons (±5/10 s) instead of closing the joined group.
