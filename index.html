@@ -248,7 +248,7 @@ img.rf{opacity:0}
 .day[aria-pressed="true"] b{background:rgba(255,255,255,.22);color:var(--strong-fg)}
 .evwrap{display:flex;max-width:900px;width:100%;margin:0 auto}
 .evlist{flex:1;min-width:0;padding:12px 8px 120px 12px;display:flex;flex-direction:column;gap:12px}
-.evgrp,.evrow.evgrp{grid-column:1/-1}.evgrp.open{outline:3px solid #3b6fe0;outline-offset:2px}   /* 9.7.9: joined cards span the row; open = blue frame */
+.evgrp.open{outline:3px solid #3b6fe0;outline-offset:2px}.evn{color:#FF7A00;font-weight:900}   /* 9.7.9: open = blue frame; 9.7.10 her: joined cards the same size as the others, the ×count orange */
 .hourh{font-size:13px;font-weight:800;color:var(--sub);padding:4px 2px 0;scroll-margin-top:200px}
 .evcard{border-radius:12px;overflow:hidden;background:var(--ev)}
 .evcard.dim{background:var(--track)}
@@ -3504,7 +3504,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.7.9 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.7.10 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -7048,8 +7048,8 @@ function evChains(list) {
   /* 2027-01-01 her: at night the cats sleep with them in the Master Bedroom and fill Alerts with one card each. While the
      house is in Sleep, its alerts with an animal join into one card per hour, the hour counted from the first one */
   const pet2 = o => isAnimal(o) || ['胖胖', '团团', ...CatFix.names].includes(String(o));
-  const night = list.filter(e => !e.motion && e.cam === 'master_bedroom' && (e.objs || []).some(pet2) && Modes.sleepAt(e.t)).sort((a, b) => a.t - b.t);
-  { let cur = null; night.forEach(e => { if (cur && e.t - cur[0].t < HOUR) cur.push(e); else { cur = [e]; out.push(cur); } }); }
+  const night = list.filter(e => !e.motion && (e.cam === 'master_bedroom' || e.cam === 'bedroom_furbo') && (e.objs || []).some(pet2) && Modes.sleepAt(e.t)).sort((a, b) => a.t - b.t);
+  { const cur = {}; night.forEach(e => { const c = cur[e.cam]; if (c && e.t - c[0].t < HOUR) c.push(e); else { cur[e.cam] = [e]; out.push(cur[e.cam]); } }); }   /* 9.7.10 her: Bedroom Furbo too, each camera its own hours */
   const nightIds = new Set(night.map(e => e.id));
   list.filter(e => !e.motion && !nightIds.has(e.id)).sort((a, b) => a.t - b.t).forEach(e => (by[e.cam] = by[e.cam] || []).push(e));
   Object.values(by).forEach(es => { let cur = null, en = 0;
@@ -7069,6 +7069,8 @@ function evMerge(es) {
 /* the time on a card: a joined card shows its count and from when to when */
 /* 9.5.6: a card made from several pieces of one alert (people coming back within 1 min) counts and spans them too */
 function evWhen(e, p, k) { const g = k && EVK[k] && EVK[k].g; return e.members ? hms(e.t) + '–' + hm(e.end) : g && g.n > 1 ? hms(g.t) + '–' + hm(g.en) : hms(p.t); }
+/* 9.7.10 her: the joined count stands out (orange, bold) */
+function evCntH(e, k) { const c = evCnt(e, k); return c ? '<b class="evn">' + c + '</b>' : ''; }
 function evCnt(e, k) { const g = k && EVK[k] && EVK[k].g; return e.members ? ' ×' + e.members.length : g && g.n > 1 ? ' ×' + g.n : ''; }
 /* 9.4.4 her: in a joined card, Who? / Edit Name works on the alert that is playing (tap an icon on its bar to go to
    one); before playing, on the card's first alert */
@@ -7144,7 +7146,7 @@ function viewEvents() {
     h += '<div class="evwrap wide"><div class="evplayer" id="evplayer">';
     if (sel) {
       const sc = Data.cam(sel.cam), sp = evP(sk, f);
-      h += '<article class="evcard big' + (sel.interesting || sel.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + (sel.motion ? '<i class="modot"></i>Motion' : '<i class="lico">' + objIcon(ico(sel, sp)) + '</i>' + ttlHtml(sk, sc0.g ? labGroup(sc0.g) : labAll(sel, sp, f)) + evCnt(sel, sk)) + ' At ' + evWhen(sel, sp, sk) + '</b>' + Drink.chip(Drink.ofCard(sel, sc0.g, f), sk) + '</div><span class="evx">' +
+      h += '<article class="evcard big' + (sel.interesting || sel.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + (sel.motion ? '<i class="modot"></i>Motion' : '<i class="lico">' + objIcon(ico(sel, sp)) + '</i>' + ttlHtml(sk, sc0.g ? labGroup(sc0.g) : labAll(sel, sp, f)) + evCntH(sel, sk)) + ' At ' + evWhen(sel, sp, sk) + '</b>' + Drink.chip(Drink.ofCard(sel, sc0.g, f), sk) + '</div><span class="evx">' +
         (sel.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(sel, sk) ? '<button class="whob" data-act="fixopen" data-v="' + esc(sel.members ? evMem(sel, sk).id : sk) + '">Fix</button>' : (coOf(sel) && Data.source === 'frigate' && !sel.motion) || hasPkg(sel) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(sk) + '">Fix</button>' : '') +
         evWhoBtn(sel, sk) +
@@ -7173,11 +7175,11 @@ function viewEvents() {
       const dur = cd.g ? (s => s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' sec' : s + ' sec')(Math.max(1, Math.round((cd.g.en - cd.g.t) / 1000))) : durLabel(e);
       if (wide) {
         h += '<article class="evrow' + (e.interesting || e.motion ? '' : ' dim') + (S.evSel === k ? ' sel' : '') + (e.members ? ' evgrp' + (S.evOpen === k ? ' open' : '') : '') + (cd.sub ? ' evsub' : '') + '"' + (cd.last ? ' id="grpend-' + esc(cd.sub) + '"' : '') + (cd.sub ? ' data-grp="' + esc(cd.sub) + '"' : '') + ' data-act="evsel" data-v="' + esc(k) + '"><img src="' + evImg(e, p) + '" alt="" loading="lazy">' +
-          '<div class="evt"><b>' + icn + esc(ttl + evCnt(e, k)) + ' At ' + evWhen(e, p, k) + '</b><span>' + esc(cam ? cam.name : e.cam) + ' · ' + dur + '</span></div>' +
+          '<div class="evt"><b>' + icn + esc(ttl) + evCntH(e, k) + ' At ' + evWhen(e, p, k) + '</b><span>' + esc(cam ? cam.name : e.cam) + ' · ' + dur + '</span></div>' +
           '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(k) + '">' + I.dl + '</button></article>';
         return;
       }
-      h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + (e.members ? ' evgrp' + (S.evOpen === k ? ' open' : '') : '') + (cd.sub ? ' evsub' : '') + '"' + (cd.last ? ' id="grpend-' + esc(cd.sub) + '"' : '') + (cd.sub ? ' data-grp="' + esc(cd.sub) + '"' : '') + '><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCnt(e, k)) + ' At </span>' + evWhen(e, p, k) + '</b>' + Drink.chip(Drink.ofCard(e, cd.g, f), k) + '</div><span class="evx">' +
+      h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + (e.members ? ' evgrp' + (S.evOpen === k ? ' open' : '') : '') + (cd.sub ? ' evsub' : '') + '"' + (cd.last ? ' id="grpend-' + esc(cd.sub) + '"' : '') + (cd.sub ? ' data-grp="' + esc(cd.sub) + '"' : '') + '><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCntH(e, k)) + ' At </span>' + evWhen(e, p, k) + '</b>' + Drink.chip(Drink.ofCard(e, cd.g, f), k) + '</div><span class="evx">' +
         (e.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(e, k) ? '<button class="whob" data-act="fixopen" data-v="' + esc(e.members ? evMem(e, k).id : k) + '">Fix</button>' : (coOf(e) && Data.source === 'frigate' && !e.motion) || hasPkg(e) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +
         evWhoBtn(e, k) +
@@ -9150,7 +9152,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.7.9 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.7.10 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9542,7 +9544,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.7.9');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.7.10');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9559,7 +9561,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.7.9\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.7.10\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -11127,7 +11129,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.7.9';
+    const BUILD = '9.7.10';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on

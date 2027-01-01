@@ -1649,3 +1649,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.7.9 (2027-01-01)
 - Alerts: a joined card spans the row, starts closed; tap opens it (blue frame) and its alerts follow as ordinary cards (same per-row count), newest first; scrolling past the last closes it (page shifts up by the removed height); double tap = camera full screen. Computer list: tapping a joined row opens / closes it too.
 - modes.json seeding: HA history needs end_time (was 1 day only); re-seeds when the newest entry is older than 2 days.
+
+## 9.7.10 (2027-01-01)
+- Joined cards back to normal card size (no full row); the ×count is orange bold (evCntH). Sleep hourly joining also for Bedroom Furbo (each camera separately).
