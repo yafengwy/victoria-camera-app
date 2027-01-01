@@ -8,7 +8,7 @@
 #   - Frigate's API does not answer for 5 checks in a row.
 # Never within 10 minutes of Frigate starting, and at most once every 30 minutes. Each restart is logged with the
 # cameras that were stuck, in ~/frigate/watchdog-log.txt, so the cause can be read afterwards.
-import calendar, json, os, re, shutil, subprocess, time, urllib.request
+import calendar, json, os, re, shutil, subprocess, time, urllib.parse, urllib.request
 from datetime import datetime
 try:
     from zoneinfo import ZoneInfo
@@ -869,9 +869,11 @@ def mode_log(mode):
         L = json.load(open(path))
     except Exception:
         L = []
+    if not L or L[-1][0] < (time.time() - 2 * 86400) * 1000:   # missing, or last filled wrong (history read only 1 day)
+        L = []
         try:
             since = time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime(time.time() - 10 * 86400))
-            h = ha_get('/api/history/period/' + since + '?filter_entity_id=input_select.camera_mode&minimal_response&no_attributes')
+            h = ha_get('/api/history/period/' + since + '?end_time=' + urllib.parse.quote(time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime())) + '&filter_entity_id=input_select.camera_mode&minimal_response&no_attributes')
             for x in (h[0] if h else []):
                 m = x.get('state'); t = x.get('last_changed')
                 if m in (None, 'unknown', 'unavailable') or not t:
@@ -881,7 +883,7 @@ def mode_log(mode):
                     L.append([ms, m])
         except Exception as x:
             log('mode history error: ' + repr(x)[:120])
-    if L and L[-1][1] == mode and os.path.exists(path):
+    if L and L[-1][1] == mode and os.path.exists(path) and L[-1][0] >= (time.time() - 2 * 86400) * 1000:
         return
     if not L or L[-1][1] != mode:
         L.append([int(time.time() * 1000), mode])

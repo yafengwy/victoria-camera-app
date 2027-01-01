@@ -1645,3 +1645,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.7.8 (2027-01-01)
 - Alerts: while the house is in Sleep, Master Bedroom alerts with an animal join into one card per hour (hour counted from the first). Mode history: frigate-watchdog.py writes app/modes.json ([[ms, mode]], 14 days, seeded from HA history); app Modes.load() reads it every 5 min.
+
+## 9.7.9 (2027-01-01)
+- Alerts: a joined card spans the row, starts closed; tap opens it (blue frame) and its alerts follow as ordinary cards (same per-row count), newest first; scrolling past the last closes it (page shifts up by the removed height); double tap = camera full screen. Computer list: tapping a joined row opens / closes it too.
+- modes.json seeding: HA history needs end_time (was 1 day only); re-seeds when the newest entry is older than 2 days.

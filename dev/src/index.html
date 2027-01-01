@@ -248,6 +248,7 @@ img.rf{opacity:0}
 .day[aria-pressed="true"] b{background:rgba(255,255,255,.22);color:var(--strong-fg)}
 .evwrap{display:flex;max-width:900px;width:100%;margin:0 auto}
 .evlist{flex:1;min-width:0;padding:12px 8px 120px 12px;display:flex;flex-direction:column;gap:12px}
+.evgrp,.evrow.evgrp{grid-column:1/-1}.evgrp.open{outline:3px solid #3b6fe0;outline-offset:2px}   /* 9.7.9: joined cards span the row; open = blue frame */
 .hourh{font-size:13px;font-weight:800;color:var(--sub);padding:4px 2px 0;scroll-margin-top:200px}
 .evcard{border-radius:12px;overflow:hidden;background:var(--ev)}
 .evcard.dim{background:var(--track)}
@@ -7014,6 +7015,13 @@ function wireEvPreviews() {
   evIO = new IntersectionObserver(es => es.forEach(x => { const v = x.target; if (x.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.4 });
   vids.forEach(v => evIO.observe(v));
 }
+/* 9.7.9 her: scrolling down past the last alert of an open joined card closes it, and the page moves up by what was
+   taken away so the cards below stay where they were */
+addEventListener('scroll', () => { if (!S.evOpen || S.view !== 'events') return; const end = document.getElementById('grpend-' + S.evOpen); if (!end) return;
+  if (end.getBoundingClientRect().bottom > 0) return;
+  const subs = document.querySelectorAll('[data-grp="' + CSS.escape(S.evOpen) + '"]'); if (!subs.length) return;
+  const top = subs[0].getBoundingClientRect().top, bot = end.getBoundingClientRect().bottom, gone = bot - top + 12, k = S.evOpen;
+  S.evOpen = null; Dbg.log('joined card closed by scrolling', k); render(); window.scrollBy(0, -gone); }, { passive: true });
 function evWide() { return window.innerWidth >= 1000; }
 /* 9.4.3 her (Garage2 19:17:47-19:19:09, six cards of one person walking around): alerts of the same camera that start
    within 1 min of the one before ending are one card. The card says how many and from when to when ("Person ×6 At
@@ -7155,17 +7163,21 @@ function viewEvents() {
   const scrubRows = {};   /* 6.9.3: what the hour scale's slide preview shows (Scrub) */
   Object.keys(byHour).map(Number).sort((a, b) => b - a).forEach(hr => {
     h += '<div class="hourh" id="hour-' + hr + '"></div>';
-    byHour[hr].forEach(cd => {
+    /* 9.7.9 her: a joined card spans the whole row and starts closed; a tap opens it (blue frame) and its alerts follow
+       as ordinary cards, newest first; scrolling past the last one closes it again; a double tap opens it full screen */
+    byHour[hr].flatMap(cd => { const ms = cd.e.members; if (!ms || S.evOpen !== cd.k) return [cd];
+      const subs = ms.slice().sort((a, b) => b.t - a.t).map((m, i, a) => { EVK[m.id] = { e: m, g: null }; return { k: m.id, e: m, g: null, st: m.t, sub: cd.k, last: i === a.length - 1 }; });
+      return [cd].concat(subs); }).forEach(cd => {
       const e = cd.e, k = cd.k, cam = Data.cam(e.cam), p = evP(k, f), ttl = cd.g ? labGroup(cd.g) : e.motion ? 'Motion' : labAll(e, p, f), icn = e.motion ? '<i class="modot"></i>' : '<i class="lico">' + objIcon(ico(e, p)) + '</i>';
       (scrubRows[hr] = scrubRows[hr] || []).push({ k, img: evImg(e, p), ttl, icn, t: p.t, cam: cam ? cam.name : e.cam });
       const dur = cd.g ? (s => s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' sec' : s + ' sec')(Math.max(1, Math.round((cd.g.en - cd.g.t) / 1000))) : durLabel(e);
       if (wide) {
-        h += '<article class="evrow' + (e.interesting || e.motion ? '' : ' dim') + (S.evSel === k ? ' sel' : '') + '" data-act="evsel" data-v="' + esc(k) + '"><img src="' + evImg(e, p) + '" alt="" loading="lazy">' +
+        h += '<article class="evrow' + (e.interesting || e.motion ? '' : ' dim') + (S.evSel === k ? ' sel' : '') + (e.members ? ' evgrp' + (S.evOpen === k ? ' open' : '') : '') + (cd.sub ? ' evsub' : '') + '"' + (cd.last ? ' id="grpend-' + esc(cd.sub) + '"' : '') + (cd.sub ? ' data-grp="' + esc(cd.sub) + '"' : '') + ' data-act="evsel" data-v="' + esc(k) + '"><img src="' + evImg(e, p) + '" alt="" loading="lazy">' +
           '<div class="evt"><b>' + icn + esc(ttl + evCnt(e, k)) + ' At ' + evWhen(e, p, k) + '</b><span>' + esc(cam ? cam.name : e.cam) + ' · ' + dur + '</span></div>' +
           '<button class="ic" aria-label="Download" data-act="evdl" data-v="' + esc(k) + '">' + I.dl + '</button></article>';
         return;
       }
-      h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + '"><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCnt(e, k)) + ' At </span>' + evWhen(e, p, k) + '</b>' + Drink.chip(Drink.ofCard(e, cd.g, f), k) + '</div><span class="evx">' +
+      h += '<article class="evcard' + (e.interesting || e.motion ? '' : ' dim') + (e.members ? ' evgrp' + (S.evOpen === k ? ' open' : '') : '') + (cd.sub ? ' evsub' : '') + '"' + (cd.last ? ' id="grpend-' + esc(cd.sub) + '"' : '') + (cd.sub ? ' data-grp="' + esc(cd.sub) + '"' : '') + '><div class="evh"><div class="evt"><b>' + icn + '<span class="evty">' + (e.motion ? esc(ttl) : ttlHtml(k, ttl) + evCnt(e, k)) + ' At </span>' + evWhen(e, p, k) + '</b>' + Drink.chip(Drink.ofCard(e, cd.g, f), k) + '</div><span class="evx">' +
         (e.motion && Data.source === 'frigate' ? '<button class="whob" data-act="mofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +   /* 6.6.7: motion Fix → Frigate+ */
         (isPet(e, k) ? '<button class="whob" data-act="fixopen" data-v="' + esc(e.members ? evMem(e, k).id : k) + '">Fix</button>' : (coOf(e) && Data.source === 'frigate' && !e.motion) || hasPkg(e) ? '<button class="whob" data-act="cofixopen" data-v="' + esc(k) + '">Fix</button>' : '') +
         evWhoBtn(e, k) +
@@ -9909,9 +9921,11 @@ const ACT = {
     const t = tapTime(ev);
     if (evTapLast.id === d.v && t - evTapLast.at < 420) { clearTimeout(evTapTimer); evTapLast = { id: null, at: 0 }; evStop(); ACT.focusat({ id: e.cam, t: evP(d.v, S.filt).t }); return; }
     evTapLast = { id: d.v, at: t };   /* single tap: play it here (Frigate); double tap: open the camera */
+    if (e.members) { clearTimeout(evTapTimer); evTapTimer = setTimeout(() => { evTapLast = { id: null, at: 0 }; ACT.evgrp({ v: d.v }); }, 430); return; }   /* 9.7.9: a joined card opens / closes */
     if (Data.source === 'frigate' && S.evPlay !== d.v) ACT.evplay({ v: d.v }, ev);
     else ctlToggle('ev~' + d.v, ev);   /* 5.3.1: a tap on the playing clip shows / hides its buttons */
   },
+  evgrp(d) { S.evOpen = S.evOpen === d.v ? null : d.v; Dbg.log('joined card', S.evOpen ? 'opened' : 'closed', d.v); render(); },
   evdl(d) {
     const e = evE(d.v); if (!e) return;
     const p = evP(d.v, S.filt), aS = Math.floor((e.members ? e.t : p.t) / 1000) - 2, bS = Math.ceil(evEnd(d.v) / 1000) + 2;   /* from where the picked object shows up */
@@ -9930,7 +9944,8 @@ const ACT = {
     rvListCur(p.t);   /* 7.7.5 her: the list below jumps to the alerts playing now (all of them framed orange) */
   },
   evsel(d) {
-    if (S.evSel === d.v) return;
+    { const x = EVK[d.v]; if (x && x.e && x.e.members) S.evOpen = S.evOpen === d.v && S.evSel === d.v ? null : d.v; }   /* 9.7.9: computer list - a joined row opens / closes too */
+    if (S.evSel === d.v) { render(); return; }
     evStop(); S.evSel = d.v; render();
     ACT.evplay({ v: d.v });
   },
