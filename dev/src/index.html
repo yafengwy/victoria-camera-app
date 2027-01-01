@@ -250,6 +250,7 @@ img.rf{opacity:0}
 .evlist{flex:1;min-width:0;padding:12px 8px 120px 12px;display:flex;flex-direction:column;gap:12px}
 .evgrp.open{outline:3px solid #3b6fe0;outline-offset:2px}.evn,.evn *{color:#D95A00!important;font-weight:900;display:inline!important}   /* 9.7.9: open = blue frame; 9.7.10 her: joined cards the same size as the others, the ×count orange */
 .hourh{font-size:13px;font-weight:800;color:var(--sub);padding:4px 2px 0;scroll-margin-top:200px}
+.hsep{display:flex;align-items:center;gap:6px;margin:0 2px -4px;font-size:11px;font-weight:700;color:var(--sub)}.hsep::after{content:'';flex:1;height:1px;background:var(--line,rgba(128,128,128,.35))}   /* 9.8.6 her (option B): hour lines */
 .evcard{border-radius:12px;overflow:hidden;background:var(--ev)}
 .evcard.dim{background:var(--track)}
 .evh{display:flex;align-items:center;padding:6px 2px 6px 12px;color:var(--ev-fg)}
@@ -7172,12 +7173,14 @@ function viewEvents() {
   if (!cards.length && !wide && !moWait) h += '<div class="empty">No alerts on this day with the current filters.</div>';
   const scrubRows = {};   /* 6.9.3: what the hour scale's slide preview shows (Scrub) */
   Object.keys(byHour).map(Number).sort((a, b) => b - a).forEach(hr => {
-    h += '<div class="hourh" id="hour-' + hr + '"></div>';
+    h += '<div class="hourh" id="hour-' + hr + '"></div><div class="hsep"><span>' + pad(hr) + ':00</span></div>';   /* 9.8.6 her (option B): a thin line with the hour */
+    let hrAt = hr;
     /* 9.7.9 her: a joined card spans the whole row and starts closed; a tap opens it (blue frame) and its alerts follow
        as ordinary cards, newest first; scrolling past the last one closes it again; a double tap opens it full screen */
     byHour[hr].flatMap(cd => { const ms = cd.e.members; if (!ms || S.evOpen !== cd.k) return [cd];
       const subs = ms.slice().sort((a, b) => b.t - a.t).map((m, i, a) => { EVK[m.id] = { e: m, g: null }; return { k: m.id, e: m, g: null, st: m.t, sub: cd.k, last: i === a.length - 1 }; });
       return [cd].concat(subs); }).forEach(cd => {
+      { const sh = new Date(cd.st).getHours(); if (cd.sub && sh !== hrAt) h += '<div class="hsep"' + ' data-grp="' + esc(cd.sub) + '"><span>' + pad(sh) + ':00</span></div>'; hrAt = sh; }   /* 9.8.6: inside an open joined card the line shows where its alerts cross an hour */
       const e = cd.e, k = cd.k, cam = Data.cam(e.cam), p = evP(k, f), ttl = cd.g ? labGroup(cd.g) : e.motion ? 'Motion' : labAll(e, p, f), icn = e.motion ? '<i class="modot"></i>' : '<i class="lico">' + objIcon(ico(e, p)) + '</i>';
       (scrubRows[hr] = scrubRows[hr] || []).push({ k, img: evImg(e, p), ttl, icn, t: p.t, cam: cam ? cam.name : e.cam });
       const dur = cd.g ? (s => s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' sec' : s + ' sec')(Math.max(1, Math.round((cd.g.en - cd.g.t) / 1000))) : durLabel(e);

@@ -1664,3 +1664,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.8.5 (2027-01-01)
 - Computer: after deleting the selected alert, the one just after it in time (above it in the list) is selected and plays, not the newest; an open joined card stays open even when its first alert is deleted.
+
+## 9.8.6
+- Alerts: option B - a thin hour line with "HH:00" above each hour; inside an open joined card a line also marks where its alerts cross into another hour (.hsep; the line inside a group carries data-grp so scroll-to-close counts it).

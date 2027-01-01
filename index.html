@@ -250,6 +250,7 @@ img.rf{opacity:0}
 .evlist{flex:1;min-width:0;padding:12px 8px 120px 12px;display:flex;flex-direction:column;gap:12px}
 .evgrp.open{outline:3px solid #3b6fe0;outline-offset:2px}.evn,.evn *{color:#D95A00!important;font-weight:900;display:inline!important}   /* 9.7.9: open = blue frame; 9.7.10 her: joined cards the same size as the others, the ×count orange */
 .hourh{font-size:13px;font-weight:800;color:var(--sub);padding:4px 2px 0;scroll-margin-top:200px}
+.hsep{display:flex;align-items:center;gap:6px;margin:0 2px -4px;font-size:11px;font-weight:700;color:var(--sub)}.hsep::after{content:'';flex:1;height:1px;background:var(--line,rgba(128,128,128,.35))}   /* 9.8.6 her (option B): hour lines */
 .evcard{border-radius:12px;overflow:hidden;background:var(--ev)}
 .evcard.dim{background:var(--track)}
 .evh{display:flex;align-items:center;padding:6px 2px 6px 12px;color:var(--ev-fg)}
@@ -3504,7 +3505,7 @@ const Dbg = {
       h += 'Player ' + (P._nat == null ? 'not chosen yet' : P._nat ? 'built-in' + (P._natFall ? ' (hls.js showed nothing: all cameras)' : '') : 'hls.js') +
         (nc.length ? ' · built-in for ' + nc.join(', ') + ' (picture size changed)' : '') + '\n'; } catch (e) {}
     if (Data.source === 'frigate') h += 'Motion Feed ' + (Motion.up ? 'Connected' : 'Not Connected') + ' · Messages ' + Motion.n + ' · Route ' + Diag.route + ' · Tries ' + (Motion.tries || 0) + (Motion.err ? ' · Last Close ' + Motion.err : '') + (Diag.srv ? '\nCheck: ' + Diag.srv : '') + (Diag.log ? '\nServer: ' + Diag.log : '') + '\n';
-    return 'Version 9.8.5 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
+    return 'Version 9.8.6 · ' + navigator.userAgent + '\n' + h + this.a.join('\n');
   }
 };
 /* Freeze watch: a tick every 250 ms; when one arrives more than 1 s late (screen on the whole time) the app was frozen,
@@ -7172,12 +7173,14 @@ function viewEvents() {
   if (!cards.length && !wide && !moWait) h += '<div class="empty">No alerts on this day with the current filters.</div>';
   const scrubRows = {};   /* 6.9.3: what the hour scale's slide preview shows (Scrub) */
   Object.keys(byHour).map(Number).sort((a, b) => b - a).forEach(hr => {
-    h += '<div class="hourh" id="hour-' + hr + '"></div>';
+    h += '<div class="hourh" id="hour-' + hr + '"></div><div class="hsep"><span>' + pad(hr) + ':00</span></div>';   /* 9.8.6 her (option B): a thin line with the hour */
+    let hrAt = hr;
     /* 9.7.9 her: a joined card spans the whole row and starts closed; a tap opens it (blue frame) and its alerts follow
        as ordinary cards, newest first; scrolling past the last one closes it again; a double tap opens it full screen */
     byHour[hr].flatMap(cd => { const ms = cd.e.members; if (!ms || S.evOpen !== cd.k) return [cd];
       const subs = ms.slice().sort((a, b) => b.t - a.t).map((m, i, a) => { EVK[m.id] = { e: m, g: null }; return { k: m.id, e: m, g: null, st: m.t, sub: cd.k, last: i === a.length - 1 }; });
       return [cd].concat(subs); }).forEach(cd => {
+      { const sh = new Date(cd.st).getHours(); if (cd.sub && sh !== hrAt) h += '<div class="hsep"' + ' data-grp="' + esc(cd.sub) + '"><span>' + pad(sh) + ':00</span></div>'; hrAt = sh; }   /* 9.8.6: inside an open joined card the line shows where its alerts cross an hour */
       const e = cd.e, k = cd.k, cam = Data.cam(e.cam), p = evP(k, f), ttl = cd.g ? labGroup(cd.g) : e.motion ? 'Motion' : labAll(e, p, f), icn = e.motion ? '<i class="modot"></i>' : '<i class="lico">' + objIcon(ico(e, p)) + '</i>';
       (scrubRows[hr] = scrubRows[hr] || []).push({ k, img: evImg(e, p), ttl, icn, t: p.t, cam: cam ? cam.name : e.cam });
       const dur = cd.g ? (s => s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' sec' : s + ' sec')(Math.max(1, Math.round((cd.g.en - cd.g.t) / 1000))) : durLabel(e);
@@ -9160,7 +9163,7 @@ function modalSettings() {
     /* 8.2.4 her: Mute Notifications removed here, it is in the ⋯ menu */
     row('Cover Screen', seg('cover', S.cover, [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']])) +
     /* 6.10.10 her: Duo Preview row removed (she has the Duo now); duo.html stays for testing */
-    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.8.5 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
+    '<details class="dbgx" ontoggle="S.dbgOpen=this.open"' + (S.dbgOpen ? ' open' : '') + '><summary>Version 9.8.6 · ' + (Data.source !== 'frigate' ? 'Demo' : Motion.up ? 'Connected' : 'Connecting…') + '</summary>' +
     /* 4.6.9: the three logs, one row each, just a Copy button (they are only copied, never read here); the screen and
        connection details moved into the copied Playback Log */
     '<div class="logrows">' +
@@ -9552,7 +9555,7 @@ const ACT = {
   /* Mini PC Log: written every minute on the mini PC (memory, disk, containers, Frigate, GPU, cameras without frames,
      decode errors / crashes / discarded recordings per camera, 30 hours of hourly history, automatic restarts) */
   copyhealth() {
-    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.8.5');
+    const p = fetch('health.txt?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.text() : 'Mini PC Log Not Available').catch(() => 'Mini PC Log Not Available').then(t => t.trim() + '\nApp Version 9.8.6');
     const done = () => toast('Mini PC Log Copied'), fail = () => toast('Could Not Copy Mini PC Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -9569,7 +9572,7 @@ const ACT = {
         const ms = Date.parse(m[1] + 'T' + m[2] + 'Z'); if (!(ms >= since)) return null;
         return new Date(ms).toTimeString().slice(0, 8) + ' ' + m[3].replace(/^\[[^\]]*\]\s*/, '').replace(/\s{2,}/g, ' ');
       }).filter(Boolean);
-      return 'Frigate Log · Last 2 Hrs · Version 9.8.5\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
+      return 'Frigate Log · Last 2 Hrs · Version 9.8.6\n' + (out.length ? out.slice(-80).join('\n') : 'Nothing In The Last 2 Hrs');
     });
     const done = () => toast('Frigate Log Copied'), fail = () => toast('Could Not Copy Frigate Log');
     /* Safari only allows copying during the tap itself, so the text is handed over as a promise */
@@ -11144,7 +11147,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
   }
   openLink(); window.addEventListener('hashchange', openLink);
   if (HOSTED) {
-    const BUILD = '9.8.5';
+    const BUILD = '9.8.6';
     const checkVer = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
       .then(r => r.ok ? r.text() : '').then(v => { v = (v || '').trim(); if (v && v !== BUILD) newVer = v; }).catch(() => {});
     /* a new version is noted while the app is in use and loaded only when the app is opened again (or at once on
