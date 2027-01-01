@@ -7615,7 +7615,7 @@ function viewFocus() {
   const top = '<div class="fov"><button class="dk" data-act="unfocus" aria-label="Back">' + I.back + '</button><div class="pillk ftm" id="ftm">' + dtHdr(shownT(c.id, c.id)) + '</div>' +
     /* 8.7.9 her: the two "settings" buttons - Alert Types and List / Timeline - sit right of the time; actions stay on the right */
     '<span class="fcv fl">' + filtBtns('dk') + '</span>' +
-    (isDuoScreen() ? '' : qualBtn()) + '<div class="fovsp" style="flex:1"></div>' + (FSIDE && FCLIP ? '<span class="fctl fclipin">' + fClipBtns() + '</span>' + Snd.btn('dk') + '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>' : '<span id="ffix" class="ffixw">' + focusFix(c.id) + '</span>' +
+    (isDuoScreen() ? '' : qualBtn()) + '<div class="fovsp" style="flex:1"></div>' + (FSIDE && FCLIP ? '<span class="fctl fclipin">' + fClipBtns() + '</span>' + Snd.btn('dk') + '<span class="fcv">' + '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>' + '</span>' : '<span id="ffix" class="ffixw">' + focusFix(c.id) + '</span>' +
     /* 8.4.5 her order (every screen): Fix / Who?, Objects, List / Timeline, All Cameras At This Time, Boxes, Download, Sound.
        Objects, List and Download sit up here only on the Duo / foldable screens (.fcv); other phones keep them in the row under the picture */
     /* 8.6.11 her: All Cameras At This Time before List / Timeline */
@@ -7623,7 +7623,7 @@ function viewFocus() {
     (frig ? '<button class="dk bxbtn" data-act="boxes" aria-pressed="' + Box.on + '" aria-label="Show Object Boxes">' + I.boxes + '</button>' : '') +
     (frig ? '<span class="fcv"><button class="dk" data-act="fclip" aria-label="Download Video">' + I.dl + '</button></span>' : '') +
     /* 9.6.11 her (every device): Alert List / Timeline is the last button on the right, after Sound */
-    Snd.btn('dk') + '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>') +
+    Snd.btn('dk') + '<span class="fcv">' + '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>' + '</span>') +
     '</div><div class="pillk fnmbr' + rcnA(c.id) + '>' + esc(c.name) + '</div>' +
     /* 7.9.1 her (Duo screens): Low / HD sits at the picture's bottom right, across from the camera's name, so the top row is not so crowded */
     /* 9.7.2 her: a Full Screen button at the picture's bottom right (every device) - pulling the sheet down kept catching the timeline */
@@ -7637,7 +7637,7 @@ function viewFocus() {
       '<button class="dk fbk' + (S.fclip.a ? ' set' : '') + '" data-act="fclipmark" data-v="a" aria-label="Set Start Here">[</button><button class="dk fbk' + (S.fclip.b ? ' set' : '') + '" data-act="fclipmark" data-v="b" aria-label="Set End Here">]</button>' +
       '<button class="dk solid" data-act="fclipdl" aria-label="Download"' + (S.fclip.a && S.fclip.b ? '' : ' style="opacity:.45"') + '>' + I.dl + '</button></div>' :
     dtOver('<button class="fday" data-act="fdate">' + I.cal + (S.flist ? 'Today' : dayLabel(shownT(c.id, c.id))) + '</button>', 'focus') + '<div style="flex:1"></div>' +
-    filtBtns('dk') +
+    filtBtns('dk') + '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>' +   /* 9.7.7 her (iPhone): Alert List / Timeline sits left of Download here; on the Duo / foldables it stays top right */
     (Data.source === 'frigate' ? '<button class="dk" data-act="fclip" aria-label="Download Video">' + I.dl + '</button>' : '') + '</div>') +
     '<div class="fscroll"><div class="pullhint"></div>' + body + '</div>' +
     '<div class="fsteps"><button class="fstep" data-act="fstep" data-v="-10" aria-label="Back 10 Seconds">−10s</button>' +

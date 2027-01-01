@@ -1638,3 +1638,7 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.7.6 (2027-01-01)
 - Pictures For Frigate+: picker lists keep their scroll place when the page redraws (.pplist added to the kept lists); Cameras list two per row.
+
+## 9.7.7 (2027-01-01)
+- Camera view on phones: Alert List / Timeline button back in the row under the picture, left of Download; Duo / foldables keep it top right.
+- HA (no app change): Sleep now blocks cat / sound / camera notifications from master_bedroom AND bedroom_furbo (Camera Cat Names, Camera Sound Notify, Camera Notifications).
