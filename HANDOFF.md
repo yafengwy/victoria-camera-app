@@ -1626,3 +1626,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.7.2 (2026-12-31)
 - Camera view: Full Screen button (expand icon) at the picture bottom right on every device (in .fqb, right of Low/HD on Duo). Pull-down still works.
+
+## 9.7.3 (2027-01-01)
+- Arrive.parts: at bedroom_furbo an animal followed up to 30 s before the alert opened still belongs to it (胖胖 18:18:04 vs alert 18:18:09 was dropped, so Drinking showed 0).

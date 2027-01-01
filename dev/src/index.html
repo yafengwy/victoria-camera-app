@@ -6557,10 +6557,12 @@ const Arrive = {
   row(r) { let sb = Array.isArray(r.sub_label) ? r.sub_label[0] : r.sub_label; if (sb && petOut(r.camera) && isAnimal(r.label) && !isLogo(sb)) sb = ''; return { id: r.id, l: String(r.label || '').toLowerCase(), t: r.start_time * 1000, en: r.end_time ? r.end_time * 1000 : null, sub: sb ? String(sb) : '', fp: !!r.false_positive, z: r.zones || [], ar: r.data && Array.isArray(r.data.box) ? r.data.box[2] * r.data.box[3] : 0 }; },   /* 9.4.7: ar = how much of the picture its box covers */
   /* the separate objects inside one alert (the Weee driver, the package, the cars on the street), first seen first.
      Interesting = an alert label of this camera inside its required zones; Uninteresting ones only with that filter */
+  /* 9.7.3 her (胖胖 drinking 18:18, Drinking list empty): at Bedroom Furbo the cat is often followed a few seconds before
+     Frigate opens the alert (18:18:04 vs 18:18:09) - there an animal up to 30 s early still belongs to the alert */
   parts(e, f) {
     const rule = Data.alertRule[e.cam] || { labels: [], zones: [] };
     /* 3.1.5: a part marked wrong stays out, unless it was given a cat's name with Fix (a "dog" that is 团团 shows as Cat) */
-    return (e.dets || []).map(d => this.det[d] && Object.assign({ d }, this.det[d])).filter(x => x && (!x.fp || Rel.of(x.d) || (x.sub && x.l !== 'cat' && isAnimal(x.l))) && x.t >= e.t - 1000).map(x => {
+    return (e.dets || []).map(d => this.det[d] && Object.assign({ d }, this.det[d])).filter(x => x && (!x.fp || Rel.of(x.d) || (x.sub && x.l !== 'cat' && isAnimal(x.l))) && (x.t >= e.t - 1000 || (e.cam === 'bedroom_furbo' && isAnimal(x.l) && x.t >= e.t - 30000))).map(x => {
       const l0 = Rel.of(x.d) || (x.l !== 'cat' && isAnimal(x.l) && x.sub && People.sub[x.d] ? 'cat' : x.l), L = l0.replace(/^\w/, m => m.toUpperCase());
       /* 6.5.9: a carrier's car / driver is Interesting on Front Door, Driveway and Doorbell (3.3.1), or while she waits for
          that company, like the whole alert: her 17:37 FedEx alert split into nothing because only the zone rule was asked */
