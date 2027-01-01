@@ -1632,3 +1632,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.7.4 (2027-01-01)
 - Drinking (Bedroom Furbo): box >= 55% of the picture for >= 6 s (was 70% / 10 s); a Drinking mark now forces it on. HA automation Bedroom Furbo Cat Drinking changed the same way.
+
+## 9.7.5 (2027-01-01)
+- Drinking filter: Arrive.bulk reads every bedroom_furbo object since the oldest visible alert in ONE /api/events call (at most once a minute) instead of one call per object (~10 s before).
