@@ -1670,3 +1670,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.8.7
 - Alerts: an open joined card and all its alerts sit in one blue frame (.evbox, same per-row counts as the list); no hour lines inside it. Hour lines stay elsewhere.
+
+## 9.8.9
+- Joined card name and ×count: bold (900 !important) and a darker orange #A03F00, opacity 1.
