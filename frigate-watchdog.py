@@ -858,8 +858,45 @@ def nest_fix(dead, st):
 MB_ANIMALS = ['cat', 'dog', 'raccoon', 'rabbit', 'squirrel', 'fox']
 
 
+# 2027-01-01 her: the app joins Master Bedroom animal alerts into one card per hour while the house is in Sleep, so it
+# needs to know when Sleep was. Every mode change of input_select.camera_mode is kept in app/modes.json
+# ([[ms, mode], ...], 14 days); the first time it is filled from Home Assistant's history of the last 10 days.
+def mode_log(mode):
+    if mode in (None, 'unknown', 'unavailable'):
+        return
+    path = os.path.join(D, 'app', 'modes.json')
+    try:
+        L = json.load(open(path))
+    except Exception:
+        L = []
+        try:
+            since = time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime(time.time() - 10 * 86400))
+            h = ha_get('/api/history/period/' + since + '?filter_entity_id=input_select.camera_mode&minimal_response&no_attributes')
+            for x in (h[0] if h else []):
+                m = x.get('state'); t = x.get('last_changed')
+                if m in (None, 'unknown', 'unavailable') or not t:
+                    continue
+                ms = int(datetime.fromisoformat(t.replace('Z', '+00:00')).timestamp() * 1000)
+                if not L or L[-1][1] != m:
+                    L.append([ms, m])
+        except Exception as x:
+            log('mode history error: ' + repr(x)[:120])
+    if L and L[-1][1] == mode and os.path.exists(path):
+        return
+    if not L or L[-1][1] != mode:
+        L.append([int(time.time() * 1000), mode])
+    cut = (time.time() - 14 * 86400) * 1000
+    while len(L) > 1 and L[1][0] < cut:
+        L.pop(0)
+    tmp = path + '.tmp'; open(tmp, 'w').write(json.dumps(L)); os.replace(tmp, path)
+
+
 def mb_mode_zone(st):
     mode = ha_get('/api/states/input_select.camera_mode').get('state')
+    try:
+        mode_log(mode)
+    except Exception as x:
+        log('mode log error: ' + repr(x)[:120])
     if mode in (None, 'unknown', 'unavailable'):
         return
     cam = (get('/config').get('cameras') or {}).get('master_bedroom')

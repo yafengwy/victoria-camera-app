@@ -7022,6 +7022,11 @@ const EV_CHAIN = MIN;
 /* 9.6.2 her (胖胖 in the bowl 11:20-12:23 showed a gap 11:29-11:44): Frigate ends an alert when the cat lies still, but
    keeps tracking it (11:29:23-11:44:31). An alert counts as lasting while any of its objects is still tracked */
 function evTail(e) { return Math.max(e.end || e.t, ...(e.dets || []).map(d => Arrive.det[d] && !Arrive.det[d].fp && Arrive.det[d].en || 0)); }
+/* the house's mode over time (Sleep / At Home / Normal), kept by the mini PC in modes.json ([[ms, mode], ...]) */
+const Modes = { L: [], at: 0,
+  load() { if (now() - this.at < 5 * MIN) return; this.at = now();
+    fetch('modes.json?t=' + Date.now(), { credentials: 'include' }).then(r => r.ok ? r.json() : null).then(L => { if (Array.isArray(L) && L.length) { const grew = JSON.stringify(L) !== JSON.stringify(this.L); this.L = L; if (grew && S.view === 'events' && !S.modal && !S.evPlay) render(); } }).catch(() => {}); },
+  sleepAt(t) { this.load(); let m = ''; for (const [ms, md] of this.L) { if (ms > t) break; m = md; } return m === 'Sleep'; } };
 function evChains(list) {
   const by = {}, out = [];
   /* 9.4.4 her: only people join (a car, a package or an animal always keeps its own card), and only an alert with a
@@ -7032,7 +7037,13 @@ function evChains(list) {
     if (/^person$/i.test(e.label) && os.every(o => /^person$/i.test(o))) return 'p';
     const pet = o => isAnimal(o) || ['胖胖', '团团', ...CatFix.names].includes(String(o)); if (e.cam === 'fishtofu_furbo' && os.every(pet) && (isAnimal(e.label) || pet(e.label))) return 'a'; return ''; };
   const solo = e => !!kind(e);
-  list.filter(e => !e.motion).sort((a, b) => a.t - b.t).forEach(e => (by[e.cam] = by[e.cam] || []).push(e));
+  /* 2027-01-01 her: at night the cats sleep with them in the Master Bedroom and fill Alerts with one card each. While the
+     house is in Sleep, its alerts with an animal join into one card per hour, the hour counted from the first one */
+  const pet2 = o => isAnimal(o) || ['胖胖', '团团', ...CatFix.names].includes(String(o));
+  const night = list.filter(e => !e.motion && e.cam === 'master_bedroom' && (e.objs || []).some(pet2) && Modes.sleepAt(e.t)).sort((a, b) => a.t - b.t);
+  { let cur = null; night.forEach(e => { if (cur && e.t - cur[0].t < HOUR) cur.push(e); else { cur = [e]; out.push(cur); } }); }
+  const nightIds = new Set(night.map(e => e.id));
+  list.filter(e => !e.motion && !nightIds.has(e.id)).sort((a, b) => a.t - b.t).forEach(e => (by[e.cam] = by[e.cam] || []).push(e));
   Object.values(by).forEach(es => { let cur = null, en = 0;
     es.forEach(e => { const ee = evTail(e), kd = kind(e); if (!kd) { out.push([e]); cur = null; return; } if (cur && kind(cur[0]) === kd && e.t <= en + (kd === 'a' ? 10 * MIN : EV_CHAIN) && e.t - cur[0].t < 30 * MIN)   /* 9.5.7 her: people too, at most 30 min per card */   /* 9.5.2 her: 胖胖 lying in the bowl gives alerts 2-6 min apart (12-28 21:58-22:11), so the bowl joins within 10 min (9.5.5 her: back to 10) */ { cur.push(e); en = Math.max(en, ee); } else { cur = [e]; out.push(cur); en = ee; } }); });
   return out;

@@ -1642,3 +1642,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.7.7 (2027-01-01)
 - Camera view on phones: Alert List / Timeline button back in the row under the picture, left of Download; Duo / foldables keep it top right.
 - HA (no app change): Sleep now blocks cat / sound / camera notifications from master_bedroom AND bedroom_furbo (Camera Cat Names, Camera Sound Notify, Camera Notifications).
+
+## 9.7.8 (2027-01-01)
+- Alerts: while the house is in Sleep, Master Bedroom alerts with an animal join into one card per hour (hour counted from the first). Mode history: frigate-watchdog.py writes app/modes.json ([[ms, mode]], 14 days, seeded from HA history); app Modes.load() reads it every 5 min.
