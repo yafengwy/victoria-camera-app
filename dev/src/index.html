@@ -285,9 +285,9 @@ img.rf{opacity:0}
 .fov .dk.ffix,.fuitop .dk.ffix{width:auto;padding:0 12px;font-size:13px;font-weight:700}
 .fuitop .ffixw{display:flex;gap:8px}
 .qwrap{position:relative;display:inline-flex}
-.fqb{position:absolute;right:4px;bottom:4px;z-index:4}.fqb .qbtn{height:30px;padding:0 10px;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;width:auto}
+.fqb{position:absolute;right:4px;bottom:4px;z-index:4;display:flex;align-items:center;gap:6px}.fqb .ffull{width:34px;height:34px;min-width:34px;border-radius:17px;background:rgba(0,0,0,.6)!important;color:#fff}.fqb .qbtn{height:30px;padding:0 10px;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;width:auto}
 .fqb .qmenu{top:auto;bottom:calc(100% + 6px);left:auto;right:0}
-.fvid:has(> .fqb .qwrap)::after{bottom:42px!important}
+.fvid:has(> .fqb)::after{bottom:44px!important}
 .fov .dk.qbtn,.fuitop .dk.qbtn{width:auto;padding:0 10px;font-size:12px;font-weight:800;white-space:nowrap}
 .qmenu{position:absolute;top:calc(100% + 6px);left:0;display:flex;flex-direction:column;min-width:96px;padding:4px;border-radius:12px;background:#1C2027;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:20}
 .qmenu button{padding:10px 12px;border-radius:8px;color:#fff;font-size:14px;font-weight:700;text-align:left}
@@ -7613,7 +7613,8 @@ function viewFocus() {
     Snd.btn('dk') + '<button class="dk' + (S.flist ? ' on' : '') + '" data-act="flist" aria-label="' + (S.flist ? 'Show Timeline' : 'Show Alert List') + '">' + (S.flist ? I.tline : I.bellO) + '</button>') +
     '</div><div class="pillk fnmbr' + rcnA(c.id) + '>' + esc(c.name) + '</div>' +
     /* 7.9.1 her (Duo screens): Low / HD sits at the picture's bottom right, across from the camera's name, so the top row is not so crowded */
-    (isDuoScreen() ? '<span class="fqb">' + qualBtn() + '</span>' : '');   /* top row: back, the picture's time, buttons; the camera name sits in the picture's bottom-left corner (Loading shows bottom-right), the object tag just above it */
+    /* 9.7.2 her: a Full Screen button at the picture's bottom right (every device) - pulling the sheet down kept catching the timeline */
+    '<span class="fqb">' + (isDuoScreen() ? qualBtn() : '') + '<button class="dk ffull" data-act="full" aria-label="Full Screen">' + I.expand + '</button></span>';   /* top row: back, the picture's time, buttons; the camera name sits in the picture's bottom-left corner (Loading shows bottom-right), the object tag just above it */
   let h = '<div class="focus" role="dialog" aria-label="' + esc(c.name) + '" style="--vr:' + (isTall(c) ? c.ar : Math.min(trueAr(c), 1.7778)).toFixed(4) + '">' +
     '<div class="fvid vfit' + (c.id === 'nest_doorbell' ? ' door' : '') + (is43(c.id) ? ' db43' : '') + (isTall(c) ? ' tall' : '') + '" style="--R:' + trueAr(c).toFixed(4) + (isTall(c) ? ';--ar:' + c.ar.toFixed(4) : trueAr(c) >= 1.2 && trueAr(c) < 1.7 ? ';aspect-ratio:' + trueAr(c).toFixed(4) : '') + '"><img id="fimg" src="' + f.img + '" alt="' + esc(c.name) + '">' + Live.quick(c.id, t != null, 'fquick') + Live.holder(c.id, t != null, 'flive') + Playback.holder(c.id) + (cs.enabled ? '' : '<div class="offv" id="foff"' + (t != null ? ' hidden' : '') + '>' + I.power + '<b>Camera Off</b><button class="btn solid" data-act="camset" data-id="' + c.id + '" data-k="enabled" data-v="1">Turn On</button></div>') + top + '<div class="tag' + (f.tags ? ' multi' : f.tag && !f.hot ? ' un' : '') + '" id="ftag"' + (f.tag ? '' : ' hidden') + '>' + (f.tag ? tagInner(f) : '') + '</div></div>' +
     '<div class="fseek" id="fseek" hidden></div>' +

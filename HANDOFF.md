@@ -1623,3 +1623,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.7.1 (2026-12-31)
 - Camera view + full screen (every device): Filter icon turns orange when any filter differs from the default (Interesting, all cameras, all objects), with a Reset button next to it (filtreset). Alert List / Timeline toggle moved to the far right, after Sound.
+
+## 9.7.2 (2026-12-31)
+- Camera view: Full Screen button (expand icon) at the picture bottom right on every device (in .fqb, right of Low/HD on Duo). Pull-down still works.
