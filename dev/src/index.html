@@ -313,6 +313,7 @@ img.rf{opacity:0}
 .fstl.down{color:rgba(224,160,58,.9)}
 .fst.f{left:auto;right:12px;width:4px}
 .fst.f.down{right:13px;width:2px}
+.fst.norec{left:2px;right:2px;border-radius:1px;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.38) 0 4px,transparent 4px 8px)}.fst.f.norec{right:13px;width:2px;left:auto}   /* 9.9.3 her: not recorded = dashed */
 .fhr{position:absolute;left:12px;font-size:12px;font-weight:700;color:var(--dark-sub);font-variant-numeric:tabular-nums}
 .fhr.fday0{color:var(--dark-fg,#fff);white-space:nowrap;z-index:1}
 /* 6.2.5 her report: "Today 00" (midnight) ran into the rail icons: the day now sits on its own small line just above the hour */
@@ -7727,15 +7728,45 @@ function viewFocus() {
   if (S.full) h += viewFull(c, t, f);
   return h;
 }
+/* 9.9.3 her: the up-and-down timeline shows where nothing was recorded as a dashed line, like the bar under the picture.
+   Frigate's own "no recordings" list (gaps of 30 s or more) for the shown stretch: one small question (~0.25 s on the
+   mini PC) per camera and stretch, today's asked again at most once a minute. */
+const RecGap = {
+  c: {}, busy: {},
+  get(cam, a, b) {
+    const x = this.c[cam];
+    if (Data.source === 'frigate' && (!x || a < x.a - 1000 || b > x.b + 1000 || (b > now() - 120000 && Date.now() - x.at > 60000))) this.load(cam, a, b);
+    return x ? x.g : [];
+  },
+  async load(cam, a, b) {
+    if (this.busy[cam]) return; this.busy[cam] = 1;
+    const A = Math.floor(a / 1000), B = Math.ceil(Math.min(b, now()) / 1000);
+    try {
+      const rows = await Frigate.get('/api/recordings/unavailable?after=' + A + '&before=' + B + '&scale=30&cameras=' + encodeURIComponent(cam));
+      const g = (rows || []).map(r => [r.start_time * 1000, r.end_time * 1000]).filter(r => r[1] > r[0]).sort((p, q) => p[0] - q[0]);
+      const was = JSON.stringify((this.c[cam] || {}).g || []); this.c[cam] = { a: A * 1000, b: B * 1000, g, at: Date.now() };
+      Dbg.log('timeline gaps', cam, g.length + ' stretches not recorded');
+      if (JSON.stringify(g) !== was && S.focus && S.focus.cam === cam) { try { render(); } catch (z) {} }
+    } catch (z) { this.c[cam] = { a: A * 1000, b: B * 1000, g: (this.c[cam] || {}).g || [], at: Date.now() }; }
+    finally { delete this.busy[cam]; }
+  },
+  /* an "on" stretch split into recorded / not recorded pieces (the last half minute is still being written) */
+  split(cam, p, q, all) {
+    const out = []; let cur = p, lim = Math.min(q, now() - 30000);
+    all.filter(g => g[1] > p && g[0] < lim).sort((u, v) => u[0] - v[0]).forEach(g => { const s0 = Math.max(cur, g[0]), e0 = Math.min(lim, g[1]); if (e0 <= s0) return; if (s0 > cur) out.push([cur, s0, 'on']); out.push([s0, e0, 'norec']); cur = e0; });
+    if (cur < q) out.push([cur, q, 'on']); return out;
+  },
+  parts(cam, a, b) { const all = this.get(cam, a, b); return CamState.parts(cam, a, b).flatMap(x => x[2] === 'on' ? this.split(cam, x[0], x[1], all) : [x]); }
+};
 /* 5.5.5 her design: camera view rail = the camera's state. On = grey bar; turned off = no bar (with "Turned Off ·
    13:10 – 14:20"); offline = thin dotted amber line (with "Offline · ..."). Alert icons stay on top, unchanged. */
 function railState(cam, end, span) {
   CamState.load();
   const b = Math.min(end, now()), Y = t => fY(t, end);
-  return CamState.parts(cam, end - span, b).map(x => {
+  return RecGap.parts(cam, end - span, b).map(x => {
     const top = Y(x[1]), h = Math.max(1, Y(x[0]) - Y(x[1]));
     return (x[2] === 'off' ? '' : '<div class="fst ' + x[2] + '" style="top:' + top.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px"></div>') +
-      (x[2] !== 'on' && h >= 16 ? '<div class="fstl ' + x[2] + '" style="top:' + (top + 2).toFixed(1) + 'px">' + CamState.label(x) + '</div>' : '');
+      (x[2] !== 'on' && x[2] !== 'norec' && h >= 16 ? '<div class="fstl ' + x[2] + '" style="top:' + (top + 2).toFixed(1) + 'px">' + CamState.label(x) + '</div>' : '');
   }).join('');
 }
 /* ===== Full screen: just the picture; tap to show controls (timeline, bell, play, Live), they hide again after 4 s ===== */
@@ -7820,7 +7851,7 @@ function fTrack(c, band) {
     if (isMaj) tr += '<div class="flb" style="top:' + Y(k).toFixed(1) + 'px">' + (new Date(k).getHours() === 0 && new Date(k).getMinutes() === 0 ? dayLabel(k) : hm(k)) + '</div>';
   }
   CamState.load();
-  CamState.parts(c.id, Math.max(end - FSPAN, kA), Math.min(end, kB, now())).forEach(x => { if (x[2] !== 'off') tr += '<div class="fst f ' + x[2] + '" style="top:' + Y(x[1]).toFixed(1) + 'px;height:' + Math.max(1, Y(x[0]) - Y(x[1])).toFixed(1) + 'px"></div>'; });   /* 5.5.5 camera state under the alerts */
+  RecGap.parts(c.id, Math.max(end - FSPAN, kA), Math.min(end, kB, now())).forEach(x => { if (x[2] !== 'off') tr += '<div class="fst f ' + x[2] + '" style="top:' + Y(x[1]).toFixed(1) + 'px;height:' + Math.max(1, Y(x[0]) - Y(x[1])).toFixed(1) + 'px"></div>'; });   /* 5.5.5 camera state under the alerts */
   let lastIc = -1e9; const icons = [];
   const fevs = camEvents(c.id).filter(e => e.t <= end && (e.end || e.t) > end - FSPAN && Y(e.t) >= ya - 40 && Y(Math.max(e.end || e.t, e.t + 5000)) <= yb + 40); Arrive.want(fevs);
   const fpk = new Map(fevs.map(e => [e, pick(e, S.filt)]));

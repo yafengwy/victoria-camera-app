@@ -1680,3 +1680,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 
 ## 9.9.2
 - Camera view: Full Screen button as small as the top-row icons (28 px round, 17 px icon; foldable upright 30 / 20). On the Duo / foldable screens (cover, inside upright, sideways) the Alert List / Timeline bell moved from the top row to the picture's bottom right, left of Full Screen (.fcvq). Normal phones keep it in the row under the picture.
+
+## 9.9.3
+- Camera view up-and-down timeline (and the full-screen one): not recorded = dashed grey line (.fst.norec). RecGap asks Frigate /api/recordings/unavailable (scale=30, one camera) for the shown stretch, today again at most once a minute; the last 30 s count as recorded; render() only when the gaps changed.
