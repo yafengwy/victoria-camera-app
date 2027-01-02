@@ -1677,3 +1677,6 @@ Icon count numbers tucked onto the icon top-right corner (top -7 / right -6, als
 ## 9.9.1
 - Mute Notifications (her layout): Mute For · How Long · [Cameras][Objects][Reset] like the Alerts filter (camChips/objChips on S.snzF, actions snz*; camf/allcams/obj take an optional filter) · Mute button. Note text removed. Stored "UNTIL|t|cams|objs", each list all / ids / !ids (all but these, shorter form, 255-char helper). Objects stored lowercase. Opening the dialog starts from the person's current mute. Banner says what is muted when not everything.
 - HA Camera Notifications + Camera Cat Names vmute/jmute: 3 or 4 parts; cams all/list/!list; objs all/list/!list; an alert is muted when every one of its objects is muted (CN: merge ? a.data.objects : newobj; Cat Names: a.label). Old 3-part values (Mute buttons on notifications) = all objects.
+
+## 9.9.2
+- Camera view: Full Screen button as small as the top-row icons (28 px round, 17 px icon; foldable upright 30 / 20). On the Duo / foldable screens (cover, inside upright, sideways) the Alert List / Timeline bell moved from the top row to the picture's bottom right, left of Full Screen (.fcvq). Normal phones keep it in the row under the picture.
